@@ -187,6 +187,7 @@ export interface AcpFlavor {
   toolPlan?: (
     name: string,
     update: Extract<SessionUpdate, { sessionUpdate: "tool_call" | "tool_call_update" }>,
+    input: unknown,
   ) => PlanUpdateStep[] | null;
   retryNotice?: (method: string, params: DynamicRecord) => AcpRetryNotice | null;
   compactionNotice?: (method: string, params: DynamicRecord) => AcpCompactionNotice | null;
