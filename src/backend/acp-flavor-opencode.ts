@@ -10,6 +10,7 @@ import {
   type AcpRetryCause,
   shownFailureDetail,
 } from "./acp-flavor";
+import { acpToolPlanSteps } from "./agent/plan-updates";
 import {
   isContextTooSmallFailure,
   isImageCountDiagnostic,
@@ -334,7 +335,8 @@ function openCodeFailureCause(error: unknown, endpoint: AcpCustomEndpoint | null
 }
 
 export const OPENCODE_ACP_FLAVOR: AcpFlavor = {
-  planTool: "todowrite",
+  toolPlan: (name, update) =>
+    name === "todowrite" && update.status === "completed" ? acpToolPlanSteps(update.rawOutput) : null,
   sessionNotFound: (error, sessionId) =>
     error.code === -32602
       ? isRecord(error.data) &&
