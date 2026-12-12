@@ -25,7 +25,7 @@ import { wokenWaitsPromptText } from "../agent-waits/agent-waits";
 import { attachmentCall } from "../attachment-effects";
 import type { FollowUps } from "../follow-ups/service";
 import { homeSkillRoot, homeSkillTagSlug } from "../home-skills";
-import type { DeliveryContext } from "../mailbox-store";
+import { type DeliveryContext, isSlashCommandText } from "../mailbox-store";
 import { QUIET_ANSWER } from "../messaging/messaging-prompt";
 import { userComputerTurnNote } from "./client-computer-tools";
 import { deliveryObservations } from "./feedback-observations";
@@ -582,6 +582,8 @@ export function deliveryPromptInput(context: DeliveryContext, sources: DeliveryP
   let text =
     sources.executionText ??
     (voiceMessage ? voiceMessagePrompt(displayText) : displayText || "The user shared attached local files.");
+  if (delivery.sender.kind === "user" && isSlashCommandText(text))
+    return promptItems(withAttachedFiles(text, context, sources), managedAttachments, voiceMessage);
   if (delivery.sender.kind === "user" && delivery.replyToMessageId) {
     const referenced = snapshot.messages.find((message) => message.id === delivery.replyToMessageId);
     text = [
@@ -798,10 +800,7 @@ export function deliveryPromptInput(context: DeliveryContext, sources: DeliveryP
     agentNames.get(delivery.recipientAgentId) ?? "Agent",
   );
   const notes: string[] = skillSuggestion ? [skillSuggestion] : [];
-  if (managedAttachments.length) {
-    text += `${ATTACHED_FILES_HEADER}${managedAttachments.map((item) => `- ${item.name}: ${item.path}`).join("\n")}`;
-    text += pastedTextBlocks(context, sources);
-  }
+  text = withAttachedFiles(text, context, sources);
   const interrupted = context.resumeAfterUsageLimit;
   if (interrupted) {
     const turns = new Set(interrupted.previousTurnIds);
@@ -880,6 +879,25 @@ export function deliveryPromptInput(context: DeliveryContext, sources: DeliveryP
   if (delivery.sender.kind === "user" && sources.openThreads?.length)
     text = `${openThreadsNote(sources.openThreads)}\n\n${text}`;
   if (sources.shownReports?.length) text = `${shownReportsNote(sources.shownReports)}\n\n${text}`;
+  return promptItems(text, managedAttachments, voiceMessage);
+}
+
+function withAttachedFiles(
+  text: string,
+  context: Pick<DeliveryContext, "delivery" | "managedAttachments">,
+  sources: Pick<DeliveryPromptSources, "pastedTexts" | "externalChat">,
+): string {
+  const { managedAttachments } = context;
+  if (!managedAttachments.length) return text;
+  const list = managedAttachments.map((item) => `- ${item.name}: ${item.path}`).join("\n");
+  return `${text}${ATTACHED_FILES_HEADER}${list}${pastedTextBlocks(context, sources)}`;
+}
+
+function promptItems(
+  text: string,
+  managedAttachments: DeliveryContext["managedAttachments"],
+  voiceMessage: DeliveryContext["voiceMessage"],
+): DeliveryInputItem[] {
   return [
     { type: "text", text },
     ...managedAttachments.map(
