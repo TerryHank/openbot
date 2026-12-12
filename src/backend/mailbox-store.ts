@@ -62,6 +62,7 @@ import { runIdOrigins } from "./message-run-ids";
 import type { OpenBotDatabase } from "./openbot-database";
 import { isRecord } from "./protocol";
 import { recordRestartActivity } from "./restart-activity";
+import { isSlashCommandText } from "./slash-command";
 
 const logger = createOpenBotLogger("mailbox-store");
 const MAX_ATTACHMENTS = INPUT_LIMITS.attachments;
@@ -5446,12 +5447,6 @@ function isChatMessageFromPerson(message: StoredMessage): boolean {
     message.messaging === undefined &&
     message.messagingReturn === undefined
   );
-}
-
-const SLASH_COMMAND = /^\/[^\s/]+(?:\s|$)/u;
-
-export function isSlashCommandText(text: string): boolean {
-  return SLASH_COMMAND.test(text);
 }
 
 function isAnswer(
