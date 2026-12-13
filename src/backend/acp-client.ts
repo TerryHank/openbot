@@ -4863,8 +4863,9 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
     this.emit("diagnostic", `${this.#label} sent nothing for ${silentFor} ms; ending turn ${turn.id}.`);
     const failure = this.#stallFailure(thread, turn);
     turn.stallCancel = "waiting";
-    yield* providerCall(() => this.#sessionConnection(thread).cancel({ sessionId: thread.id })).pipe(Effect.ignore);
-    if (turn.unprompted && this.#flavor.ownRunStopsOnClose) yield* this.#stopOwnRun(thread);
+    yield* turn.unprompted && this.#flavor.ownRunStopsOnClose
+      ? this.#stopOwnRun(thread)
+      : providerCall(() => this.#sessionConnection(thread).cancel({ sessionId: thread.id })).pipe(Effect.ignore);
     if (turn.task) yield* Fiber.await(turn.task).pipe(Effect.timeoutOption(Math.min(ACP_STOP_GRACE_MS, limit)));
     if (thread.activeTurn !== turn || turn.completing || turn.stopped) return;
     turn.failureCause = "stalled";
@@ -4873,6 +4874,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
   });
 
   readonly #stopOwnRun = Effect.fn("AcpAgentClient.stopOwnRun")(function* (this: AcpAgentClient, thread: AcpThread) {
+    yield* providerCall(() => this.#sessionConnection(thread).cancel({ sessionId: thread.id })).pipe(Effect.ignore);
     yield* providerCall(() => this.#sessionConnection(thread).closeSession({ sessionId: thread.id })).pipe(
       this.#backgroundTimeout("session/close"),
       Effect.ignore,
