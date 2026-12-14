@@ -410,7 +410,7 @@ try {
   assert.equal(customAgentFlavor("hermes").turnStallMs, hermesLimit, "A custom Hermes agent has the same limit.");
 
   report.longHeaderModels = [];
-  for (const modelId of ["opencode-go/deepseek-v4.1-flash", "openrouter/google/gemini-4-argon"]) {
+  for (const modelId of ["opencode-go/deepseek-v4.1-flash", "openrouter/google/gemini-4-argon/high"]) {
     const longLog = join(root, `long-header-${report.longHeaderModels.length}.jsonl`);
     const longClient = await open("opencode", OPENCODE_ACP_FLAVOR, longLog, {
       FAKE_MODEL_ID: modelId,
