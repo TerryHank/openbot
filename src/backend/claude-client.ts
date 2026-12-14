@@ -47,7 +47,7 @@ import { z } from "zod";
 import { advertisedZodShape } from "./agent/advertised-json-schema";
 import { BASH_STEER_NOTE, isTurnContextBlock } from "./agent/developer-instructions";
 import { fileChangeTarget } from "./agent/file-change-targets";
-import { USER_LANGUAGE_LINE } from "./agent/openbot-personality";
+import { backgroundTaskLanguageReminder, USER_LANGUAGE_LINE } from "./agent/openbot-personality";
 import {
   PLAN_APPROVE,
   PLAN_MODE_OFF,
@@ -690,6 +690,20 @@ function lostBackgroundWorkNote(tasks: readonly ClaudeBackgroundTask[]): string 
   ].join("\n");
 }
 
+function backgroundTaskLanguage(channel: boolean): HookCallbackMatcher {
+  const additionalContext = backgroundTaskLanguageReminder(channel);
+  return {
+    hooks: [
+      async (input) =>
+        input.hook_event_name === "UserPromptSubmit" &&
+        !input.agent_id &&
+        input.prompt.startsWith("<task-notification>")
+          ? { hookSpecificOutput: { hookEventName: "UserPromptSubmit", additionalContext } }
+          : {},
+    ],
+  };
+}
+
 function endedBackgroundTaskReport(
   subagents: SubagentState,
   message: ClaudeStreamMessage,
@@ -1038,7 +1052,12 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
             () => config.writeAreas,
           )
         : {}),
-      ...(config.profileGeneration ? {} : { SessionStart: [this.#contextAfterCompaction(threadId)] }),
+      ...(config.profileGeneration
+        ? {}
+        : {
+            SessionStart: [this.#contextAfterCompaction(threadId)],
+            UserPromptSubmit: [backgroundTaskLanguage(config.channelTools)],
+          }),
     };
     return Object.keys(hooks).length > 0 ? { hooks } : {};
   }
