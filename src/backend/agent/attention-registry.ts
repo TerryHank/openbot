@@ -464,6 +464,7 @@ const TAKEOVER_TAB_OF_OTHER_CHAT =
   "This chat cannot use this tab. Open the page in this chat with open, then call this tool with the new tabId.";
 const TAKEOVER_LOGIN_CHECK_LIMIT_MS = 15_000;
 const USER_ANSWER_LIMIT_MS = 10 * 60_000;
+const TAKEOVER_RECOVERY_LIMIT_MS = 30_000;
 const DETACHED_QUESTION_RESTART_HOLD_MS = 24 * 60 * 60_000;
 const CLOSED_QUESTION_CHAT_LIMIT = 200;
 const CLOSED_QUESTIONS_PER_CHAT = 5;
@@ -723,6 +724,7 @@ export interface AttentionBrowserHost {
   beginTakeover(tabId: string): Effect.Effect<boolean, BrowserOperationError>;
   endTakeover(tabId: string, completed?: boolean): void;
   takeoverSignInArrived?(tabId: string): boolean;
+  takeoverRecovery?(tabId: string): Effect.Effect<boolean> | undefined;
 }
 
 export interface AttentionRegistryOptions {
@@ -3601,8 +3603,10 @@ export class AttentionRegistry {
       pending.memberCompleted === true &&
       pending.request.reason === "sign-in-blocked" &&
       !signInMissing;
+    let recovery: Effect.Effect<boolean> | undefined;
     if (![...this.#takeovers.values()].some((candidate) => candidate.request.tabId === pending.request.tabId)) {
       this.#browser.endTakeover(pending.request.tabId, pending.personCompleted === true);
+      if (decision === "complete") recovery = this.#browser.takeoverRecovery?.(pending.request.tabId);
     }
     this.#emit({
       type: "browser-takeover-resolved",
@@ -3610,6 +3614,31 @@ export class AttentionRegistry {
       agentId: pending.request.agentId,
     });
     this.#emitRuntimeSnapshot();
+    if (!recovery) {
+      this.#answerBrowserTakeover(pending, decision, vault, signInMissing, signInUnchecked, false);
+      return;
+    }
+    Effect.runFork(
+      recovery.pipe(
+        Effect.timeoutOrElse({ duration: TAKEOVER_RECOVERY_LIMIT_MS, orElse: () => Effect.succeed(false) }),
+        Effect.andThen((pageCleared) =>
+          Effect.sync(() =>
+            this.#answerBrowserTakeover(pending, decision, vault, signInMissing, signInUnchecked, pageCleared),
+          ),
+        ),
+      ),
+    );
+  }
+
+  #answerBrowserTakeover(
+    pending: PendingBrowserTakeover,
+    decision: RespondToBrowserTakeoverInput["decision"],
+    vault: string | undefined,
+    signInMissing: boolean,
+    signInUnchecked: boolean,
+    pageCleared: boolean,
+  ): void {
+    const page = pageCleared ? "cleared" : pending.pageReloaded === true ? "reloaded" : undefined;
     const vaultNote = vault ?? (pending.vaultNotSaved ? TYPED_PASSWORD_NOT_SAVED : undefined);
     if (pending.released && (decision === "complete" || pending.personCancelled)) {
       const lateText = sourceText(
@@ -3621,7 +3650,7 @@ export class AttentionRegistry {
         pending.vaultSkipped,
         signInMissing,
         pending.secureInputFailed,
-        pending.pageReloaded === true,
+        page,
         signInUnchecked,
         pending.clearedCode,
       );
@@ -3640,7 +3669,7 @@ export class AttentionRegistry {
         signInMissing,
         pending.personCancelled === true,
         pending.secureInputFailed,
-        pending.pageReloaded === true,
+        page,
         signInUnchecked,
         pending.clearedCode,
       ),
