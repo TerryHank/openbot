@@ -219,7 +219,11 @@ line. `runRoutineCheckScript` (`src/backend/agent/routine-check-script.ts`) reso
 `execFile` and no shell, in the workspace, with a 60 second limit, 64 KB of output, and a small
 environment: `PATH`, `HOME`, `LANG` and a few others, the standard Windows system, user and folder
 variables (`SystemRoot`, `SystemDrive`, `ProgramData`, `HOMEPATH` and others, which Windows tools such
-as `ssh.exe` need), with `OPENBOT_AGENT_ID`, `OPENBOT_ROUTINE_ID` and `OPENBOT_ROUTINE_SCHEDULED_FOR`. A workspace-only agent's script runs in the same macOS sandbox as its
+as `ssh.exe` need), with `OPENBOT_AGENT_ID`, `OPENBOT_ROUTINE_ID` and `OPENBOT_ROUTINE_SCHEDULED_FOR`. On Windows, `routineCheckScriptLaunch` starts a `.cmd` or `.bat` file through
+`cmd.exe` (`cliSpawnTarget`) and a `.ps1` file through the Windows PowerShell of `SystemRoot`
+(`-NoProfile -NonInteractive -ExecutionPolicy Bypass -File`); an execution policy that Group Policy
+sets still applies. Windows cannot start other files that are not programs, such as `.py`, so they
+wake the agent. A workspace-only agent's script runs in the same macOS sandbox as its
 provider (`confineSpawnTarget`), so the script has the agent's access, not the host's. When the last
 non-empty output line is the JSON object `{"wakeAgent": false}`, `RoutineScheduler` marks the run
 `succeeded` with no delivery, no model turn and no chat message. Any other output, an exit code other
