@@ -271,11 +271,7 @@ try {
   assert.equal(handedOff.status, "completed", `The message after the too large chat answers: ${handedOff.error ?? ""}`);
 
   const media = await send(agent.id, "MEDIA in this session.");
-  assert.equal(
-    media.status,
-    "completed",
-    `A refused image in the history runs again and answers: ${media.error ?? ""}`,
-  );
+  assert.equal(media.status, "completed", `A refused file in the history runs again and answers: ${media.error ?? ""}`);
   assert.deepEqual(
     media.prompts.map(({ refused }) => refused),
     [true, false],
@@ -307,6 +303,11 @@ try {
   );
   const afterPicture = await send(agent.id, "Are you still here?");
   assert.equal(afterPicture.status, "completed", `The next message answers: ${afterPicture.error ?? ""}`);
+  assert.notEqual(
+    afterPicture.prompts[0]?.sessionId,
+    pictureTool.prompts[0]?.sessionId,
+    "The next message runs on a new session.",
+  );
 
   const unsigned = await send(agent.id, "UNSIGNED thinking in this session.");
   assert.equal(
