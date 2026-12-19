@@ -606,6 +606,7 @@ export class BootRecovery {
   }
 
   readonly backfillProviderHistory = Effect.fn("BootRecovery.backfillProviderHistory")(function* (this: BootRecovery) {
+    let turnsMayNeedCompaction = false;
     for (const agent of yield* recoveryStep(() => this.threads())) {
       const publicThreadId = agent.threadId;
       if (!publicThreadId) continue;
@@ -629,16 +630,18 @@ export class BootRecovery {
               ? yield* this.#threads.threadParams(agent, client, session.externalSessionId).pipe(toBootRecoveryFailed)
               : { threadId: session.externalSessionId };
           if (!client.readHistory) return;
-          yield* this.#importSession(
+          const imported = yield* this.#importSession(
             agent.id,
             session,
             client.readHistory.bind(client),
             typeof params.cwd === "string" ? params.cwd : agent.workspacePath,
           );
+          if (imported.turns > 0) turnsMayNeedCompaction = true;
           yield* recoveryStep(() => this.refreshBackfilledConversation(agent.id, publicThreadId));
         }).pipe(
           Effect.catch((failure) =>
             Effect.sync(() => {
+              turnsMayNeedCompaction = true;
               if (session.state === "inactive" || unreadableHistory(failure)) this.#unreadableHistory.add(historyKey);
               try {
                 this.refreshBackfilledConversation(agent.id, publicThreadId);
@@ -656,7 +659,7 @@ export class BootRecovery {
         );
       }
     }
-    if (this.#historyCompacted) return;
+    if (this.#historyCompacted && !turnsMayNeedCompaction) return;
     this.#historyCompacted = true;
     yield* compactImportedProviderHistory(this.#store.database).pipe(
       Effect.tap((result) =>
