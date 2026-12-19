@@ -194,6 +194,26 @@ async function checkFolderNameEnds(page: Page) {
     await sidebar.getByRole("button", { name, exact: true }).waitFor();
     await removeFolder(name);
   }
+  const kept = `Folder kept ${crypto.randomUUID().slice(0, 8)}`;
+  await openDraft(kept);
+  await page.keyboard.press("Enter");
+  await sidebar.getByRole("button", { name: kept, exact: true }).waitFor();
+  await openDraft(kept);
+  await free.click();
+  await sidebar.getByRole("alert").getByText("Folder names must be unique.").waitFor();
+  assert.equal(await input.evaluate((field) => field.ownerDocument.activeElement === field), false);
+  await input.click();
+  await input.press("Escape");
+  await input.waitFor({ state: "detached" });
+  const renamed = `Folder renamed ${crypto.randomUUID().slice(0, 8)}`;
+  await sidebar.getByRole("button", { name: kept, exact: true }).click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Rename", exact: true }).click();
+  const rename = page.getByRole("textbox", { name: "Rename folder", exact: true });
+  await rename.fill(renamed);
+  await free.click();
+  await rename.waitFor({ state: "detached" });
+  await sidebar.getByRole("button", { name: renamed, exact: true }).waitFor();
+  await removeFolder(renamed);
   const cancelled = `Folder Escape ${crypto.randomUUID().slice(0, 8)}`;
   await openDraft(cancelled);
   await page.keyboard.press("Escape");
@@ -475,7 +495,9 @@ async function checkShortcuts(page: Page, client: "web" | "desktop") {
   await checkAgentFolders(page, modifier);
   passed(`${client} skips collapsed folders in both directions and includes expanded folders`);
   await checkFolderNameEnds(page);
-  passed(`${client} saves a typed folder name on a click elsewhere or Tab, and cancels it on Escape or when empty`);
+  passed(
+    `${client} saves a typed folder name on a click elsewhere or Tab, shows a duplicate name error, renames on a click elsewhere, and cancels on Escape or when empty`,
+  );
   await checkThreads(page, modifier);
 }
 

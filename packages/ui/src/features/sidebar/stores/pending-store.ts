@@ -36,7 +36,6 @@ export function createSidebarPendingStore(deps: {
   const deleting = () => pending.deletion?.deleting === true;
   const deleteError = () => pending.deletion?.error ?? null;
   let sectionNameInput: HTMLInputElement | undefined;
-  let sectionEditorDraft = 0;
 
   const deleteTarget = createMemo(() => {
     const deletion = pending.deletion;
@@ -120,8 +119,8 @@ export function createSidebarPendingStore(deps: {
   }
 
   function startCreateSection(agentId?: string, parentId?: string): void {
+    if (pending.sectionEditor?.saving) return;
     props.onExpand();
-    sectionEditorDraft++;
     setPending((state) => {
       state.sectionEditor = {
         error: null,
@@ -135,9 +134,8 @@ export function createSidebarPendingStore(deps: {
 
   function startRenameSection(sectionId: string): void {
     const section = customSectionById().get(sectionId);
-    if (!section) return;
+    if (!section || pending.sectionEditor?.saving) return;
     props.onExpand();
-    sectionEditorDraft++;
     setPending((state) => {
       state.sectionEditor = { error: null, name: section.name, saving: false, target: { kind: "rename", sectionId } };
     });
@@ -160,7 +158,6 @@ export function createSidebarPendingStore(deps: {
   async function saveSectionEditor({ refocusOnError = true }: { refocusOnError?: boolean } = {}): Promise<void> {
     const editor = pending.sectionEditor;
     if (!editor || editor.saving) return;
-    const draft = sectionEditorDraft;
     const name = editor.name.trim();
     if (!name) {
       setSectionNameError(currentText().t("sidebar.section.nameRequired"));
@@ -194,12 +191,10 @@ export function createSidebarPendingStore(deps: {
             }
           : { type: "rename", sectionId: target.sectionId, name },
       );
-      if (draft !== sectionEditorDraft) return;
       setPending((state) => {
         state.sectionEditor = null;
       });
     } catch (error) {
-      if (draft !== sectionEditorDraft) return;
       setPending((state) => {
         if (!state.sectionEditor) return;
         const text = currentText();
@@ -211,7 +206,11 @@ export function createSidebarPendingStore(deps: {
   }
 
   function leaveSectionEditor(): void {
-    if (pending.sectionEditor?.name.trim()) void saveSectionEditor({ refocusOnError: false });
+    const editor = pending.sectionEditor;
+    const name = editor?.name.trim();
+    const unchanged =
+      editor?.target.kind === "rename" && customSectionById().get(editor.target.sectionId)?.name === name;
+    if (name && !unchanged) void saveSectionEditor({ refocusOnError: false });
     else cancelSectionEditor();
   }
 
