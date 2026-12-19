@@ -545,6 +545,8 @@ export const messages = {
     "Le modèle n'a de nouveau pas accepté ce chat : il contient trop d'images. Une tâche ouvre plus d'images que ce modèle n'en accepte, donc une nouvelle session n'aide pas. Choisissez Nouvelle discussion et demandez à l'agent d'ouvrir moins d'images par étape, ou un modèle qui accepte plus d'images.",
   "error.provider.imageUnreadable":
     "Le modèle n'a pas pu lire une image de ce chat. OpenBot a démarré une nouvelle session {provider} avec l'historique du chat. Réessayez. Si vous avez envoyé une image, envoyez-en une autre.",
+  "error.provider.mediaUnreadable":
+    "Le modèle n’a pas pu lire un fichier de cette discussion. OpenBot a démarré une nouvelle session {provider} avec l’historique de la discussion. Réessayez. Si vous avez envoyé une image ou un fichier, envoyez un autre fichier. Si l’erreur continue, choisissez un autre modèle.",
   "error.provider.requestTooLarge":
     "Ce chat est devenu trop volumineux pour être envoyé au modèle. Les images du chat en sont souvent la cause. OpenBot a démarré une nouvelle session {provider} avec l'historique du chat. Réessayez.",
   "error.provider.opencodeSessionRejected":

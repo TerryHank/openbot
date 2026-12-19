@@ -40,6 +40,7 @@ import {
   isImageTooLargeDiagnostic,
   isImageTooSmallDiagnostic,
   isImageUnreadableDiagnostic,
+  isMediaUnreadableDiagnostic,
   isRequestBodyLimitDiagnostic,
   isUnreadableContentDiagnostic,
 } from "./provider-diagnostics";
@@ -311,6 +312,8 @@ export function refusedSessionFailure(
       : sourceText("error.provider.imageCountLimit", { provider: providerLabel(provider) });
   if (isImageUnreadableDiagnostic(message) || isUnsendableOpenCodeMedia(provider, message))
     return sourceText("error.provider.imageUnreadable", { provider: providerLabel(provider) });
+  if (isMediaUnreadableDiagnostic(message))
+    return sourceText("error.provider.mediaUnreadable", { provider: providerLabel(provider) });
   if (isRequestBodyLimitDiagnostic(message))
     return sourceText("error.provider.requestTooLarge", { provider: providerLabel(provider) });
   if (provider === "opencode" && isUnreadableContentDiagnostic(message))

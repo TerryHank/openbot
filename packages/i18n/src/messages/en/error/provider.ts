@@ -511,6 +511,8 @@ export const messages = defineMessages("error.provider", {
     "The model did not accept this chat again: it has too many images. One task opens more images than this model accepts, so a new session does not help. Select New chat and ask the agent to open fewer images in each step, or select a model that accepts more images.",
   "error.provider.imageUnreadable":
     "The model could not read an image in this chat. OpenBot started a new {provider} session with the chat history. Try again. If you sent an image, send a different one.",
+  "error.provider.mediaUnreadable":
+    "The model could not read a file in this chat. OpenBot started a new {provider} session with the chat history. Try again. If you sent an image or a file, send a different one. If the error continues, select a different model.",
   "error.provider.requestTooLarge":
     "This chat became too large to send to the model. Images in the chat often cause this. OpenBot started a new {provider} session with the chat history. Try again.",
   "error.provider.opencodeSessionRejected":

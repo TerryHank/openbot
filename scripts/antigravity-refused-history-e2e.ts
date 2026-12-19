@@ -47,6 +47,7 @@ const INVALID = "INVALID_ARGUMENT (code 400): Request contains an invalid argume
 const OVERSIZED = "FAILED_PRECONDITION (code 400): The message size exceeds 30.000MB limit";
 const UNENCODABLE = "Agent execution error: agent executor error: generating and executing: proto: field google.protobuf.Value.string_value contains invalid UTF-8";
 const MEDIA = "INVALID_ARGUMENT (code 400): Unable to process input: the file or media data is empty, corrupted, or malformed";
+const PICTURE = "INVALID_ARGUMENT (code 400): Unable to process input image. Please retry or report in https://developers.generativeai.google/guide/troubleshooting";
 const UNSIGNED = 'Error 400, Message: {"type":"error","error":{"type":"invalid_request_error","message":"messages.1.content.0.thinking.signature: Field required"}}, Status: INVALID_ARGUMENT, Details: []';
 const MODIFIED = "INVALID_ARGUMENT (code 400): invalid_request_error: messages.187.content.1: \\u0060thinking\\u0060 or \\u0060redacted_thinking\\u0060 blocks in the latest assistant message cannot be modified. These blocks must remain as they were in the original response.";
 const UNLINKED = "Agent execution error: agent executor error: generating and executing: Error 400, Message: The referenced name #/$defs/ModelInputLimits in function_response.response does not match to a display_name in the function_response.parts., Status: INVALID_ARGUMENT, Details: []";
@@ -67,6 +68,7 @@ function handle(message) {
     if (prompt.includes("OVERSIZE") && !prompt.includes("PELICAN")) poisoned.set(params.sessionId, OVERSIZED);
     if (prompt.includes("UNENCODABLE") && !prompt.includes("PELICAN")) poisoned.set(params.sessionId, UNENCODABLE);
     if (prompt.includes("MEDIA") && !prompt.includes("PELICAN")) poisoned.set(params.sessionId, MEDIA);
+    if (prompt.includes("PICTURE") && !prompt.includes("PELICAN")) poisoned.set(params.sessionId, PICTURE);
     if (prompt.includes("UNSIGNED") && !prompt.includes("PELICAN")) poisoned.set(params.sessionId, UNSIGNED);
     if (prompt.includes("MODIFIED") && !prompt.includes("PELICAN")) poisoned.set(params.sessionId, MODIFIED);
     if (prompt.includes("UNLINKED") && !prompt.includes("PELICAN")) poisoned.set(params.sessionId, UNLINKED);
@@ -282,11 +284,11 @@ try {
   assert.notEqual(media.prompts[0]?.sessionId, media.prompts[1]?.sessionId, "It ran on a new session.");
 
   const mediaTool = await send(agent.id, "MEDIA with a TOOL step.");
-  assert.equal(mediaTool.status, "failed", "A refused image after a tool step fails the message.");
+  assert.equal(mediaTool.status, "failed", "A refused file after a tool step fails the message.");
   assert.equal(
     mediaTool.error,
-    sourceText("error.provider.imageUnreadable", { provider: providerLabel("antigravity") }),
-    "The message shows the unreadable-image text.",
+    sourceText("error.provider.mediaUnreadable", { provider: providerLabel("antigravity") }),
+    "The message shows the unreadable-file text, which tells to select a different model.",
   );
   const afterMedia = await send(agent.id, "Are you here?");
   assert.equal(afterMedia.status, "completed", `The next message answers: ${afterMedia.error ?? ""}`);
@@ -295,6 +297,16 @@ try {
     mediaTool.prompts[0]?.sessionId,
     "The next message runs on a new session.",
   );
+
+  const pictureTool = await send(agent.id, "PICTURE with a TOOL step.");
+  assert.equal(pictureTool.status, "failed", "A refused image after a tool step fails the message.");
+  assert.equal(
+    pictureTool.error,
+    sourceText("error.provider.imageUnreadable", { provider: providerLabel("antigravity") }),
+    "The message shows the unreadable-image text.",
+  );
+  const afterPicture = await send(agent.id, "Are you still here?");
+  assert.equal(afterPicture.status, "completed", `The next message answers: ${afterPicture.error ?? ""}`);
 
   const unsigned = await send(agent.id, "UNSIGNED thinking in this session.");
   assert.equal(
