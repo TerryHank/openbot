@@ -9,7 +9,7 @@ import {
   CONVERSATION_TRACE_TEXT_LIMIT,
   DEFAULT_PROVIDER_ACCOUNT_ID,
 } from "@openbot/contracts/ipc";
-import { type DynamicRecord, isString } from "@openbot/contracts/runtime-values";
+import { type DynamicRecord, isNumber, isString } from "@openbot/contracts/runtime-values";
 import { sourceText } from "@openbot/i18n/source";
 import { redactText } from "@openbot/logging";
 import { classifyFailure } from "@openbot/telemetry";
@@ -648,21 +648,59 @@ export function toolFailureText(item: ThreadItem, redact: (text: string) => stri
 
 const TOOL_CALL_KEYS = ["command", "cwd", "arguments", "changes", "query"] as const;
 
+function snapshotRefs(lines: readonly string[]): string[] {
+  return lines.map((line) => line.replace(/^\d+:(?=[^:\s]+:\d+(?: |$))/u, ""));
+}
+
+function snapshotEvidence(value: unknown): DynamicRecord | null {
+  if (!isRecord(value) || !isString(value.tabId) || !isNumber(value.revision) || !isString(value.url)) return null;
+  const { revision: _revision, ...page } = value;
+  if (Array.isArray(page.elements) && page.elements.every(isString)) {
+    return { ...page, elements: snapshotRefs(page.elements) };
+  }
+  const diff = getRecord(page, "diff");
+  if (!diff || !isNumber(diff.since)) return null;
+  const changes = { ...diff };
+  delete changes.since;
+  for (const key of ["added", "changed", "removed"]) {
+    const lines = changes[key];
+    if (Array.isArray(lines) && lines.every(isString)) changes[key] = snapshotRefs(lines);
+  }
+  return { ...page, diff: changes };
+}
+
+function snapshotResultEvidence(value: DynamicRecord, depth = 0): DynamicRecord {
+  if (depth > 4) return value;
+  const page = snapshotEvidence(value);
+  if (page) return page;
+  const normalize = (part: unknown) => {
+    if (isRecord(part)) return snapshotResultEvidence(part, depth + 1);
+    if (!isString(part) || !part.startsWith("{")) return part;
+    try {
+      const snapshot = snapshotEvidence(JSON.parse(part));
+      return snapshot ? JSON.stringify(snapshot) : part;
+    } catch {
+      return part;
+    }
+  };
+  const result = { ...value };
+  for (const key of RESULT_TEXT_KEYS) {
+    const part = value[key];
+    if (part !== undefined) result[key] = Array.isArray(part) ? part.map(normalize) : normalize(part);
+  }
+  return result;
+}
+
 export function toolEvidence(item: ThreadItem): string | null {
   const call = TOOL_CALL_KEYS.flatMap((key) =>
     item[key] === undefined || item[key] === null ? [] : [[key, item[key]]],
   );
   if (call.length === 0) return null;
+  const tool = toolCallName(item);
+  const result = tool === `${OPENBOT_BROWSER_NAMESPACE}.snapshot` ? snapshotResultEvidence(item) : item;
+  const evidence = RESULT_TEXT_KEYS.map((key) => result[key] ?? null);
   return createHash("sha256")
-    .update(
-      JSON.stringify([
-        item.type,
-        toolCallName(item),
-        call,
-        RESULT_TEXT_KEYS.map((key) => item[key] ?? null),
-        toolFailed(item),
-      ]),
-    )
+    .update(JSON.stringify([item.type, tool, call, evidence, toolFailed(item)]))
     .digest("base64url");
 }
 

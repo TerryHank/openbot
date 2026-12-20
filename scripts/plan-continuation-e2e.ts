@@ -8,6 +8,7 @@ import { INPUT_LIMITS } from "@openbot/contracts/input-limits";
 import {
   AGENT_PROVIDERS,
   type AgentEvent,
+  type BrowserSnapshot,
   type ConversationMessage,
   NO_ANSWER_NOTICE_ITEM_TYPE,
   PLAN_CONTINUATION_ITEM_TYPE,
@@ -19,6 +20,7 @@ import { userErrorMessage } from "@openbot/user-errors";
 import { Effect } from "effect";
 import { THREAD_TITLE_MARKER } from "../src/backend/agent/thread-title";
 import type { AgentBrowserHost } from "../src/backend/agent/turn-lifecycle";
+import { deliverSnapshot } from "../src/backend/browser-snapshot-delivery";
 import type { VaultItems } from "../src/backend/vault-items";
 import { completeLines } from "./complete-lines";
 
@@ -67,6 +69,7 @@ interface FakeTurn {
   later?: string;
   commands?: string[];
   screenshots?: string[];
+  snapshots?: string[];
   calls?: { namespace?: string; tool: string; arguments: Record<string, string | string[] | boolean> }[];
 }
 
@@ -112,6 +115,10 @@ const finish = (turn) => {
   });
   (turn.script.screenshots || []).forEach((imageUrl, index) => {
     const step = { type: "dynamicToolCall", id: "screenshot-" + turn.turnId + "-" + index, tool: "browser", arguments: { action: "screenshot" }, status: "completed", success: true, contentItems: [{ type: "inputText", text: "Took a screenshot." }, { type: "inputImage", imageUrl }] };
+    write({ method: "item/completed", params: { threadId: turn.threadId, turnId: turn.turnId, item: step } });
+  });
+  (turn.script.snapshots || []).forEach((text, index) => {
+    const step = { type: "dynamicToolCall", id: "snapshot-" + turn.turnId + "-" + index, namespace: "openbot_browser", tool: "snapshot", arguments: { tabId: "receipt" }, status: "completed", success: true, contentItems: [{ type: "inputText", text }] };
     write({ method: "item/completed", params: { threadId: turn.threadId, turnId: turn.turnId, item: step } });
   });
   const item = { type: "agentMessage", id: "message-" + turn.turnId, text: turn.script.answer || "Done.", phase: "final_answer" };
@@ -2479,6 +2486,67 @@ try {
     assert.equal(await settled(done), "completed");
     assert.equal(turnsSince(doneMark).length, 3);
     assert.equal(stopLines(confirmed.id).length, 0, "A request that the last check finds done gets no line.");
+    return { turns: turns.length };
+  });
+
+  await check("the finish check counts a changed receipt but stops after an unchanged browser read", async () => {
+    const agent = await createAgent("Receipt");
+    const mark = loggedTurns().length;
+    const gap: Verdict = { verdict: "continue", missing: "Verify the amount on the receipt." };
+    const read = (revision: number, text: string): FakeTurn => {
+      const reader = { threadId: "receipt", turnId: String(revision), full: false };
+      const page = (version: number): BrowserSnapshot => ({
+        tabId: "receipt",
+        revision: version,
+        title: "Receipt",
+        url: "https://example.test/receipt",
+        loading: false,
+        viewport: { mode: "fill", width: 1000, height: 800, deviceScaleFactor: 1, preset: null },
+        text,
+        elements: [
+          {
+            ref: `${version}:main:42`,
+            role: "button",
+            tag: "button",
+            name: "Download the receipt for this order",
+            description: "",
+            value: null,
+            states: [],
+            disabled: false,
+            bounds: null,
+            frame: null,
+          },
+        ],
+        truncated: false,
+        focus: null,
+        diagnostics: [],
+        actions: [],
+      });
+      const first = deliverSnapshot(page(revision), undefined, reader, 1, () => true);
+      const again = deliverSnapshot(page(revision + 1), first.delivered, reader, 1, () => true);
+      assert.ok("diff" in again.payload);
+      return {
+        steps: [],
+        snapshots: [JSON.stringify(first.payload), JSON.stringify(again.payload)],
+        answer: `Read ${revision}. ${text}`,
+      };
+    };
+    const receipt = "Success. Applied $25.";
+    const id = await send(
+      agent.id,
+      `Check the receipt. ${verdicts(gap, gap, gap, gap, { verdict: "done" })} ${plan(
+        read(1, "Pending."),
+        read(3, receipt),
+        read(5, receipt),
+        read(7, receipt),
+        read(9, receipt),
+      )}`,
+    );
+    assert.equal(await settled(id), "completed");
+    const turns = turnsSince(mark);
+    assert.equal(turns.length, 3, "The changed text permits one more check. Only revision numbers change after that.");
+    assert.equal(stopLines(agent.id).length, 1);
+    await runCauseEffect(current.service.deleteAgent(agent.id));
     return { turns: turns.length };
   });
 
