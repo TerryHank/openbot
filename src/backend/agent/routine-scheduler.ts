@@ -63,7 +63,7 @@ import {
   type OpenBotToolResponse,
   openBotToolFailure,
   openBotToolResult,
-  ROUTINE_LIST_TRUNCATION_NOTE,
+  ROUTINE_LIST_OMITTED_NOTE,
   routineListInstruction,
   routineToolAgentId,
   routineToolArguments,
@@ -745,15 +745,15 @@ export class RoutineScheduler implements RoutineDueSource {
       const shown = (routine: { id: string }) => onlyId === null || routine.id === onlyId;
       const routines = this.list(agentId)
         .filter(shown)
-        .map((routine) => ({
+        .map(({ instruction, ...routine }) => ({
           ...routine,
-          ...(onlyId === null ? routineListInstruction(routine.instruction) : {}),
+          ...(onlyId === null ? routineListInstruction(instruction) : { instruction }),
           lastRun: this.#lastRun(agentId, routine.id),
         }));
       return openBotToolResult({
         routines,
-        ...(routines.some((routine) => "instructionTruncated" in routine)
-          ? { truncatedInstructions: ROUTINE_LIST_TRUNCATION_NOTE }
+        ...(routines.some((routine) => "instructionLength" in routine)
+          ? { omittedInstructions: ROUTINE_LIST_OMITTED_NOTE }
           : {}),
         webhookRoutines: this.#routines.listRecords(agentId).flatMap((routine) =>
           routine.trigger.kind === "webhook" && shown(routine)

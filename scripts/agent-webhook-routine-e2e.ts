@@ -164,8 +164,8 @@ interface WebhookToolBody {
   error?: string;
   deleted?: boolean;
   webhookRoutines?: { routineId: string; eventType: string | null; filters: unknown[]; instruction?: string }[];
-  routines?: { id: string; instruction: string; instructionTruncated?: boolean; instructionLength?: number }[];
-  truncatedInstructions?: string;
+  routines?: { id: string; instruction?: string; instructionLength?: number }[];
+  omittedInstructions?: string;
   eventType?: string | null;
   filters?: { pointer: string; value: string }[];
   routineId?: string;
@@ -599,20 +599,19 @@ try {
   const listedAll = (await callTool("list long", agent.id, { __tool: "list_routines" })).body;
   const listedLong = listedAll?.routines?.find((item) => item.id === longRoutine.id);
   pass(
-    "list_routines cuts a long instruction and marks it",
-    Boolean(listedAll?.truncatedInstructions) &&
-      listedLong?.instructionTruncated === true &&
-      listedLong.instructionLength === longInstruction.length &&
-      listedLong.instruction.length < longInstruction.length &&
-      longInstruction.startsWith(listedLong.instruction),
+    "list_routines leaves out a long instruction and gives its length",
+    Boolean(listedAll?.omittedInstructions) &&
+      listedLong !== undefined &&
+      listedLong.instruction === undefined &&
+      listedLong.instructionLength === longInstruction.length,
   );
   const readLong = await callTool("read long", agent.id, { __tool: "list_routines", routineId: longRoutine.id });
   pass(
     "list_routines with a routineId gives the full long instruction",
     readLong.body?.routines?.length === 1 &&
       readLong.body.routines[0]?.instruction === longInstruction &&
-      readLong.body.routines[0].instructionTruncated === undefined &&
-      readLong.body.truncatedInstructions === undefined &&
+      readLong.body.routines[0].instructionLength === undefined &&
+      readLong.body.omittedInstructions === undefined &&
       readLong.body.webhookRoutines?.length === 0,
     readLong.text,
   );
