@@ -112,12 +112,14 @@ const HERMES_REASONING_BLOCK_CASES = [
   ["THOUGHT", BLOCK_ANSWER, ["weigh it"]],
   ["NEW_TEXT", "Checked.\n\nSomething else.", []],
   ["NOT_BLOCK", "💭 **Idea:** cache the result.\n\nThen reuse it.", []],
+  ["INDENTED", "    bun install", []],
 ] as const;
 
 interface HermesBlockCase {
   flavor: string;
   prompt: string;
   status: string | null;
+  error: string | null;
   answers: string[];
   thoughts: string[];
 }
@@ -136,6 +138,7 @@ async function runItemsTurn(client: AgentClient, threadId: string, text: string)
       flavor: "",
       prompt: text,
       status: result.status,
+      error: result.error,
       answers: items.filter((item) => item.phase === "final_answer").map((item) => item.text),
       thoughts: items.filter((item) => item.phase === "commentary").map((item) => item.text),
     };
@@ -338,6 +341,11 @@ try {
       assert.deepEqual(result.answers, [answer], `${name}: the reply holds only the answer.`);
       assert.deepEqual(result.thoughts, thoughts, `${name}: the thinking stays a separate step.`);
     }
+    const notice = { ...(await runItemsTurn(hermesClient, threadId, "BLOCK:NOTICE")), flavor: entry.name };
+    report.hermesReasoningBlocks.push(notice);
+    assert.equal(notice.status, "failed", `${entry.name} Hermes, empty-reply notice after a reasoning block.`);
+    assert.equal(notice.error, NO_ANSWER, `${entry.name} Hermes, empty-reply notice after a reasoning block.`);
+    assert.deepEqual(notice.answers, [], `${entry.name} Hermes, the notice is not the agent's reply.`);
     const recovery = await runTurn(hermesClient, threadId, { text: "ANSWER", timeoutMs: 10_000 });
     assert.deepEqual(recovery, { status: "completed", reply: "Done.", error: null });
     cause = null;

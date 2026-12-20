@@ -4234,6 +4234,11 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
       if (id) thread.shownIds.add(id);
     }
     if (update.sessionUpdate === "agent_message_chunk" && update.content.type === "text") {
+      const body = update.content.text.trimStart();
+      const reasoningBlock = this.#flavor.replyReasoningBlock?.exec(body)?.[0];
+      const received = reasoningBlock
+        ? `${turn.text ? update.content.text.slice(0, update.content.text.length - body.length) : ""}${body.slice(reasoningBlock.length)}`
+        : update.content.text;
       if (this.#flavor.noiseChunk?.test(update.content.text)) return;
       if (this.#flavor.signInLostChunk?.test(update.content.text)) {
         turn.receivedOutput = true;
@@ -4254,7 +4259,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
         turn.providerError = sourceText("error.provider.acpServerLost", { provider: this.#label });
         return;
       }
-      if (!turn.text.trim() && this.#flavor.emptyReplyChunk?.test(update.content.text)) {
+      if (!turn.text.trim() && this.#flavor.emptyReplyChunk?.test(received)) {
         if (turn.answerOptional) return;
         turn.receivedOutput = true;
         turn.failureCause = "empty_answer";
@@ -4292,15 +4297,11 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
       }
       if (update.content.text) this.#completeThought(thread, turn);
       const messageId = contentMessageId(update);
-      let text = update.content.text;
+      let text = received;
       if (this.#flavor.leadingTaggedThoughts) {
         text = this.#takeLeadingThought(thread, turn, messageId, text);
         if (!text && update.content.text) return;
       }
-      const body = text.trimStart();
-      const reasoningBlock = this.#flavor.replyReasoningBlock?.exec(body)?.[0];
-      if (reasoningBlock)
-        text = `${turn.text ? text.slice(0, text.length - body.length) : ""}${body.slice(reasoningBlock.length)}`;
       const chunk = text;
       if (
         this.#flavor.messagePerId &&
@@ -4688,7 +4689,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
     if (turn.lastChunkAt === null) return;
     const streamed = turn.text.slice(0, turn.lastChunkAt).trim();
     const last = turn.text.slice(turn.lastChunkAt);
-    if (streamed && last.includes(streamed)) turn.text = last.trimStart();
+    if (streamed && last.includes(streamed)) turn.text = last.replace(/^(?:[ \t]*\n)+/u, "");
     turn.lastChunkAt = null;
   }
 

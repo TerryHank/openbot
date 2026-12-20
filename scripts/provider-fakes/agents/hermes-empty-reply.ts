@@ -59,6 +59,7 @@ const BLOCK_REPLIES: Readonly<Record<string, readonly string[]>> = {
   THOUGHT: ["The answer ", "is 42.", `\n\n${CODE_BLOCK}\n\n${BLOCK_ANSWER}`],
   NEW_TEXT: ["Checked.", `\n\n${CODE_BLOCK}\n\nSomething else.`],
   NOT_BLOCK: ["💭 **Idea:** cache the result.\n\nThen reuse it."],
+  INDENTED: ["    bun", " install", "\n\n    bun install"],
 };
 
 let sessions = 0;
@@ -93,6 +94,11 @@ serveFakeAcpAgent(
         return;
       }
       const block = words.find((word) => word.startsWith("BLOCK:"))?.slice(6);
+      if (block === "NOTICE") {
+        peer.say(sessionId, `\n\n${CODE_BLOCK}\n\n${NOTICES.NOTICE}`);
+        peer.reply(request, { stopReason: "end_turn" });
+        return;
+      }
       if (block) {
         if (block === "THOUGHT")
           peer.update(sessionId, { sessionUpdate: "agent_thought_chunk", content: { type: "text", text: "weigh it" } });
