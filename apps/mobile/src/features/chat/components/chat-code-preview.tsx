@@ -29,7 +29,16 @@ const PREVIEW_ASPECT = 2;
 const DIAGRAM_MIN_HEIGHT = 72;
 const CARD_SIDE_SPACE = 80;
 const knownCardWidths = new Map<number, number>();
+const PAGE_HEIGHT_RATIO_LIMIT = 40;
 const measuredPageHeightRatios = new Map<string, number>();
+
+function rememberPageHeightRatio(text: string, ratio: number): void {
+  measuredPageHeightRatios.delete(text);
+  measuredPageHeightRatios.set(text, ratio);
+  if (measuredPageHeightRatios.size <= PAGE_HEIGHT_RATIO_LIMIT) return;
+  const oldest = measuredPageHeightRatios.keys().next().value;
+  if (oldest !== undefined) measuredPageHeightRatios.delete(oldest);
+}
 
 export const ChatCodePreview = memo(function ChatCodePreview({
   kind,
@@ -66,7 +75,7 @@ export const ChatCodePreview = memo(function ChatCodePreview({
   const pageHeight = full && pageHeightRatio !== undefined ? Math.ceil(width * pageHeightRatio) : undefined;
   const htmlHeight = pageHeight === undefined ? previewHeight : chatVisualFrameHeight(pageHeight);
   const reportPageHeightRatio = async (ratio: number) => {
-    measuredPageHeightRatios.set(text, ratio);
+    rememberPageHeightRatio(text, ratio);
     setMeasured({ text, ratio });
   };
   const title = kind === "html" ? t("mobile.chat.preview.htmlTitle") : t("mobile.chat.preview.mermaidTitle");

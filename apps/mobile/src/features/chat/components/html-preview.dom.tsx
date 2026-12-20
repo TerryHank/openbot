@@ -58,8 +58,14 @@ export default function HtmlPreview({
   if (mode === "card") {
     const scale = width / CARD_PAGE_WIDTH;
     const measure = () => {
-      const page = frame.current?.contentDocument?.documentElement.getBoundingClientRect();
-      if (page?.width && onPageHeightRatio) void onPageHeightRatio(page.height / page.width);
+      const page = frame.current?.contentDocument;
+      const root = page?.documentElement.getBoundingClientRect();
+      if (!root?.width || !onPageHeightRatio) return;
+      void onPageHeightRatio(Math.max(root.height, page?.body?.scrollHeight ?? 0) / root.width);
+    };
+    const measureAfterFonts = () => {
+      measure();
+      void frame.current?.contentDocument?.fonts.ready.then(measure);
     };
     return (
       <div style={{ position: "fixed", inset: 0, overflow: "hidden", background, pointerEvents: "none" }}>
@@ -70,7 +76,7 @@ export default function HtmlPreview({
           sandbox={onPageHeightRatio ? "allow-same-origin" : ""}
           referrerPolicy="no-referrer"
           srcDoc={chatHtmlPreviewDocument(source)}
-          onLoad={onPageHeightRatio ? measure : undefined}
+          onLoad={onPageHeightRatio ? measureAfterFonts : undefined}
           tabIndex={-1}
           style={{
             width: CARD_PAGE_WIDTH,
