@@ -60,6 +60,7 @@ const BLOCK_REPLIES: Readonly<Record<string, readonly string[]>> = {
   NEW_TEXT: ["Checked.", `\n\n${CODE_BLOCK}\n\nSomething else.`],
   NOT_BLOCK: ["💭 **Idea:** cache the result.\n\nThen reuse it."],
   INDENTED: ["    bun", " install", "\n\n    bun install"],
+  BLOCK_INDENTED: ["    bun install", `\n\n${CODE_BLOCK}\n\n    bun install`],
 };
 
 let sessions = 0;

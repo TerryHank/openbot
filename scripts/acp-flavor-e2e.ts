@@ -113,6 +113,7 @@ const HERMES_REASONING_BLOCK_CASES = [
   ["NEW_TEXT", "Checked.\n\nSomething else.", []],
   ["NOT_BLOCK", "💭 **Idea:** cache the result.\n\nThen reuse it.", []],
   ["INDENTED", "    bun install", []],
+  ["BLOCK_INDENTED", "    bun install", []],
 ] as const;
 
 interface HermesBlockCase {
