@@ -2991,7 +2991,7 @@ export function createConversationViewScope(props: ConversationProps) {
     }
     const nearBottom = lastMaxScrollTop - lastScrollTop <= READER_BOTTOM_MARGIN;
     if (nearBottom && !readerLeftLatest) stickToLatest = true;
-    readingPlace.remember(element);
+    readingPlace.remember(element, readerDragging || intent !== null || frameHasReaderInput(element));
   };
   function noteReaderIntent(up: boolean) {
     readerIntent = { up, at: performance.now() };

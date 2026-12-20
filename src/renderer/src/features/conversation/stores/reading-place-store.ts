@@ -36,7 +36,7 @@ export function createReadingPlaceStore(deps: ReadingPlaceStoreDeps) {
   }
   onCleanup(cancelRestore);
 
-  function remember(element: HTMLElement): void {
+  function remember(element: HTMLElement, readerMoved: boolean): void {
     const identity = shownIdentity;
     if (identity === undefined || identity !== untrack(deps.identity) || placeToRestore) return;
     if (untrack(deps.covered) || !untrack(deps.loaded)) return;
@@ -44,6 +44,7 @@ export function createReadingPlaceStore(deps: ReadingPlaceStoreDeps) {
       chatReadingPlaces.write(identity, undefined);
       return;
     }
+    if (!readerMoved) return;
     const rows = untrack(deps.timelineMessages);
     for (const row of element.querySelectorAll<HTMLElement>(".virtual-chat-row[data-index]")) {
       const offset = rowTop(element, row);
@@ -104,6 +105,7 @@ export function createReadingPlaceStore(deps: ReadingPlaceStoreDeps) {
       if (!place || covered || !ready || restoreFrame !== undefined) return;
       if (unread || !indexes.has(place.rowId)) {
         placeToRestore = undefined;
+        if (unread) chatReadingPlaces.write(identity, undefined);
         return;
       }
       restore(place, 0, false);
