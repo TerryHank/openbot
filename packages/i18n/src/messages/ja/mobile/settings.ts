@@ -190,7 +190,7 @@ export const messages = {
     "Gemini、Grok などの ACP エージェントがステップの間に書くメモをチャットメッセージとして表示します。メモにはエージェントの思考が含まれることがあります。",
   "mobile.settings.appearance.fullVisuals": "ビジュアルのプレビューを全体表示",
   "mobile.settings.appearance.fullVisualsFooter":
-    "エージェントのビジュアルをチャットに全体の高さで表示します。オフのときは高いビジュアルが途中で切れます。タップすると全体を表示します。",
+    "エージェントのビジュアル、HTML プレビュー、図をチャットに全体の高さで表示します。オフのときは高いものが途中で切れます。タップすると全体を表示します。",
   "mobile.settings.animations.title": "アニメーション",
   "mobile.settings.animations.fullMotion": "フルモーション",
   "mobile.settings.animations.reduced": "軽減",

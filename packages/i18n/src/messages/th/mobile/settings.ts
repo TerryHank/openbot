@@ -272,7 +272,7 @@ export const messages = {
     "แสดงบันทึกที่ Gemini, Grok และเอเจนต์ ACP อื่นๆ เขียนระหว่างขั้นตอนเป็นข้อความแชท บันทึกบางรายการมีการคิดของเอเจนต์",
   "mobile.settings.appearance.fullVisuals": "แสดงตัวอย่างภาพแบบเต็ม",
   "mobile.settings.appearance.fullVisualsFooter":
-    "ภาพจากเอเจนต์จะแสดงเต็มความสูงในแชท เมื่อปิด ภาพที่สูงจะถูกตัด และคุณแตะเพื่อดูทั้งหมดได้",
+    "ภาพ ตัวอย่าง HTML หรือไดอะแกรมจากเอเจนต์จะแสดงเต็มความสูงในแชท เมื่อปิด รายการที่สูงจะถูกตัด และคุณแตะเพื่อดูทั้งหมดได้",
   "mobile.settings.animations.title": "ภาพเคลื่อนไหว",
   "mobile.settings.animations.fullMotion": "เคลื่อนไหวเต็มรูปแบบ",
   "mobile.settings.animations.reduced": "ลดการเคลื่อนไหว",

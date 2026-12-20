@@ -11,6 +11,7 @@ interface HtmlPreviewProps {
   bottomInset?: number;
   background: string;
   onOpenLink?: (url: string) => Promise<void>;
+  onPageHeightRatio?: (ratio: number) => Promise<void>;
   dom?: import("expo/dom").DOMProps;
 }
 
@@ -24,6 +25,7 @@ export default function HtmlPreview({
   bottomInset = 0,
   background,
   onOpenLink,
+  onPageHeightRatio,
 }: HtmlPreviewProps) {
   const frame = useRef<HTMLIFrameElement>(null);
   const [width, setWidth] = useState(() => window.innerWidth);
@@ -55,13 +57,20 @@ export default function HtmlPreview({
 
   if (mode === "card") {
     const scale = width / CARD_PAGE_WIDTH;
+    const measure = () => {
+      const page = frame.current?.contentDocument?.documentElement.getBoundingClientRect();
+      if (page?.width && onPageHeightRatio) void onPageHeightRatio(page.height / page.width);
+    };
     return (
       <div style={{ position: "fixed", inset: 0, overflow: "hidden", background, pointerEvents: "none" }}>
         <iframe
+          key={onPageHeightRatio ? "measured" : "fixed"}
+          ref={onPageHeightRatio ? frame : undefined}
           title={title}
-          sandbox=""
+          sandbox={onPageHeightRatio ? "allow-same-origin" : ""}
           referrerPolicy="no-referrer"
           srcDoc={chatHtmlPreviewDocument(source)}
+          onLoad={onPageHeightRatio ? measure : undefined}
           tabIndex={-1}
           style={{
             width: CARD_PAGE_WIDTH,
