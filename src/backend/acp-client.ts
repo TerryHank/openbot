@@ -4297,6 +4297,10 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
         text = this.#takeLeadingThought(thread, turn, messageId, text);
         if (!text && update.content.text) return;
       }
+      const body = text.trimStart();
+      const reasoningBlock = this.#flavor.replyReasoningBlock?.exec(body)?.[0];
+      if (reasoningBlock)
+        text = `${turn.text ? text.slice(0, text.length - body.length) : ""}${body.slice(reasoningBlock.length)}`;
       const chunk = text;
       if (
         this.#flavor.messagePerId &&
@@ -4314,7 +4318,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
       }
       if (this.#flavor.resendsAnswer && text) {
         turn.messageChunks = turn.text && messageId && messageId === turn.textMessageId ? turn.messageChunks + 1 : 1;
-        turn.lastChunkAt = turn.messageChunks > 2 ? turn.text.length : null;
+        turn.lastChunkAt = turn.messageChunks > 2 || reasoningBlock ? turn.text.length : null;
       }
       if (messageId && (text || !turn.textMessageId)) turn.textMessageId = messageId;
       if (
@@ -4684,7 +4688,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
     if (turn.lastChunkAt === null) return;
     const streamed = turn.text.slice(0, turn.lastChunkAt).trim();
     const last = turn.text.slice(turn.lastChunkAt);
-    if (streamed && last.includes(streamed)) turn.text = last;
+    if (streamed && last.includes(streamed)) turn.text = last.trimStart();
     turn.lastChunkAt = null;
   }
 

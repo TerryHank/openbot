@@ -8,7 +8,7 @@ import { type AcpFlavor, customAgentFlavor, HERMES_ACP_FLAVOR } from "../src/bac
 import { isMissingProviderSessionError } from "../src/backend/agent/thread-items";
 import type { AgentClient } from "../src/backend/agent-client";
 import { runCauseEffect } from "../src/backend/effect-boundary";
-import { getString } from "../src/backend/protocol";
+import { type AppServerNotification, getRecord, getString } from "../src/backend/protocol";
 import { requireProviderDriver } from "../src/backend/provider-drivers";
 import { CustomAgentStore } from "../src/main/custom-agent-store";
 import { installFakeAgent, readJsonl, runTurn, startThread, stopClients, xorCipher } from "./provider-fakes/host";
@@ -102,6 +102,48 @@ const HERMES_REPLY_CASES = [
   ["OTHER", null],
 ] as const;
 
+const BLOCK_ANSWER = "The answer is 42.";
+const HERMES_REASONING_BLOCK_CASES = [
+  ["STREAMED", BLOCK_ANSWER, []],
+  ["SINGLE", BLOCK_ANSWER, []],
+  ["UNSTREAMED", BLOCK_ANSWER, []],
+  ["QUOTE", BLOCK_ANSWER, []],
+  ["SUBTEXT", BLOCK_ANSWER, []],
+  ["THOUGHT", BLOCK_ANSWER, ["weigh it"]],
+  ["NEW_TEXT", "Checked.\n\nSomething else.", []],
+  ["NOT_BLOCK", "💭 **Idea:** cache the result.\n\nThen reuse it.", []],
+] as const;
+
+interface HermesBlockCase {
+  flavor: string;
+  prompt: string;
+  status: string | null;
+  answers: string[];
+  thoughts: string[];
+}
+
+async function runItemsTurn(client: AgentClient, threadId: string, text: string): Promise<HermesBlockCase> {
+  const items: { phase: string | null; text: string }[] = [];
+  const listener = (notification: AppServerNotification) => {
+    if (notification.method !== "item/completed" || getString(notification.params, "threadId") !== threadId) return;
+    const item = getRecord(notification.params, "item");
+    items.push({ phase: getString(item, "phase"), text: getString(item, "text") ?? "" });
+  };
+  client.on("notification", listener);
+  try {
+    const result = await runTurn(client, threadId, { text, timeoutMs: 10_000 });
+    return {
+      flavor: "",
+      prompt: text,
+      status: result.status,
+      answers: items.filter((item) => item.phase === "final_answer").map((item) => item.text),
+      thoughts: items.filter((item) => item.phase === "commentary").map((item) => item.text),
+    };
+  } finally {
+    client.off("notification", listener);
+  }
+}
+
 interface HermesCase {
   flavor: string;
   prompt: string;
@@ -116,10 +158,17 @@ interface Report {
   cases: CaseResult[];
   hermesEmptyReply: HermesCase[];
   hermesFailures: { flavor: string; reason: string; cause: string | null }[];
+  hermesReasoningBlocks: HermesBlockCase[];
 }
 
 const root = await mkdtemp(join(tmpdir(), "openbot-acp-flavor-e2e-"));
-const report: Report = { passed: false, cases: [], hermesEmptyReply: [], hermesFailures: [] };
+const report: Report = {
+  passed: false,
+  cases: [],
+  hermesEmptyReply: [],
+  hermesFailures: [],
+  hermesReasoningBlocks: [],
+};
 const clients: AgentClient[] = [];
 
 try {
@@ -280,6 +329,14 @@ try {
         assert.doesNotMatch(result.error ?? "", /test-secret-value/u);
         if (reason === "BUSY") assert.match(result.error ?? "", /\[redacted\]/u);
       }
+    }
+    for (const [prompt, answer, thoughts] of HERMES_REASONING_BLOCK_CASES) {
+      const result = { ...(await runItemsTurn(hermesClient, threadId, `BLOCK:${prompt}`)), flavor: entry.name };
+      report.hermesReasoningBlocks.push(result);
+      const name = `${entry.name} Hermes, reasoning block ${prompt}`;
+      assert.equal(result.status, "completed", `${name}: the turn status.`);
+      assert.deepEqual(result.answers, [answer], `${name}: the reply holds only the answer.`);
+      assert.deepEqual(result.thoughts, thoughts, `${name}: the thinking stays a separate step.`);
     }
     const recovery = await runTurn(hermesClient, threadId, { text: "ANSWER", timeoutMs: 10_000 });
     assert.deepEqual(recovery, { status: "completed", reply: "Done.", error: null });

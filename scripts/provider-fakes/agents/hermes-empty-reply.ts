@@ -46,6 +46,21 @@ const REPORTS = new Map([
   ],
 ]);
 
+const BLOCK_ANSWER = "The answer is 42.";
+const CODE_BLOCK = "💭 **Reasoning:**\n```\nweigh it\n```";
+const BLOCK_REPLIES: Readonly<Record<string, readonly string[]>> = {
+  STREAMED: ["The answer ", "is 42.", `\n\n${CODE_BLOCK}\n\n${BLOCK_ANSWER}`],
+  SINGLE: [BLOCK_ANSWER, `\n\n💭 **推理：**\n\`\`\`\nweigh it\n\`\`\`\n\n${BLOCK_ANSWER}`],
+  UNSTREAMED: [
+    `\n\n💭 **Raisonnement :**\n\`\`\`\nline 1\n\n\\\`\\\`\\\`js\nlet x = 1\n\\\`\\\`\\\`\n_... (3 more lines)_\n\`\`\`\n\n${BLOCK_ANSWER}`,
+  ],
+  QUOTE: [BLOCK_ANSWER, `\n\n> 💭 **Reasoning:**\n> weigh it\n>\n> again\n\n${BLOCK_ANSWER}`],
+  SUBTEXT: [`-# 💭 Reasoning\n-# weigh it\n-#\n-# again\n\n${BLOCK_ANSWER}`],
+  THOUGHT: ["The answer ", "is 42.", `\n\n${CODE_BLOCK}\n\n${BLOCK_ANSWER}`],
+  NEW_TEXT: ["Checked.", `\n\n${CODE_BLOCK}\n\nSomething else.`],
+  NOT_BLOCK: ["💭 **Idea:** cache the result.\n\nThen reuse it."],
+};
+
 let sessions = 0;
 serveFakeAcpAgent(
   {
@@ -75,6 +90,16 @@ serveFakeAcpAgent(
         if (reply) peer.say(sessionId, reply);
         const usage = legacy === "WITH_USAGE" ? { inputTokens: 10, outputTokens: 5, totalTokens: 15 } : undefined;
         peer.reply(request, { stopReason: "end_turn", usage });
+        return;
+      }
+      const block = words.find((word) => word.startsWith("BLOCK:"))?.slice(6);
+      if (block) {
+        if (block === "THOUGHT")
+          peer.update(sessionId, { sessionUpdate: "agent_thought_chunk", content: { type: "text", text: "weigh it" } });
+        const messageId = `m-${block}-${Date.now()}`;
+        for (const text of BLOCK_REPLIES[block] ?? [])
+          peer.update(sessionId, { sessionUpdate: "agent_message_chunk", messageId, content: { type: "text", text } });
+        peer.reply(request, { stopReason: "end_turn" });
         return;
       }
       const failure = words.find((word) => word.startsWith("FAIL:"))?.slice(5);
