@@ -27,6 +27,7 @@ const LOAD_ERRORS = [
   ["internal", false],
   ["damaged-store", true],
   ["damaged-store-bare", CUSTOM_AGENT_ONLY],
+  ["internal-classified", false],
   ["unreadable-store", true],
   ["other-31002", false],
   ["invalid-id", CUSTOM_AGENT_ONLY],

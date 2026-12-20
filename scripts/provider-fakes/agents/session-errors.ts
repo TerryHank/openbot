@@ -27,6 +27,11 @@ const LOAD_ERRORS: Readonly<Partial<Record<string, (sessionId: string) => AcpErr
     },
   }),
   "damaged-store-bare": () => ({ code: -32603, message: "Internal error" }),
+  "internal-classified": () => ({
+    code: -32603,
+    message: "Internal error",
+    data: { "cognition.ai/errorKind": "internal", "cognition.ai/retryable": true },
+  }),
   "unreadable-store": () => ({
     code: -31002,
     message:

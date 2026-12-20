@@ -6467,7 +6467,7 @@ function isUnloadableSession(error: unknown, method: "load" | "resume", flavor: 
 }
 
 function isBareInternalError(error: RequestError): boolean {
-  return error.message === "Internal error" && failureDetail(error) === null;
+  return error.message === "Internal error" && (error.data === undefined || error.data === null);
 }
 
 function failureDetail(error: RequestError): string | null {
