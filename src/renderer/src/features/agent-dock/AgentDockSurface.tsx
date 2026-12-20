@@ -621,6 +621,12 @@ export function AgentDockSurface() {
               void perform({ type: "open-agent", serverId: server, agentId }).catch(() => undefined)
             }
             onOpenLink={(url) => void perform({ type: "open-link", url }).catch(() => undefined)}
+            onOpenDashboardPage={
+              presentation()?.canOpenDashboardPages
+                ? (pageId) =>
+                    void perform({ type: "open-dashboard-page", serverId: server, pageId }).catch(() => undefined)
+                : undefined
+            }
             onOpenSettings={() => void perform({ type: "open-settings" }).catch(() => undefined)}
             onHide={() => void perform({ type: "hide" }).catch(() => undefined)}
             results={results()}

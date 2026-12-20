@@ -356,6 +356,7 @@ export class AgentDockWindowController {
           action.type === "open-agent" ||
           action.type === "open-browser-takeover" ||
           action.type === "open-channel" ||
+          action.type === "open-dashboard-page" ||
           action.type === "open-settings"
         ) {
           this.#options.presentMainWindow(window);

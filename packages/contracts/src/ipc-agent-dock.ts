@@ -246,6 +246,7 @@ export interface AgentDockPresentation {
   autoHide: boolean;
   edgeStrip: boolean;
   canAskScreen?: boolean;
+  canOpenDashboardPages?: boolean;
   sizePercent: number;
   offsets: AgentDockOffset[];
   seats: AgentDockSeat[];
@@ -283,6 +284,7 @@ export type AgentDockAction =
   | { type: "open-agent"; serverId: string; agentId: string }
   | { type: "open-browser-takeover"; serverId: string; agentId: string; tabId: string }
   | { type: "open-channel"; serverId: string; channelId: string }
+  | { type: "open-dashboard-page"; serverId: string; pageId: string }
   | { type: "open-window"; serverId: string; agentId: string }
   | {
       type: "respond-approval";
@@ -346,6 +348,7 @@ export function isAgentDockPresentation(value: unknown): value is AgentDockPrese
     isBoolean(value.autoHide) &&
     isBoolean(value.edgeStrip) &&
     (value.canAskScreen === undefined || isBoolean(value.canAskScreen)) &&
+    (value.canOpenDashboardPages === undefined || isBoolean(value.canOpenDashboardPages)) &&
     integerInRange(value.sizePercent, AGENT_DOCK_SIZE_LIMITS.min, AGENT_DOCK_SIZE_LIMITS.max) &&
     isList(value.offsets, AGENT_DOCK_LIMITS.displays, isAgentDockOffset) &&
     isList(value.seats, AGENT_DOCK_LIMITS.seats, isSeat) &&
@@ -392,6 +395,8 @@ export function isAgentDockAction(value: unknown): value is AgentDockAction {
       return isIdentifier(value.agentId) && isIdentifier(value.tabId);
     case "open-channel":
       return isIdentifier(value.channelId);
+    case "open-dashboard-page":
+      return isIdentifier(value.pageId);
     case "respond-approval":
       return (
         isIdentifier(value.agentId) &&

@@ -217,6 +217,7 @@ export function AgentDockChat(props: {
   agents: ComposerAgent[];
   onSelectAgent?: ((agentId: string) => void) | undefined;
   onOpenLink?: ((url: string) => void) | undefined;
+  onOpenDashboardPage?: ((pageId: string) => void) | undefined;
   answers?: AgentDockChatAnswers | undefined;
 }) {
   const { t } = useText();
@@ -243,6 +244,13 @@ export function AgentDockChat(props: {
     return choices && onOpen && onNew ? { choices, onOpen, onNew } : undefined;
   };
   const chatId = () => (props.seat.kind === "agent" ? props.seat.agent.id : props.seat.channel.id);
+  const openDashboardPageTag = () => {
+    const open = props.onOpenDashboardPage;
+    if (!open) return undefined;
+    return (kind: "tab" | "thread" | "dashboard", id: string) => {
+      if (kind === "dashboard") open(id);
+    };
+  };
   const composerPlaceholder = () => {
     if (props.chat.threads?.activeId === DRAFT_THREAD_ID)
       return t("conversation.threads.view.newPlaceholder", { name: name() });
@@ -540,6 +548,8 @@ export function AgentDockChat(props: {
                                   onSelectAgent={(agentId) => props.onSelectAgent?.(agentId)}
                                   onOpenAttachment={() => props.onOpenInMain()}
                                   onOpenLink={(url) => props.onOpenLink?.(url)}
+                                  onOpenTag={openDashboardPageTag()}
+                                  openableTagKinds={[]}
                                 />
                               </div>
                             </Show>
