@@ -397,6 +397,10 @@ export class D1AuthRepository implements AuthRepository {
     const mark = lookup?.mark ?? null;
     const truth = this.#sessionTruth;
     if (truth?.source === "object") {
+      truth.count(
+        `answer.auth.${reads === "strict" ? "strict" : !cache ? "uncached" : mark === null ? "unready" : "miss"}`,
+        now,
+      );
       if ("tokenHash" in locator) {
         const owner = yield* this.#tokenOwner(database, locator.tokenHash, cache, now);
         return owner ? yield* this.#objectSession(truth, locator, owner, cache, mark, now) : null;

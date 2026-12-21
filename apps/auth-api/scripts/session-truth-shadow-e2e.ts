@@ -1605,8 +1605,10 @@ async function phaseObject(start: (stage: Stage, keepCache?: boolean) => Promise
 
   const healthy = await flushedCounters(worker);
   check(
-    "object: the object answered the reads, with no failed object call",
-    added(healthy, "object.valid") >= 4 && Object.keys(healthy).every((kind) => !kind.startsWith("object.failed")),
+    "object: the object answered the reads, with no failed object call, and each auth read counts its path",
+    added(healthy, "object.valid") >= 4 &&
+      Object.keys(healthy).every((kind) => !kind.startsWith("object.failed")) &&
+      Object.keys(healthy).some((kind) => kind.startsWith("answer.auth.") && added(healthy, kind) > 0),
     healthy,
   );
 
