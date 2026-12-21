@@ -3956,7 +3956,7 @@ export class TurnLifecycle {
         (toolSteps.length === 0 &&
           instructionsChange === null &&
           !leavesWorkUndone(checkedAnswer) &&
-          !awaitsEarlierRequest &&
+          !awaitsTeammateResult &&
           origin === null &&
           !continuesRecentWork)
           ? "no"

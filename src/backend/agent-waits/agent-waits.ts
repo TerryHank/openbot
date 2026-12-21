@@ -67,7 +67,7 @@ export class AgentWaits {
   }
 
   openInChat(agentId: string, taskId: string | null): boolean {
-    return this.#store.list(agentId).some((wait) => (this.#requestChatOf(wait) ?? null) === taskId);
+    return this.#store.list(agentId).some((wait) => this.#requestChatOf(wait) === taskId);
   }
 
   cancel(agentId: string, waitId: string): void {
