@@ -517,6 +517,21 @@ async function main() {
       !afterStop.success && text(afterStop) === text(stopped),
       { afterStop },
     );
+
+    const typedHere = await Effect.runPromise(
+      runUserComputerTool(hub, [MEMBER_ID], AGENT, { action: "screenshot" }, true),
+    );
+    const namedComputer = await Effect.runPromise(
+      runUserComputerTool(hub, [MEMBER_ID], AGENT, { action: "screenshot", machine: "Office Linux workstation" }, true),
+    );
+    check(
+      "with no shared computer, a message typed on the computer that runs the agent gets the own-computer text, and a request for another named computer still gets not-shared",
+      !typedHere.success &&
+        text(typedHere).includes("you already run on their computer") &&
+        !namedComputer.success &&
+        text(namedComputer) === text(stopped),
+      { typedHere, namedComputer },
+    );
   } finally {
     client.dispose();
     second.dispose();

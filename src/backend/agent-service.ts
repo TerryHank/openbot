@@ -8859,26 +8859,26 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     input: QueueEditRequest,
     sender?: ConversationMessageSender,
   ): Effect.Effect<QueueSnapshot, AgentLifecycleFailed> {
-    return this.#queue
-      .edit(agentId, input, sender)
-      .pipe(
-        Effect.mapError(
-          (failure) => new AgentLifecycleFailed({ operation: "editQueuedMessage", cause: failure.cause }),
-        ),
-      );
+    return this.#queue.edit(agentId, input, sender).pipe(
+      Effect.tap(() =>
+        Effect.sync(() => {
+          if (input.action === "save") this.#markSender(input.deliveryId, sender);
+        }),
+      ),
+      Effect.mapError((failure) => new AgentLifecycleFailed({ operation: "editQueuedMessage", cause: failure.cause })),
+    );
   }
 
   updateQueuedMessage(
     input: UpdateQueuedMessageInput,
     sender?: ConversationMessageSender,
   ): Effect.Effect<void, AgentLifecycleFailed> {
-    return this.#queue
-      .update(input, sender)
-      .pipe(
-        Effect.mapError(
-          (failure) => new AgentLifecycleFailed({ operation: "updateQueuedMessage", cause: failure.cause }),
-        ),
-      );
+    return this.#queue.update(input, sender).pipe(
+      Effect.tap(() => Effect.sync(() => this.#markSender(input.deliveryId, sender))),
+      Effect.mapError(
+        (failure) => new AgentLifecycleFailed({ operation: "updateQueuedMessage", cause: failure.cause }),
+      ),
+    );
   }
 
   reorderQueue(input: ReorderQueueInput): Effect.Effect<void, AgentLifecycleFailed> {
@@ -8958,6 +8958,11 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     if (!note) return;
     this.#closedQuestionNotes.delete(deliveryId);
     this.#attention.noteClosedQuestions(agentId, note.threadId, note.titles);
+  }
+
+  #markSender(deliveryId: string, sender: ConversationMessageSender | undefined): void {
+    if (sender && this.#sentFromThisApp(sender)) markDeliveries(this.#typedHere, [deliveryId]);
+    else this.#typedHere.delete(deliveryId);
   }
 
   readonly #sendMessageOnce = Effect.fn("AgentService.sendMessageOnce")(function* (
@@ -9068,8 +9073,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         operation: "send message",
         cause: new Error(sourceText("error.agent.queuedMessageCreateFailed")),
       });
-    if (sender && !("agentId" in sender) && this.#sentFromThisApp(sender))
-      markDeliveries(this.#typedHere, [delivery.delivery.id]);
+    if (!sender || !("agentId" in sender)) this.#markSender(delivery.delivery.id, sender);
     if (relayed) {
       this.#liveVoiceRelayed.set(delivery.delivery.id, relayed);
       for (const deliveryId of this.#liveVoiceRelayed.keys()) {

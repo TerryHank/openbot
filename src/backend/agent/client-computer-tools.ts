@@ -235,7 +235,8 @@ export const runUserComputerTool = Effect.fn("runUserComputerTool")(function* (
 ) {
   const memberId = computerRequester(requesters);
   const computers = computer && memberId ? computer.computers(memberId) : [];
-  if (typedHere && computers.length === 0) return failure(TYPED_HERE);
+  const namesComputer = isRecord(args) && optionalText(args.machine) !== null;
+  if (typedHere && computers.length === 0 && !namesComputer) return failure(TYPED_HERE);
   if (!computer || !memberId || computers.length === 0) return failure(NOT_SHARED);
   if (isRecord(args) && args.action === "list_machines")
     return { success: true, contentItems: [{ type: "inputText", text: machinesText(computers) }] };
