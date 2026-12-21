@@ -70,6 +70,16 @@ export class AgentWaits {
     return this.#store.list(agentId).some((wait) => this.#requestChatOf(wait) === taskId);
   }
 
+  servesDeliveries(agentId: string, deliveryIds: readonly string[]): boolean {
+    return this.#store
+      .list(agentId)
+      .some((wait) =>
+        [wait.requestMessageId, wait.wakeDeliveryId, this.#userRequestOf(wait)].some(
+          (id) => id !== null && deliveryIds.includes(id),
+        ),
+      );
+  }
+
   cancel(agentId: string, waitId: string): void {
     if (!this.#store.delete(agentId, waitId)) throw new AgentWaitError(sourceText("error.backend.agentWaitGone"));
     this.#changed(agentId);
@@ -225,6 +235,12 @@ export class AgentWaits {
     const taskId = this.#mailbox.taskIdForDelivery(wait.requestMessageId);
     if (taskId === null) return null;
     return this.#hooks.isSideThread(wait.agentId, taskId) ? taskId : undefined;
+  }
+
+  #userRequestOf(wait: AgentWait): string | null {
+    const request = this.#mailbox.getDelivery(wait.requestMessageId)?.delivery;
+    if (request?.sender.kind !== "agent" || request.sender.agentId === wait.agentId) return null;
+    return this.#mailbox.userRequestOfReply(wait.agentId, request.messageId)?.delivery.id ?? null;
   }
 
   #sideThreadOf(wait: AgentWait): string | null {

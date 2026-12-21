@@ -107,6 +107,7 @@ import {
   earlierPlanOf,
   type FinishCheckMode,
   leavesWorkUndone,
+  nextStepTiming,
   type PlanContinuation,
   type TurnPlanMark,
   usedToolsInRecentRequests,
@@ -3928,8 +3929,8 @@ export class TurnLifecycle {
           this.#teammateWorksInBackground(agentId, laneTaskId) ||
           this.#hooks.awaitsChannelResult(agentId, laneTaskId, null) ||
           this.#hooks.briefedTaskWorks(agentId, laneTaskId, null));
-      const awaitsEarlierRequest =
-        awaitsTeammateResult || (continueMode !== "no" && this.#hooks.waitOpenInChat(agentId, laneTaskId));
+      const waitsForEvent = continueMode !== "no" && this.#hooks.waitOpenInChat(agentId, laneTaskId);
+      const awaitsEarlierRequest = awaitsTeammateResult || waitsForEvent;
       const turnPlan = continuationPlan(
         snapshot.messages.find((message) => message.id === `${turnId}:plan`)?.plan ?? null,
         planMark,
@@ -3957,6 +3958,7 @@ export class TurnLifecycle {
           instructionsChange === null &&
           !leavesWorkUndone(checkedAnswer) &&
           !awaitsTeammateResult &&
+          !(waitsForEvent && nextStepTiming(checkedAnswer) !== null) &&
           origin === null &&
           !continuesRecentWork)
           ? "no"

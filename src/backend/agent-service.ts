@@ -2641,14 +2641,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         turnStopped: (agentId, taskId, turnId) =>
           this.#stoppedTurn(agentId, taskId) === turnId || (taskId === null && this.#requestedNewChats.has(agentId)),
         newChatRequested: (agentId) => this.#requestedNewChats.has(agentId),
-        hasOpenWait: (agentId, deliveryIds) =>
-          this.#waits
-            .list(agentId)
-            .waits.some(
-              (wait) =>
-                deliveryIds.includes(wait.requestMessageId) ||
-                (wait.wakeDeliveryId !== null && deliveryIds.includes(wait.wakeDeliveryId)),
-            ),
+        hasOpenWait: (agentId, deliveryIds) => this.#waits.servesDeliveries(agentId, deliveryIds),
         routineAnswered: (agentId, deliveryId, answer, worker) =>
           this.#routineAnswered(agentId, deliveryId, answer, worker),
         attachAnswerFiles: (agentId, snapshot, answer, paths) =>
