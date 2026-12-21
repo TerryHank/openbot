@@ -5471,17 +5471,21 @@ export class RemoteControlPlane {
     ): Effect.fn.Return<string[], RemoteFailure, RemoteDependencies> {
       const dependencies = yield* RemoteDependencies;
       if (input.routes.length === 0) return [];
-      const rows = yield* remoteCall(() =>
-        dependencies.hosts
-          .prepare(
-            `SELECT route.route_id, route.connected_at FROM webhook_routes route
+      const linkedIn = (database: D1Database) =>
+        remoteCall(() =>
+          database
+            .prepare(
+              `SELECT route.route_id, route.connected_at FROM webhook_routes route
              JOIN remote_hosts host ON host.host_id = route.host_id AND host.owner_user_id = route.account_id
              WHERE route.host_id = ? AND route.revoked_at IS NULL`,
-          )
-          .bind(input.hostId)
-          .all<{ route_id: string; connected_at: number }>(),
-      );
-      const linked = new Map(rows.results.map((row) => [row.route_id, row.connected_at]));
+            )
+            .bind(input.hostId)
+            .all<{ route_id: string; connected_at: number }>(),
+        ).pipe(Effect.map((rows) => new Map(rows.results.map((row) => [row.route_id, row.connected_at]))));
+      const replica = yield* linkedIn(replicaD1(dependencies.hosts));
+      const linked = input.routes.every((route) => replica.get(route.id) === route.linkedAt)
+        ? replica
+        : yield* linkedIn(primaryD1(dependencies.hosts));
       return input.routes.filter((route) => linked.get(route.id) === route.linkedAt).map((route) => route.id);
     },
     (operation) => operation.pipe(Effect.provide(this.#layer)),

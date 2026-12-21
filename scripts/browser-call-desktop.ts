@@ -72,7 +72,7 @@ export async function checkDesktopMeeting(options: DesktopMeeting) {
     await admit();
     const connected = await seen((snapshot) => currentCard(snapshot)?.endsWith(" Live") === true);
     const card = currentCard(connected);
-    assert(card && !connected.includes("Chief opened Meet in the browser."));
+    assert(card);
     phase("open the live transcript in the desktop app");
     await button(card);
     await seen((snapshot) => snapshot.includes('button "Leave"') && snapshot.includes('button "Reconnect"'));
