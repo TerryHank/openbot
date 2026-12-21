@@ -1485,6 +1485,7 @@ function SidePanelTabRow(
 }
 
 export function SidePanelLauncher(props: {
+  mac?: boolean | undefined;
   available: readonly SidePanelPane[];
   badges?: Partial<Record<SidePanelPane, SidePanelPaneBadge>> | undefined;
   settingsLabel?: string | undefined;
@@ -1500,9 +1501,18 @@ export function SidePanelLauncher(props: {
     <nav ref={launcher} class="side-panel-launcher" aria-label={t("conversation.sidePanel.launcher")}>
       <For each={inPaneOrder(props.available)}>
         {(pane) => (
-          <Button variant="secondary" class="side-panel-launch" onClick={() => props.onOpen(pane)}>
+          <Button
+            variant="secondary"
+            class="side-panel-launch"
+            aria-label={t("conversation.sidePanel.openPane", { name: paneLabel(t, pane, props.settingsLabel) })}
+            aria-keyshortcuts={pane === "question" ? (props.mac ? "Meta+Alt+S" : "Control+Alt+S") : undefined}
+            onClick={() => props.onOpen(pane)}
+          >
             <PaneIcon pane={pane} />
             {t("conversation.sidePanel.openPane", { name: paneLabel(t, pane, props.settingsLabel) })}
+            <Show when={pane === "question"}>
+              <kbd class="side-chat-shortcut">{props.mac ? "⌘⌥S" : "Ctrl+Alt+S"}</kbd>
+            </Show>
             <PaneBadge badge={props.badges?.[pane]} />
           </Button>
         )}

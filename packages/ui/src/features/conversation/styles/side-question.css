@@ -42,3 +42,21 @@
 .side-question-composer.composer[data-compact] .composer-primary-actions {
   grid-column: 2;
 }
+
+.side-panel-launch .side-chat-shortcut {
+  margin-inline-start: auto;
+  color: var(--openbot-text-muted);
+  font: inherit;
+  font-size: var(--openbot-text-xs);
+  white-space: nowrap;
+}
+
+.side-chat-actions {
+  display: flex;
+  min-height: var(--openbot-space-8);
+  align-items: center;
+  justify-content: space-between;
+  padding-inline: var(--openbot-space-2) var(--openbot-space-1);
+  color: var(--openbot-text-muted);
+  font-size: var(--openbot-text-sm);
+}

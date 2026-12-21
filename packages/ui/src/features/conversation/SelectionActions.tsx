@@ -12,6 +12,7 @@ import {
   CircleQuestionMark,
   FileText,
   Input,
+  MessageCircleQuestionMark,
   Reload,
   Scissors,
   Smile,
@@ -113,6 +114,7 @@ export function MessageSelectionActions(props: {
   disabled: boolean;
   onSend: (messageId: string, body: string) => Promise<boolean>;
   onQuote?: ((messageId: string, text: string) => void) | undefined;
+  onSideChat?: ((text: string) => void) | undefined;
   quoteShortcut?: QuoteShortcutModifier;
   scope?: HTMLElement | undefined;
 }) {
@@ -234,6 +236,20 @@ export function MessageSelectionActions(props: {
           onDismiss={dismiss}
           onSend={props.onSend}
           onQuote={props.onQuote ? quote : undefined}
+          onSideChat={
+            props.onSideChat
+              ? () => {
+                  const active = selection();
+                  if (!active) return;
+                  dismiss();
+                  const quote = active.text
+                    .split("\n")
+                    .map((line) => `> ${line}`)
+                    .join("\n");
+                  props.onSideChat?.(`${quote}\n\n`);
+                }
+              : undefined
+          }
           quoteShortcut={props.quoteShortcut}
         />
       )}
@@ -247,6 +263,7 @@ export function SelectionActionsBar(props: {
   onDismiss: () => void;
   onSend: (messageId: string, body: string) => Promise<boolean>;
   onQuote?: (() => void) | undefined;
+  onSideChat?: (() => void) | undefined;
   quoteShortcut?: QuoteShortcutModifier | undefined;
 }) {
   const { t } = useText();
@@ -520,11 +537,24 @@ export function SelectionActionsBar(props: {
                 style={{
                   "max-width": hasPrompt()
                     ? "0px"
-                    : `${(expanded() ? 462 : 224) + (props.onQuote ? QUOTE_ACTION_WIDTH : 0)}px`,
+                    : `${(expanded() ? 462 : 224) + (props.onQuote ? QUOTE_ACTION_WIDTH : 0) + (props.onSideChat ? QUOTE_ACTION_WIDTH : 0)}px`,
                 }}
               >
                 <Show when={!expanded()}>
                   <span class="selection-actions-divider" aria-hidden="true" />
+                </Show>
+                <Show when={props.onSideChat}>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    class="selection-actions-control"
+                    aria-label={t("conversation.sideQuestion.selection")}
+                    title={t("conversation.sideQuestion.selection")}
+                    onPointerDown={(event) => event.preventDefault()}
+                    onClick={() => props.onSideChat?.()}
+                  >
+                    <MessageCircleQuestionMark class="selection-actions-icon" />
+                  </Button>
                 </Show>
                 <Show when={props.onQuote}>
                   {(onQuote) => (

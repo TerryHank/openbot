@@ -301,9 +301,11 @@ export function ConversationPanels(panelProps: { onOpenUsage?: ((trigger: HTMLBu
     openSidePanelFile,
     closeSidePanelFile,
     moveSidePanelFile,
+    sideQuestionAvailable,
     sideQuestion,
     setSideQuestionDraft,
     askSideQuestion,
+    quoteSideAnswer,
     installedSkills,
     installedSkillsLoadFailed,
     mcpServers,
@@ -521,6 +523,7 @@ export function ConversationPanels(panelProps: { onOpenUsage?: ((trigger: HTMLBu
   const sidePanelPanes = createMemo((): SidePanelPane[] => [
     ...(props.browserEnabled !== false && channelBrowserPane() ? (["browser"] as const) : []),
     ...(filesServer() && filesSource() ? (["files"] as const) : []),
+    ...(sideQuestionAvailable() ? (["question"] as const) : []),
     ...(props.agent && !channel && props.threads ? (["threads"] as const) : []),
     ...(terminalAvailable() ? (["terminal"] as const) : []),
     ...(props.agent || channel ? (["settings"] as const) : []),
@@ -810,6 +813,7 @@ export function ConversationPanels(panelProps: { onOpenUsage?: ((trigger: HTMLBu
           focusRequest={sideQuestion().focusRequest}
           onDraftChange={setSideQuestionDraft}
           onAsk={askSideQuestion}
+          onQuoteAnswer={quoteSideAnswer}
           onClosePanel={() => closeSidePanelPane("question")}
           resizer={paneResizer(split, "side-question-panel")}
           onOpenLink={(url) => void openExternalMessageUrl(url)}
@@ -1268,6 +1272,7 @@ export function ConversationPanels(panelProps: { onOpenUsage?: ((trigger: HTMLBu
         >
           {sidePanelResizer("side-panel-launcher")}
           <SidePanelLauncher
+            mac={props.platform === "darwin"}
             available={mainPanes()}
             badges={sidePanelBadges()}
             settingsLabel={channel ? t("channel.settings.title") : undefined}

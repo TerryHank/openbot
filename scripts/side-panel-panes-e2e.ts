@@ -4,8 +4,8 @@ import { join, resolve } from "node:path";
 import { chromium, type Page } from "playwright-core";
 
 const OUT = resolve(import.meta.dirname, "../.openbot-build/side-panel-panes-e2e");
-const STORY = "app--playground";
-const LISTED = ["Browser", "Files", "Threads", "Terminal", "Agent settings"];
+const STORY = option("story") ?? "app--playground";
+const LISTED = ["Browser", "Files", "Threads", "Terminal", "Agent settings", "Temporary side chat"];
 const WAIT_MS = 15_000;
 
 function option(name: string): string | undefined {
@@ -26,7 +26,7 @@ const report: { passed: boolean; checks: typeof checks; errors: string[]; error?
 };
 
 const PAGE = "OpenBot documentation";
-const PANE_NAMES = [...LISTED, "Side question", "Page"];
+const PANE_NAMES = [...LISTED, "Page"];
 const PAGE_TABS = ".conversation-panel > .side-panel-header .side-panel-page-tab";
 const MAIN_HEADER = ".conversation-panel > .side-panel-header";
 const MAIN_TABS = `${MAIN_HEADER} .side-panel-tab-select`;
@@ -367,9 +367,9 @@ const browser = await chromium.launch(
   browserExecutable ? { executablePath: browserExecutable } : { channel: "chrome" },
 );
 try {
-  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, locale: "en-US" });
   page.on("pageerror", (error) => report.errors.push(error.stack ?? String(error)));
-  await page.goto(`${storybook}/iframe.html?id=${STORY}&viewMode=story`, { timeout: 120_000 });
+  await page.goto(`${storybook}/iframe.html?id=${STORY}&viewMode=story&globals=locale:en`, { timeout: 120_000 });
   const toggle = page.locator(".side-panel-toggle");
   await toggle.waitFor({ timeout: 60_000 });
 
@@ -392,7 +392,12 @@ try {
     ),
     { opening: opening.headerGaps, reopening: reopening.headerGaps },
   );
-  const launcher = (await page.locator(".side-panel-launch").allInnerTexts()).map((text) => text.trim());
+  const launcher = await page
+    .locator(".side-panel-launch")
+    .evaluateAll((items) => items.map((item) => item.getAttribute("aria-label") ?? ""));
+  const sideChatShortcut = await page
+    .getByRole("button", { name: "Open Temporary side chat", exact: true })
+    .getAttribute("aria-keyshortcuts");
   check(
     "launcher: lists the available panes in registry order",
     same(
@@ -586,34 +591,60 @@ try {
 
   const composerAdd = page.getByRole("button", { name: "Add to prompt" });
   await composerAdd.click();
-  const sideQuestionItem = page.getByRole("menuitem", { name: "Side question" });
+  const sideQuestionItem = page.getByRole("menuitem", { name: "Temporary side chat" });
   const sideQuestionListed = await sideQuestionItem
     .waitFor({ timeout: WAIT_MS })
     .then(() => true)
     .catch(() => false);
   if (sideQuestionListed) {
     await sideQuestionItem.click();
-    const withQuestion = await tabsBecome(page, ["Agent settings", "Files", "Side question*"]);
-    const box = page.getByRole("textbox", { name: "Ask a side question" });
+    const withQuestion = await tabsBecome(page, ["Agent settings", "Files", "Temporary side chat*"]);
+    const box = page.getByRole("textbox", { name: "Ask in side chat" });
     await box.fill("Which file did the agent change?");
     check(
-      "side question: opens from the composer, and is not in the launcher",
-      same(withQuestion, ["Agent settings", "Files", "Side question*"]),
+      "The composer opens a temporary side chat",
+      same(withQuestion, ["Agent settings", "Files", "Temporary side chat*"]),
       withQuestion,
     );
     await shot(page, "side-question");
-    await closeTab(page, "Side question");
+    await closeTab(page, "Temporary side chat");
     const afterQuestion = await tabsBecome(page, ["Agent settings", "Files*"]);
     await composerAdd.click();
     await sideQuestionItem.click();
-    await tabsBecome(page, ["Agent settings", "Files", "Side question*"]);
+    await tabsBecome(page, ["Agent settings", "Files", "Temporary side chat*"]);
     const draftAfterClose = (await box.innerText()).trim();
     check(
       "side question: closing the tab deletes the question",
       same(afterQuestion, ["Agent settings", "Files*"]) && draftAfterClose === "",
       { afterQuestion, draftAfterClose },
     );
-    await closeTab(page, "Side question");
+    await closeTab(page, "Temporary side chat");
+    await tabsBecome(page, ["Agent settings", "Files*"]);
+    const mainDraft = page.getByRole("textbox", { name: "Message Chief", exact: true });
+    await mainDraft.focus();
+    assert.ok(sideChatShortcut);
+    await page.keyboard.press(sideChatShortcut.replace(/\+S$/u, "+s"));
+    await box.waitFor({ timeout: WAIT_MS });
+    check("The keyboard shortcut opens a temporary side chat", await box.isVisible());
+    await box.fill("first temporary question");
+    await page.getByRole("button", { name: "Send to side chat", exact: true }).click();
+    const sideMessages = page.getByRole("region", { name: "Side chat messages" });
+    await sideMessages.getByText("You asked: first temporary question", { exact: true }).waitFor();
+    await mainDraft.fill("Keep this main draft");
+    await page.getByRole("button", { name: "Quote the latest answer in the main composer", exact: true }).click();
+    const quotedDraft = await mainDraft.innerText();
+    check(
+      "Quoting the side answer preserves the main draft",
+      quotedDraft.includes("Keep this main draft") && quotedDraft.includes("You asked: first temporary question"),
+      quotedDraft,
+    );
+    await mainDraft.fill("");
+    await closeTab(page, "Temporary side chat");
+    await mainDraft.fill("/side second temporary question");
+    await mainDraft.press("Enter");
+    await sideMessages.getByText("You asked: second temporary question", { exact: true }).waitFor();
+    check("The side command sends a question to the side chat", (await mainDraft.innerText()).trim() === "");
+    await closeTab(page, "Temporary side chat");
     await tabsBecome(page, ["Agent settings", "Files*"]);
   } else {
     await page.keyboard.press("Escape");

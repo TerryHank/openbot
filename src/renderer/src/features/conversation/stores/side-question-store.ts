@@ -32,7 +32,7 @@ export function createSideQuestionStore(deps: SideQuestionStoreDeps) {
   const { questions, setQuestions } = deps;
 
   const stateKey = (agentId: string, taskId: string | undefined) =>
-    taskId === undefined ? agentId : `${agentId}/${taskId}`;
+    JSON.stringify([deps.props.server?.id, agentId, deps.props.agent?.threadId, taskId]);
   const currentKey = () => {
     const agentId = deps.props.agent?.id;
     return agentId ? stateKey(agentId, openTaskId()) : undefined;
@@ -43,6 +43,8 @@ export function createSideQuestionStore(deps: SideQuestionStoreDeps) {
       : serverSupportsCapability(deps.props.server, SIDE_QUESTION_THREADS_CAPABILITY);
   const openTaskId = () => (threadsAvailable() ? deps.props.threads?.open?.id : undefined);
   const sideQuestionAvailable = () =>
+    !!deps.props.agent &&
+    !deps.props.channel &&
     (deps.props.runtime
       ? Boolean(deps.props.runtime.askSideQuestion)
       : serverSupportsCapability(deps.props.server, SIDE_QUESTION_CAPABILITY)) &&
@@ -70,7 +72,7 @@ export function createSideQuestionStore(deps: SideQuestionStoreDeps) {
   function openSideQuestion(text = "") {
     const key = currentKey();
     if (!key || !sideQuestionAvailable()) return;
-    const question = text.trim();
+    const question = text.trim() ? text.trimStart() : "";
     update(key, (state) => {
       if (question) state.draft = state.draft.trim() ? `${state.draft.trim()}\n${question}` : question;
       state.focusRequest = nextFocusRequest();
@@ -80,7 +82,7 @@ export function createSideQuestionStore(deps: SideQuestionStoreDeps) {
 
   function askSideQuestion(question: string) {
     const agentId = deps.props.agent?.id;
-    if (!agentId) return;
+    if (!agentId || !sideQuestionAvailable() || !question.trim()) return;
     const taskId = openTaskId();
     const key = stateKey(agentId, taskId);
     const state = questions[key] ?? SIDE_QUESTION_EMPTY;
@@ -129,11 +131,48 @@ export function createSideQuestionStore(deps: SideQuestionStoreDeps) {
   }
 
   function deleteSideQuestion() {
-    const agentId = deps.props.agent?.id;
-    if (!agentId) return;
+    const key = currentKey();
+    if (!key) return;
     setQuestions((draft) => {
-      for (const key of Object.keys(draft)) if (key === agentId || key.startsWith(`${agentId}/`)) delete draft[key];
+      delete draft[key];
     });
+  }
+
+  function sideCommand(value: string, hasAttachments = false) {
+    if (!sideQuestionAvailable()) return false;
+    const match = /^\/side(?:\s+([\s\S]*))?$/iu.exec(value.trim());
+    if (!match) return false;
+    const question = match[1]?.trim();
+    if (
+      hasAttachments ||
+      !question ||
+      sideQuestion().draft.trim() ||
+      sideQuestion().exchanges.at(-1)?.answer === null
+    ) {
+      openSideQuestion(question);
+    } else {
+      openSideQuestion();
+      askSideQuestion(question);
+    }
+    return true;
+  }
+
+  function sideShortcut(event: KeyboardEvent) {
+    const modifier = deps.props.platform === "darwin" ? event.metaKey : event.ctrlKey;
+    if (
+      !modifier ||
+      !event.altKey ||
+      event.shiftKey ||
+      event.code !== "KeyS" ||
+      event.isComposing ||
+      event.defaultPrevented ||
+      !sideQuestionAvailable()
+    )
+      return false;
+    event.preventDefault();
+    event.stopPropagation();
+    if (!event.repeat) openSideQuestion();
+    return true;
   }
 
   return {
@@ -141,6 +180,8 @@ export function createSideQuestionStore(deps: SideQuestionStoreDeps) {
     sideQuestion,
     setSideQuestionDraft,
     openSideQuestion,
+    sideCommand,
+    sideShortcut,
     askSideQuestion,
     deleteSideQuestion,
   };

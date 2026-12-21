@@ -152,7 +152,8 @@ export function ConversationComposer() {
     startVoiceRecording,
     stopVoiceRecording,
     cancelVoiceRecording,
-    submitComposer,
+    submitComposer: submitMain,
+    sideCommand,
     steerComposer,
     composerAnswersPrompt,
     composerAnswerStep,
@@ -614,8 +615,17 @@ export function ConversationComposer() {
     voicePhase() === "recording"
       ? undefined
       : t(sendShortcutHintKey(shortcut(), editingDeliveryId() ? "save" : "send"));
+  const submitComposer = () => {
+    const draft = currentDraft();
+    if (!editingDeliveryId() && !composerAnswersPrompt() && sideCommand(draft.text, draft.attachments.length > 0)) {
+      updateCurrentDraft({ text: "" });
+      return true;
+    }
+    submitMain();
+    return false;
+  };
   const sendFromButton = () => {
-    submitComposer();
+    if (submitComposer()) return;
     if (!usesTouchLayout()) setComposerFocusRequest((current) => current + 1);
   };
   const SendControl = () => (

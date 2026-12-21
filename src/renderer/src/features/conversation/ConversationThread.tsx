@@ -68,6 +68,7 @@ export function ConversationThread() {
     messagePins,
     threadVoice,
     sideQuestionAvailable,
+    sideCommand,
     openSideQuestion,
     threadSearch,
     threadSearchOpen,
@@ -220,6 +221,7 @@ export function ConversationThread() {
     return id ? messages.find((message) => message.id === id) : undefined;
   };
   const selectionActions = (threads: ConversationThreads) => ({
+    onSideChat: sideQuestionAvailable() ? openSideQuestion : undefined,
     onSend: (messageId: string, body: string) => threads.onSend(body, [], threads.acceptsReplies ? messageId : null),
     quoteShortcut: deviceQuoteShortcut(props.platform),
   });
@@ -341,6 +343,14 @@ export function ConversationThread() {
             focusRequest={focusRequest()}
             onSend={(text) => {
               const key = threadComposer.openDraftKey();
+              if (
+                key &&
+                !threadQueue.editOf(current().threads.open?.id) &&
+                sideCommand(text, !!draft()?.attachments.length)
+              ) {
+                threadComposer.setText(key, "");
+                return Promise.resolve(true);
+              }
               return key && threadQueue.editOf(current().threads.open?.id)
                 ? threadComposer.importsEnded(key).then(() => threadQueue.save(key))
                 : threadComposer.send(current().threads, text);
