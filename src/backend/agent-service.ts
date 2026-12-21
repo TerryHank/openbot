@@ -704,7 +704,15 @@ export interface AgentServiceOptions {
 
 const USER_SEND_RETRY_WINDOW_MS = 24 * 60 * 60 * 1000;
 const LIVE_VOICE_RELAYED_LIMIT = 50;
-const FROM_CHROME_LIMIT = 200;
+const DELIVERY_MARK_LIMIT = 200;
+
+function markDeliveries(marks: Set<string>, deliveryIds: readonly string[]): void {
+  for (const deliveryId of deliveryIds) marks.add(deliveryId);
+  for (const deliveryId of marks) {
+    if (marks.size <= DELIVERY_MARK_LIMIT) break;
+    marks.delete(deliveryId);
+  }
+}
 const CLOSED_QUESTION_NOTE_LIMIT = 200;
 
 export function userSendKey(
@@ -8920,7 +8928,11 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       if (handled) return handled;
     }
     const receipt = yield* this.#sendMessageOnce(input, sender, timezone, false, privileged);
-    if (fromChrome) this.#noteFromChrome(receipt.deliveries.map((delivery) => delivery.id));
+    if (fromChrome)
+      markDeliveries(
+        this.#fromChrome,
+        receipt.deliveries.map((delivery) => delivery.id),
+      );
     return receipt;
   }).bind(this);
 
@@ -8946,22 +8958,6 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     if (!note) return;
     this.#closedQuestionNotes.delete(deliveryId);
     this.#attention.noteClosedQuestions(agentId, note.threadId, note.titles);
-  }
-
-  #noteTypedHere(deliveryId: string): void {
-    this.#typedHere.add(deliveryId);
-    for (const oldest of this.#typedHere) {
-      if (this.#typedHere.size <= FROM_CHROME_LIMIT) break;
-      this.#typedHere.delete(oldest);
-    }
-  }
-
-  #noteFromChrome(deliveryIds: readonly string[]): void {
-    for (const deliveryId of deliveryIds) this.#fromChrome.add(deliveryId);
-    for (const deliveryId of this.#fromChrome) {
-      if (this.#fromChrome.size <= FROM_CHROME_LIMIT) break;
-      this.#fromChrome.delete(deliveryId);
-    }
   }
 
   readonly #sendMessageOnce = Effect.fn("AgentService.sendMessageOnce")(function* (
@@ -9072,7 +9068,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         operation: "send message",
         cause: new Error(sourceText("error.agent.queuedMessageCreateFailed")),
       });
-    if (sender && !("agentId" in sender) && this.#sentFromThisApp(sender)) this.#noteTypedHere(delivery.delivery.id);
+    if (sender && !("agentId" in sender) && this.#sentFromThisApp(sender))
+      markDeliveries(this.#typedHere, [delivery.delivery.id]);
     if (relayed) {
       this.#liveVoiceRelayed.set(delivery.delivery.id, relayed);
       for (const deliveryId of this.#liveVoiceRelayed.keys()) {
