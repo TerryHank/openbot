@@ -44,6 +44,7 @@ const MODEL_SOURCE_READ_INTERVAL_MS = 1_000;
 const USAGE_LIMIT_READ_INTERVAL_MS = 1_000;
 const WAITS_READ_INTERVAL_MS = 500;
 const INVALIDATED_CONVERSATION_LIMIT = 50;
+const INVALIDATED_CONVERSATION_RETRY_DELAYS_MS = [1_000, 2_000, 4_000] as const;
 const AGENT_STATE_REFRESH_CONCURRENCY = 4;
 
 export interface RemoteEventRefreshOptions {
@@ -501,23 +502,26 @@ export class RemoteEventRefresh {
     const request = { revision, sequence: 0 };
     this.#conversations.set(key, request);
     yield* Effect.gen({ self: this }, function* () {
-      while (this.#hasServer(serverId)) {
+      let retries = 0;
+      while (this.#hasServer(serverId) && this.#conversations.get(key) === request) {
         const requestedRevision = request.revision;
         const requestedSequence = request.sequence;
         const result = yield* this.#conversationPageEffect(serverId, agentId, INVALIDATED_CONVERSATION_LIMIT).pipe(
           Effect.result,
         );
-        if (Result.isFailure(result)) {
-          if (request.sequence !== requestedSequence || request.revision !== requestedRevision) continue;
+        if (
+          Result.isSuccess(result) &&
+          request.sequence === requestedSequence &&
+          result.success.revision >= request.revision
+        ) {
+          this.#emit(serverId, { type: "conversation-page", page: result.success });
           return;
         }
-        const page = result.success;
-        if (request.sequence !== requestedSequence) continue;
-        if (page.revision >= request.revision) {
-          this.#emit(serverId, { type: "conversation-page", page });
-          return;
-        }
-        if (request.revision === requestedRevision) return;
+        if (request.sequence !== requestedSequence || request.revision !== requestedRevision) continue;
+        const delay = INVALIDATED_CONVERSATION_RETRY_DELAYS_MS[retries];
+        if (delay === undefined) return;
+        retries += 1;
+        yield* Effect.sleep(Duration.millis(delay));
       }
     }).pipe(
       Effect.ensuring(

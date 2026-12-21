@@ -14,7 +14,7 @@ import { cleanAgentMessageText } from "@openbot/team-client/agent-message-text";
 import { createVisibleMessageSearch } from "@openbot/team-client/conversation-visibility";
 import type { AgentMessage, ComposerThreadMessageMatch } from "@openbot/ui/data";
 import { currentText } from "@openbot/ui/text";
-import { createEffect, createMemo, createStore, onCleanup, untrack } from "solid-js";
+import { createEffect, createMemo, createSignal, createStore, onCleanup, untrack } from "solid-js";
 import { noteAgentRequest } from "../../agent-requests";
 import { desktopAnalytics } from "../../analytics";
 import {
@@ -75,6 +75,7 @@ type ConversationDeltaEvent = Extract<AgentEvent, { type: "conversation-delta" }
 
 const LATEST_PAGE_SIZE = 50;
 const REMOTE_LATEST_PAGE_SIZE = 24;
+const REMOTE_RETURN_REFRESH_INTERVAL_MS = 30_000;
 const MAX_IDLE_CHAT_PAGES = 20;
 
 interface IdleChatPlan {
@@ -272,11 +273,34 @@ const Conversation = createSimpleContext({
       return [...messages, ...(uiErrors()[agentConversationKey(activeServerId(), agent.id)] ?? [])];
     });
 
+    const [remoteReturnRevision, setRemoteReturnRevision] = createSignal(0);
+    let lastRemoteReturnRefreshAt = 0;
+
+    function refreshOpenRemoteChatOnReturn(): void {
+      const server = activeServer();
+      const agentId = activeAgentId();
+      if (server?.kind !== "remote" || server.state !== "online" || !agentId || !isAgentChatOpen(agentId)) return;
+      if (document.visibilityState !== "visible") return;
+      const now = Date.now();
+      if (now - lastRemoteReturnRefreshAt < REMOTE_RETURN_REFRESH_INTERVAL_MS) return;
+      lastRemoteReturnRefreshAt = now;
+      setRemoteReturnRevision((current) => current + 1);
+    }
+
+    function refreshOpenRemoteChatWhenVisible(): void {
+      if (document.visibilityState === "visible") refreshOpenRemoteChatOnReturn();
+    }
+
+    createEffect(appFocused, (focused, previous) => {
+      if (focused && previous === false) untrack(refreshOpenRemoteChatOnReturn);
+    });
+
     createEffect(
       () => ({
         agentId: activeAgentId(),
         agentPhase: agentStatus().phase,
         openRevision: agentChatOpenRevision(),
+        returnRevision: remoteReturnRevision(),
         serverState: activeServer()?.state,
         sequence: activeServer()?.connectionSequence,
       }),
@@ -286,6 +310,7 @@ const Conversation = createSimpleContext({
           next.agentId === previous.agentId &&
           next.agentPhase === previous.agentPhase &&
           next.openRevision === previous.openRevision &&
+          next.returnRevision === previous.returnRevision &&
           next.serverState === previous.serverState &&
           next.sequence === previous.sequence
         ) {
@@ -1605,8 +1630,10 @@ const Conversation = createSimpleContext({
     }
 
     document.addEventListener("visibilitychange", applyPendingConversations);
+    document.addEventListener("visibilitychange", refreshOpenRemoteChatWhenVisible);
     onCleanup(() => {
       document.removeEventListener("visibilitychange", applyPendingConversations);
+      document.removeEventListener("visibilitychange", refreshOpenRemoteChatWhenVisible);
       cancelConversationFrame?.();
       cancelDeltaFrame?.();
       cancelRuntimeReplyFrame?.();

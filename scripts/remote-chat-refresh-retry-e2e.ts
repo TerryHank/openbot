@@ -1,0 +1,127 @@
+import assert from "node:assert/strict";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { resolve } from "node:path";
+import type { AgentEvent, ConversationPage } from "@openbot/contracts/ipc";
+import { TEAM_API_ROUTES } from "@openbot/contracts/team-api-routes";
+import { Effect } from "effect";
+import type { RemoteRequestFn } from "../src/main/remote-server-client";
+import { RemoteEventRefresh } from "../src/main/remote-server-event-refresh";
+import { RemoteWorkflowError } from "../src/main/remote-service-effects";
+
+const OUT = resolve(import.meta.dirname, "../.openbot-build/remote-chat-refresh-retry-e2e");
+const SERVER_ID = "joined-server";
+const AGENT_ID = "agent-1";
+const PAGE_PATH = TEAM_API_ROUTES.agent.conversationPage(AGENT_ID);
+
+type HostAnswer = { kind: "timeout" } | { kind: "page"; revision: number };
+
+interface ScenarioResult {
+  reads: number;
+  pages: number[];
+  elapsedMs: number;
+}
+
+function hostPage(revision: number): ConversationPage & { references: Record<string, never> } {
+  return {
+    agentId: AGENT_ID,
+    threadId: "thread-1",
+    activeTurnId: null,
+    revision,
+    messages: [],
+    references: {},
+    pageInfo: { hasOlder: false, olderCursor: null },
+  };
+}
+
+async function runScenario(
+  answers: readonly HostAnswer[],
+  options: { removeServerAfterReads?: number } = {},
+): Promise<ScenarioResult> {
+  let reads = 0;
+  const pages: number[] = [];
+  const request: RemoteRequestFn = (_serverId, path, decoder) => {
+    assert.ok(path.startsWith(PAGE_PATH), `Unexpected host read: ${path}`);
+    const answer = answers[Math.min(reads, answers.length - 1)];
+    reads += 1;
+    assert.ok(answer, "The scenario has no host answer.");
+    if (answer.kind === "timeout")
+      return Effect.fail(new RemoteWorkflowError({ cause: new Error("The host did not answer in time.") }));
+    return Effect.try({
+      try: () => decoder(hostPage(answer.revision)),
+      catch: (cause) => new RemoteWorkflowError({ cause }),
+    });
+  };
+  const refresh = new RemoteEventRefresh({
+    request,
+    hasServer: () => options.removeServerAfterReads === undefined || reads < options.removeServerAfterReads,
+    emit: (_serverId: string, event: AgentEvent) => {
+      if (event.type === "conversation-page") pages.push(event.page.revision);
+    },
+  });
+  const startedAt = performance.now();
+  await Effect.runPromise(
+    refresh.forward(SERVER_ID, { type: "conversation-invalidated", agentId: AGENT_ID, revision: 7 }),
+  );
+  return { reads, pages, elapsedMs: Math.round(performance.now() - startedAt) };
+}
+
+const report: { steps: { name: string; passed: boolean; result?: ScenarioResult; error?: string }[] } = {
+  steps: [],
+};
+
+async function step(name: string, run: () => Promise<ScenarioResult>, check: (result: ScenarioResult) => void) {
+  try {
+    const result = await run();
+    check(result);
+    report.steps.push({ name, passed: true, result });
+    process.stdout.write(`PASS ${name} ${JSON.stringify(result)}\n`);
+  } catch (error) {
+    report.steps.push({ name, passed: false, error: error instanceof Error ? error.message : String(error) });
+    process.stderr.write(`FAIL ${name}: ${error instanceof Error ? error.message : String(error)}\n`);
+  }
+}
+
+await step(
+  "a timed-out chat read is read again and the chat gets the page",
+  () => runScenario([{ kind: "timeout" }, { kind: "page", revision: 7 }]),
+  (result) => {
+    assert.equal(result.reads, 2);
+    assert.deepEqual(result.pages, [7]);
+  },
+);
+
+await step(
+  "a page behind the changed revision is read again",
+  () =>
+    runScenario([
+      { kind: "page", revision: 6 },
+      { kind: "page", revision: 7 },
+    ]),
+  (result) => {
+    assert.equal(result.reads, 2);
+    assert.deepEqual(result.pages, [7]);
+  },
+);
+
+await step(
+  "a host that never answers gets a limited number of reads",
+  () => runScenario([{ kind: "timeout" }]),
+  (result) => {
+    assert.equal(result.reads, 4);
+    assert.deepEqual(result.pages, []);
+  },
+);
+
+await step(
+  "a removed server gets no more reads",
+  () => runScenario([{ kind: "timeout" }], { removeServerAfterReads: 1 }),
+  (result) => {
+    assert.equal(result.reads, 1);
+    assert.deepEqual(result.pages, []);
+  },
+);
+
+mkdirSync(OUT, { recursive: true });
+writeFileSync(resolve(OUT, "report.json"), `${JSON.stringify(report, null, 2)}\n`);
+process.stdout.write(`Report: ${resolve(OUT, "report.json")}\n`);
+if (report.steps.some((entry) => !entry.passed)) process.exit(1);
