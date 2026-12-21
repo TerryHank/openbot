@@ -62,6 +62,8 @@ function DesktopChannelConversation(props: { channelId: string; account: () => C
     setPendingMcpSignIn,
     mcpSignIns,
     refreshMcpSignIns,
+    setPendingPluginSlug,
+    setPendingPluginConnect,
     generalSettings,
     openAppSettingRow,
   } = useSettings();
@@ -140,6 +142,11 @@ function DesktopChannelConversation(props: { channelId: string; account: () => C
       notice={<ChannelErrorNotice />}
       platform={device()}
       connectors={connectors.active}
+      onOpenMarketplaceApp={(request) => {
+        setPendingPluginConnect(request.connect);
+        setPendingPluginSlug(request.appId);
+        setSkillsMarketplaceOpen(true);
+      }}
       appSettingOpener={appSettingRowOpener(
         () => ({
           platform: device(),

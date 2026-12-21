@@ -3469,6 +3469,11 @@ export class OpenBotToolRouter {
       const taskHasNoCard =
         "This task runs in its own tab, which the user does not read, so no card shows. Do not say that a card is in the chat.";
       const mainChatCall = `call openbot.suggest_marketplace_app with app ${appId} in your main chat, where the user sees the card`;
+      const inChannel = this.#channels.store.channelForThread(executionThreadId) !== null;
+      const cardPlace = inChannel ? "the channel" : "the chat";
+      const channelPath = inChannel
+        ? " An older OpenBot app shows no card in a channel, so always give the Marketplace path. Only an owner or admin of this server can connect an app."
+        : "";
       const askMainChat = () =>
         openBotToolResult({
           status: "ask_requester",
@@ -3501,7 +3506,7 @@ export class OpenBotToolRouter {
             next: `${name} is connected for every agent of this server, so openbot.messaging_post can post there; do the task. But the ${name} Orchestrator is missing, so no agent answers new messages that people send there, except the ones that a workflow takes. Only the user can add it. ${
               inAgentTask
                 ? `${taskHasNoCard} When the user wants an agent to answer there, say so in your report, and ${mainChatCall}.`
-                : `When the user wants an agent to answer there, tell them to open the card in the chat, or Marketplace > Apps > ${name}, and click Add agent.`
+                : `When the user wants an agent to answer there, tell them to open the card in ${cardPlace}, or Marketplace > Apps > ${name}, and click Add agent.${channelPath}`
             }`,
           });
         }
@@ -3521,7 +3526,7 @@ export class OpenBotToolRouter {
           next: `${name} was connected on this server, but OpenBot cannot read its saved keys now, so the connection does not run and the openbot.messaging tools cannot use it. Do not say that ${name} is connected. ${
             inAgentTask
               ? `${taskHasNoCard} End your report: OpenBot cannot read the saved keys of ${name}, so the user must connect it again, and you ${mainChatCall}.`
-              : `The card is in the chat. End your answer: tell the user in plain words that OpenBot cannot read the saved keys of ${name}, and that they must connect it again with the card, or in Marketplace > Apps > ${name}, as the panel there shows.`
+              : `The card is in ${cardPlace}. End your answer: tell the user in plain words that OpenBot cannot read the saved keys of ${name}, and that they must connect it again with the card, or in Marketplace > Apps > ${name}, as the panel there shows.${channelPath}`
           }`,
         });
       }
@@ -3552,8 +3557,8 @@ export class OpenBotToolRouter {
         app: args.app,
         next:
           args.app === "github"
-            ? "The card is in the chat. When you can do the task now another way, such as with gh, git, or public pages, do it, and tell the user in one sentence that connecting GitHub in Marketplace > Apps > GitHub also signs in gh and git. Otherwise end your answer: tell the user to connect GitHub there."
-            : "The card is in the chat. When you can do the task now another way, such as with web search, the shell, or the browser, do it, and mention the card in one sentence. Otherwise end your answer: tell the user to connect the app with the card or in Marketplace, on the Apps tab, so that every agent can use it directly; you have no tools for it until then.",
+            ? `The card is in ${cardPlace}. When you can do the task now another way, such as with gh, git, or public pages, do it, and tell the user in one sentence that connecting GitHub in Marketplace > Apps > GitHub also signs in gh and git. Otherwise end your answer: tell the user to connect GitHub there.${channelPath}`
+            : `The card is in ${cardPlace}. When you can do the task now another way, such as with web search, the shell, or the browser, do it, and mention the card in one sentence. Otherwise end your answer: tell the user to connect the app with the card or in Marketplace, on the Apps tab, so that every agent can use it directly; you have no tools for it until then.${channelPath}`,
       });
     }
 

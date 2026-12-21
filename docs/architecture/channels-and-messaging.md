@@ -611,6 +611,14 @@ access, and the reason names the channel (`status.agent.screenCaptureChannel`). 
 still refuse these tools. `history_search`, `history_read` and `start_task` stay refused in a
 channel turn; `channel_history` gives the channel history.
 
+The channel also copies the MCP Sign in card, the setting card and the Marketplace app card
+(`suggest_marketplace_app`) from the agent's thread for the channel (`channelCandidate` in
+`src/backend/channel-service.ts`). These cards stay out of the unread count, the channel preview of
+the app card and the history that the other members get. The Team API sends the app card in a
+channel only to a client with `channel-app-suggestions-v1`, and the setting card only to a client
+with `setting-link-markers-v1` (`shownChannelMessage`). In a channel the tool result tells the agent
+that the card is in the channel and to give the Marketplace path too, for an older app.
+
 A hidden lead does not route. When the user hides an agent, `ChannelService.releaseAgent` gives its
 queued and starting assignments back to the channel. The task keeps its owner and gets a new
 revision, so the work continues after restore or after a reassign. When an agent that owns waiting

@@ -33,6 +33,7 @@ import {
   type DeleteChannelMemoryInput,
   type DeleteChannelMessageInput,
   isContextResetMarker,
+  marketplaceSuggestionEvent,
   mcpSignInEvent,
   type QueueHold,
   ROUTINE_QUIET_ANSWER_ITEM_TYPE,
@@ -4467,7 +4468,8 @@ function channelCandidate(message: ConversationMessage): boolean {
     Boolean(message.questionPrompt) ||
     Boolean(message.attachments?.length && message.author !== "user") ||
     mcpSignInEvent(message) !== null ||
-    settingLinkEvent(message) !== null
+    settingLinkEvent(message) !== null ||
+    marketplaceSuggestionEvent(message) !== null
   );
 }
 

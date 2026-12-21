@@ -4918,6 +4918,10 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
                         channel={channelView.source}
                         notice={<ChannelErrorNotice />}
                         connectors={connectors}
+                        onOpenMarketplaceApp={(request) => {
+                          setSuggestedApp(request);
+                          openMarketplace();
+                        }}
                         agentStatus={workspace.state.status === "online" ? providerAdmin.status() : CONNECTING_STATUS}
                         agent={undefined}
                         agents={workspace.profiles()}

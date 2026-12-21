@@ -18,12 +18,14 @@ import {
   canAdministerServer,
   channelPageTasks,
   isReleasedRoutineSchedule,
+  marketplaceSuggestionEvent,
   parseChannelCommand,
   parseChannelRead,
   settingLinkEvent,
   type TeamRole,
 } from "@openbot/contracts/ipc";
 import type { DynamicRecord } from "@openbot/contracts/runtime-values";
+import { CHANNEL_APP_SUGGESTIONS_CAPABILITY } from "@openbot/contracts/team-protocol/channel-app-suggestions-v1";
 import {
   CHANNEL_PICTURE_CAPABILITY,
   CHANNEL_PICTURE_ROUTES,
@@ -192,7 +194,6 @@ export function channelReadPage(
   const seenSubtasks = capabilities.has(CHANNEL_SEEN_SUBTASKS_CAPABILITY);
   const taskWaits = capabilities.has(CHANNEL_TASK_WAITS_CAPABILITY) && beforeSequence === undefined;
   const taskStarts = capabilities.has(CHANNEL_TASK_STARTS_CAPABILITY) && beforeSequence === undefined;
-  const settingLinks = capabilities.has(SETTING_LINK_MARKERS_CAPABILITY);
   const pageTasksOnly = capabilities.has(CHANNEL_PAGE_TASKS_CAPABILITY);
   const initialLimit = channelPageSize(channels.store, channelId, memberId, beforeSequence);
   const newest = channels.store.pageWithoutExtent(channelId, beforeSequence, initialLimit);
@@ -236,7 +237,7 @@ export function channelReadPage(
     const messages = newest.messages.slice(-limit);
     const hasOlder = newest.olderCursor !== null || newest.messages.length > limit;
     const olderCursor = hasOlder ? (messages[0]?.sequence ?? null) : null;
-    const shown = messages.filter((item) => shownChannelMessage(item, hiddenAgentIds, settingLinks));
+    const shown = messages.filter((item) => shownChannelMessage(item, hiddenAgentIds, capabilities));
     const base = {
       ...newest,
       tasks: pageTasksOnly ? channelPageTasks(tasks, shown) : tasks,
@@ -405,9 +406,13 @@ export function hiddenAuthor(message: ChannelMessage, hiddenAgentIds: ReadonlySe
 export function shownChannelMessage(
   item: ChannelMessage,
   hiddenAgentIds: ReadonlySet<string>,
-  settingLinks: boolean,
+  capabilities: ReadonlySet<string>,
 ): boolean {
-  return !hiddenAuthor(item, hiddenAgentIds) && (settingLinks || settingLinkEvent(item.message) === null);
+  return (
+    !hiddenAuthor(item, hiddenAgentIds) &&
+    (capabilities.has(SETTING_LINK_MARKERS_CAPABILITY) || settingLinkEvent(item.message) === null) &&
+    (capabilities.has(CHANNEL_APP_SUGGESTIONS_CAPABILITY) || marketplaceSuggestionEvent(item.message) === null)
+  );
 }
 
 function restoreOmittedMembers(
