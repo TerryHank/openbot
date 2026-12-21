@@ -1682,6 +1682,11 @@ export const ReplyBurstWhileReadingLongHistory: Story = {
 
 const progressReplyTurn = "progress-reply-turn";
 const progressReplyAnswerId = `${progressReplyTurn}:assistant`;
+const progressReplyUpdates = Array.from(
+  { length: 10 },
+  (_, index) =>
+    `I check part ${index + 1} of the release plan. I compare each owner with the team list, I look at the date of each step, and I write down each open risk that I find so that the final answer can name it.`,
+);
 const progressReplyMessages: RendererAgentMessage[] = [
   {
     id: `thinking:${progressReplyTurn}`,
@@ -1690,8 +1695,8 @@ const progressReplyMessages: RendererAgentMessage[] = [
     time: "10:05",
     turnId: progressReplyTurn,
     kind: "thinking",
-    items: ["I open the release plan first.", "I compare each owner with the team list."],
-    itemIds: [`${progressReplyTurn}:narration:0`, `${progressReplyTurn}:narration:1`],
+    items: progressReplyUpdates,
+    itemIds: progressReplyUpdates.map((_, index) => `${progressReplyTurn}:narration:${index}`),
   },
   {
     id: progressReplyAnswerId,

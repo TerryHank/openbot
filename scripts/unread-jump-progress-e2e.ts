@@ -8,6 +8,7 @@ const STORY = "conversation-conversation--progress-reply-while-reading-long-hist
 const SCROLL = ".conversation-scroll";
 const ANSWER = '[data-chat-search-message="progress-reply-turn:assistant"]';
 const PROGRESS = '[data-chat-search-message="progress-reply-turn:narration:0"]';
+const DIVIDER = ".unread-messages-divider";
 const FIRST = '[data-chat-search-message="reading-history-1"]';
 const LAST = '[data-chat-search-message="reading-history-120"]';
 
@@ -16,7 +17,8 @@ assert.ok(storybook, "Pass --storybook=<url> with the URL that `bun run storyboo
 
 interface Report {
   answerDrawnBeforeJump: boolean;
-  answerInView: boolean;
+  answerDrawn: boolean;
+  dividerInView: boolean;
   progressAboveAnswer: boolean;
   dividerAboveProgress: boolean;
   passed: boolean;
@@ -25,7 +27,8 @@ interface Report {
 
 const report: Report = {
   answerDrawnBeforeJump: false,
-  answerInView: false,
+  answerDrawn: false,
+  dividerInView: false,
   progressAboveAnswer: false,
   dividerAboveProgress: false,
   passed: false,
@@ -80,22 +83,25 @@ try {
   await page.locator(".unread-messages-jump").click();
   await page
     .waitForFunction(
-      ({ scroll, target }) => {
+      ({ scroll, target, divider }) => {
         const view = document.querySelector(scroll)?.getBoundingClientRect();
-        const box = document.querySelector(target)?.getBoundingClientRect();
-        return Boolean(view && box && box.top >= view.top && box.bottom <= view.bottom);
+        const box = document.querySelector(divider)?.getBoundingClientRect();
+        return Boolean(
+          document.querySelector(target) && view && box && box.top >= view.top && box.bottom <= view.bottom,
+        );
       },
-      { scroll: SCROLL, target: ANSWER },
-      { timeout: 5_000 },
+      { scroll: SCROLL, target: ANSWER, divider: DIVIDER },
+      { timeout: 5_000, polling: 100 },
     )
     .catch(() => undefined);
-  report.answerInView = await inView(page, ANSWER);
-  await page.screenshot({ path: resolve(OUT, "after-jump.png") });
-  const answerState = (await page.locator(ANSWER).count()) > 0 ? "drawn out of view" : "not drawn";
-  assert.ok(report.answerInView, `The jump to unread messages did not open the unread answer: it is ${answerState}.`);
+  report.answerDrawn = (await page.locator(ANSWER).count()) > 0;
+  report.dividerInView = await inView(page, DIVIDER);
+  await page.screenshot({ path: resolve(OUT, "after-jump.png"), animations: "disabled" });
+  assert.ok(report.answerDrawn, "The jump to unread messages did not load the unread answer.");
+  assert.ok(report.dividerInView, "The jump to unread messages did not show the NEW line.");
 
   const [dividerTop, progressTop, answerTop] = await Promise.all([
-    top(page, ".unread-messages-divider"),
+    top(page, DIVIDER),
     top(page, PROGRESS),
     top(page, ANSWER),
   ]);

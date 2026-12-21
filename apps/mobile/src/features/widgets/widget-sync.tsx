@@ -155,7 +155,7 @@ function WidgetKitSync({
   const sidebarByServer = useMobileWorkspaceSelector((current) => current.sidebarByServer);
   const folderPinsByServer = useMobileWorkspaceSelector((current) => current.folderPinsByServer);
   const locked = useAppLock((state) => state.status !== "ready" || appLockEnabled(state.config));
-  const shortcutTarget = useShortcutAgent((state) => state.target);
+  const shortcutTarget = useShortcutAgent((state) => (shortcutsSupported ? state.target : null));
   const lastShortcutRef = useRef<MobileAgent | null>(null);
   const scope = useQueryScope();
   const routines = useQueries({
