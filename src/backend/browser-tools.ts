@@ -23,6 +23,11 @@ import { PASSWORD_MANAGER_BRAND_NAMES } from "./password-vault";
 
 export const OPENBOT_BROWSER_NAMESPACE = "openbot_browser";
 
+export const browserRefusesPasskeys = (platform: NodeJS.Platform = process.platform): boolean =>
+  platform === "darwin" || platform === "linux";
+
+const passkeysRefused = browserRefusesPasskeys();
+
 const identifier = z.string().min(1).max(INPUT_LIMITS.identifier);
 const requiredString = (max: number) =>
   z
@@ -270,8 +275,7 @@ export const BROWSER_TOOL_DEFINITIONS = [
   }),
   browserTool({
     name: "submit_secret",
-    description:
-      "Fill a saved password or authenticator code with loginId from list_logins. Otherwise request secure input. Use otp for email or SMS. Select a method first and check a fresh snapshot. Never pass a secret. The user authorizes one submission to the shown origin. Use takeover for unclear methods or (without loginId) code lengths, recovery or nonnumeric codes, passkeys or bank approval. Use fill_card for cards.",
+    description: `Fill a saved password or authenticator code with loginId from list_logins. Otherwise request secure input. Use otp for email or SMS. Select a method first and check a fresh snapshot. Never pass a secret. The user authorizes one submission to the shown origin. Use takeover for unclear methods or (without loginId) code lengths, recovery or nonnumeric codes, ${passkeysRefused ? "or " : "passkeys or "}bank approval. Use fill_card for cards.`,
     shape: {
       tabId,
       method: z
@@ -464,8 +468,7 @@ export const BROWSER_TOOL_DEFINITIONS = [
   }),
   browserTool({
     name: "request_takeover",
-    description:
-      "For a signed-out site, check list_logins and use submit_secret first. Ask the user to take over a tab for unclear OAuth account selection, unsolved CAPTCHA, passkeys, a payment step that you cannot complete, or when secure password/code handoff or card fill is unavailable.",
+    description: `On a signed-out site, use list_logins and submit_secret first. Ask the user to take over for unclear OAuth account, unsolved CAPTCHA, ${passkeysRefused ? "" : "passkeys, "}payment step you cannot complete, or no secure password/code handoff or card fill.${passkeysRefused ? " Passkeys fail here, even in takeover: use another sign-in method." : ""}`,
     shape: {
       tabId,
       reason: z

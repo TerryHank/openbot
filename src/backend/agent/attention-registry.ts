@@ -2046,7 +2046,7 @@ export class AttentionRegistry {
     const logins = Result.isFailure(listed) ? listed.failure.logins : listed.success;
     if (!logins?.length) return null;
     return browserTakeoverError(
-      "No takeover started. This site has saved logins. For a sign-in, call openbot_browser.list_logins on this tab now. Use only the account for the task. Type its username and call submit_secret with its exact id as loginId for a password or authenticator code. Check the result and continue. If the step needs a person, such as a passkey, call request_takeover again.",
+      "No takeover started. This site has saved logins. For a sign-in, call openbot_browser.list_logins on this tab now. Use only the account for the task. Type its username and call submit_secret with its exact id as loginId for a password or authenticator code. Check the result and continue. If the step needs a person, such as a CAPTCHA, call request_takeover again.",
     );
   }).bind(this);
 
