@@ -277,7 +277,9 @@ desktop point over no window, or over an OpenBot window, takes the rim down, as 
 names its window only by `app` or `window` title, because only the driver resolves it. When the agent names
 nothing, as with the driver's `browser_*`
 tools, which name only a tab, the rim stays on the window that it marked before, while the driver
-session is live. When the agent has named no window yet, no rim shows. OpenBot never marks the
+session is live. The session tools do not keep it there, and a successful `end_session` takes it
+down (see [One session for each agent](#one-session-for-each-agent)). When the agent has named no
+window yet, no rim shows. OpenBot never marks the
 front window as a guess: on a shared desktop that is often the user's own window, also on another
 display (#17288).
 
@@ -315,7 +317,11 @@ in the test window. The report is `.openbot-build/computer-use-chrome/report.jso
 Each agent gets its own MCP configuration (`mcpServerConfig(agentId)`) and its own tap socket
 (`tap-<first 12 hex of sha256(agentId)>.sock`), so the tap knows which agent sends each call.
 `computerUseSessions()` lists the agents with a call in the past 60 s. `onComputerUseSessionsChanged`
-tells the listeners when an agent starts or ends a session.
+tells the listeners when an agent starts or ends a session. The session tools (`start_session`,
+`end_session` and `list_sessions`) do not count as calls: an agent that checks whether its session
+ended must not keep its rim and its tray item for 60 s more (#35572). When the driver answers an
+agent's `end_session` with success, the tap clears that agent's activity at once, as the tray's stop
+does, unless the agent made a call after that `end_session`. The agent's next call shows its rim again.
 
 `chooseTargets` gives one rim and one cursor to each active session, newest first, up to
 `COMPUTER_USE_HIGHLIGHT_LIMIT` (8). It reads `list_windows` once for all sessions, so 100 agents

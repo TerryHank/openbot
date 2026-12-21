@@ -127,6 +127,14 @@ export const HIDDEN_TOOLS: ReadonlySet<string> = new Set([...DRIVER_CURSOR_TOOLS
 
 const FOREGROUND_HIDDEN_TOOLS = new Set([...HIDDEN_TOOLS, "parallel_mouse_drag"]);
 
+const END_SESSION_TOOL = "end_session";
+
+const SESSION_TOOLS: ReadonlySet<string> = new Set(["start_session", END_SESSION_TOOL, "list_sessions"]);
+
+function endedSession(answer: DynamicRecord): boolean {
+  return answer.ok === true && !(isDynamicRecord(answer.result) && answer.result.isError === true);
+}
+
 const FOREGROUND = "foreground";
 
 const POINTER_TOOLS = new Set(["click", "move_cursor", "scroll"]);
@@ -506,6 +514,7 @@ class CallAnswerLines extends Transform {
         : undefined;
       this.push(withCopy(line, read, this.#compact));
       if (isAccessibilityRefusal(line)) this.#refused();
+      if (onAnswer && !read) readAnswer(line, onAnswer);
     }
   }
 
@@ -513,6 +522,11 @@ class CallAnswerLines extends Transform {
     const screenshot = screenshotOf(answer);
     if (screenshot) this.#captured(screenshot.windowId, screenshot.width);
   };
+}
+
+function readAnswer(line: Buffer, onAnswer: (answer: DynamicRecord) => void): void {
+  const parsed = parseAnswerLine(line.toString("utf8", 0, line.length - 1));
+  if (parsed) onAnswer(parsed);
 }
 
 function isAccessibilityRefusal(line: Buffer): boolean {
@@ -883,6 +897,12 @@ export class CuaDriverActionTap {
     if (!wasActive) this.#announceSessions();
   }
 
+  #endedAgentSession(agent: AgentTap, answer: DynamicRecord, endAt: number): void {
+    if (!endedSession(answer) || (agent.lastCallAt !== null && agent.lastCallAt > endAt)) return;
+    this.#forgetActivity(agent);
+    this.#announceSessions();
+  }
+
   #announceSessions(): void {
     if (this.#sessionExpiry) {
       clearTimeout(this.#sessionExpiry);
@@ -965,14 +985,17 @@ export class CuaDriverActionTap {
       const action = request.action ?? this.#elementAction(element);
       const onAnswer = readScope
         ? (answer: DynamicRecord) => this.#keepSnapshot(sessionId, readScope, answer)
-        : undefined;
+        : agent && tool === END_SESSION_TOOL
+          ? (answer: DynamicRecord) => this.#endedAgentSession(agent, answer, at)
+          : undefined;
       answers.expect(list ? "list" : tool === null ? null : { tool, at, settle, onAnswer });
       if (agent && sessionId) agent.sessionIds.add(sessionId);
       if (action) this.#action = action;
       if (pointer) this.#pointer = pointer === "unplaced" ? null : pointer;
       if (element) this.#placeOnElement(agent, element);
-      if (tool !== null && agent) this.#noteAgentCall(agent, { ...request, action }, at);
-      else if (action || pointer) {
+      if (tool !== null && agent) {
+        if (!SESSION_TOOLS.has(tool)) this.#noteAgentCall(agent, { ...request, action }, at);
+      } else if (action || pointer) {
         if (action) this.#actionAgent = null;
         if (pointer) this.#pointerAgent = null;
       }
