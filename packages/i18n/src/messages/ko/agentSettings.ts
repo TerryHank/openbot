@@ -240,7 +240,7 @@ export const messages = {
     "호스트의 스크립트가 메시지를 보내고, 루틴을 실행하고, 질문에 답하고, 승인을 수락하거나 거절하도록 허용",
   "agentSettings.agentNewChat.title": "에이전트가 새 채팅 시작",
   "agentSettings.agentNewChat.description":
-    "채팅이 길어지면 에이전트가 새 채팅을 시작하도록 허용해요. 먼저 메모를 저장해요.",
+    "채팅이 길어지면 에이전트가 새 채팅을 시작하도록 허용해요. 먼저 메모를 저장해요. 다른 에이전트도 이 에이전트의 새 채팅을 시작할 수 있어요.",
   "agentSettings.quickAcknowledgement.title": "긴 작업 전에 계획 표시",
   "agentSettings.quickAcknowledgement.description": "긴 작업 전에 에이전트가 계획을 보여줘요.",
   "agentSettings.emailSendWithoutAsking.title": "묻지 않고 이메일 보내기",

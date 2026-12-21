@@ -396,6 +396,7 @@ interface ChatMessageListProps {
   showStarter: boolean;
   topInset: number;
   onRetryHistory: () => void;
+  onLoadPrompt?: ((byUser: boolean) => Promise<void>) | undefined;
   onReply?: (message: ChatBubbleMessage) => void;
   onBranch?: (message: ChatBubbleMessage) => void;
   onDeleteMessage?: (message: ChatBubbleMessage) => Promise<void>;
@@ -465,6 +466,7 @@ interface MessageRowShared {
   chatAttachments: () => AttachmentSummary[];
   openSubagents: ((messageId: string) => void) | undefined;
   openMemoryChanges: ((messageId: string) => void) | undefined;
+  loadPrompt: ((byUser: boolean) => Promise<void>) | undefined;
   keepWorking: (() => void) | undefined;
   openFile: (
     file: MessageFileTarget,
@@ -828,6 +830,19 @@ const MessageRow = memo(function MessageRow({
     };
     const chatAttachmentOf = (file: MessageFileTarget) =>
       onlyAttachmentNamed(chatAttachments(), messageTargetFileName(file));
+    const shownInMessage = (file: MessageFileTarget | null) =>
+      file !== null && fileAttachments?.some((attachment) => attachment.name === messageTargetFileName(file)) === true;
+    const link = (href: string) => {
+      const target = messageLinkFileTargets(href, fileAgentId);
+      if (!target) return null;
+      return () =>
+        void openFile(
+          target.file,
+          target.written,
+          (target.written && attachmentOf(target.written)) || attachmentOf(target.file),
+          (target.written && chatAttachmentOf(target.written)) || chatAttachmentOf(target.file),
+        );
+    };
     return {
       code: (text) => {
         const target = messageFileTarget(text, directory, fileAgentId);
@@ -835,16 +850,11 @@ const MessageRow = memo(function MessageRow({
           ? () => void openFile(target.file, target.written, attachmentOf(target.file), chatAttachmentOf(target.file))
           : null;
       },
-      link: (href) => {
+      link,
+      image: (href) => {
         const target = messageLinkFileTargets(href, fileAgentId);
-        if (!target) return null;
-        return () =>
-          void openFile(
-            target.file,
-            target.written,
-            (target.written && attachmentOf(target.written)) || attachmentOf(target.file),
-            (target.written && chatAttachmentOf(target.written)) || chatAttachmentOf(target.file),
-          );
+        if (!target || shownInMessage(target.file) || shownInMessage(target.written)) return null;
+        return link(href);
       },
     };
   }, [
@@ -1013,6 +1023,7 @@ const MessageRow = memo(function MessageRow({
         uiBlock={message.uiBlock}
         controller={questionForm}
         canSend={canAnswer}
+        onLoadPrompt={shared.loadPrompt}
         onActivate={
           shared.canSelectQuestion && (shared.selectableQuestionIds?.has(message.id) ?? true)
             ? () => actions.selectQuestion(message.id)
@@ -1985,6 +1996,7 @@ export const ChatMessageList = memo(function ChatMessageList({
   showStarter,
   topInset,
   onRetryHistory,
+  onLoadPrompt,
   onReply,
   onBranch,
   onDeleteMessage,
@@ -2360,6 +2372,7 @@ export const ChatMessageList = memo(function ChatMessageList({
       chatAttachments,
       openSubagents: onOpenSubagents,
       openMemoryChanges: onOpenMemoryChanges,
+      loadPrompt: onLoadPrompt,
       keepWorking: onKeepWorking,
       openFile: messageFiles.open,
       actions,
@@ -2400,6 +2413,7 @@ export const ChatMessageList = memo(function ChatMessageList({
       chatAttachments,
       onOpenSubagents,
       onOpenMemoryChanges,
+      onLoadPrompt,
       onKeepWorking,
       messageFiles.open,
       actions,

@@ -546,7 +546,7 @@ export const messages = {
   "mobile.agent.newChat.unsupported": "Ten host nie może rozpocząć nowego czatu ze zdalnego urządzenia.",
   "mobile.agent.agentNewChat.title": "Agent rozpoczyna nowe czaty",
   "mobile.agent.agentNewChat.footer":
-    "Agent może rozpocząć nowy czat, gdy jego czat staje się długi. Najpierw zapisuje notatki.",
+    "Agent może rozpocząć nowy czat, gdy jego czat staje się długi. Najpierw zapisuje notatki. Inni agenci też mogą rozpocząć nowy czat za niego.",
   "mobile.agent.tables.title": "Tabele",
   "mobile.agent.tables.loading": "Wczytywanie tabel…",
   "mobile.agent.tables.failed": "Nie udało się wczytać tabel.",

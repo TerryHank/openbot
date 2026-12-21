@@ -90,6 +90,7 @@ import {
   earlierAccountWithSameEmail,
   hasKeyAccounts,
   isApiKeyAccount,
+  isPlanlessAccount,
   isProviderKeyAccount,
   type ProviderPickerAccount,
   providerAccountName,
@@ -774,6 +775,13 @@ const ACCOUNT_KEY_TEXT: Partial<Record<AgentProviderId, KeyDialogText>> = {
     descriptionHost: "provider.cursorKey.descriptionHost",
     label: "provider.cursorKey.label",
   },
+  opencode: {
+    name: "OpenCode",
+    title: "provider.openCodeAccountKey.title",
+    description: "provider.openCodeAccountKey.description",
+    descriptionHost: "provider.openCodeAccountKey.descriptionHost",
+    label: "provider.openCodeKey.label",
+  },
 };
 
 const API_KEY_ACCOUNT_TEXT: Partial<Record<AgentProviderId, KeyDialogText>> = {
@@ -883,7 +891,7 @@ function AccountsSection(props: SectionProps) {
   const planAccounts = () =>
     accounts().filter(
       (account) =>
-        !isApiKeyAccount(account.id, props.option.id) &&
+        !isPlanlessAccount(account.id, props.option.id) &&
         (account.id === DEFAULT_PROVIDER_ACCOUNT_ID || !account.usesApiKey),
     );
   const poolOffered = () =>

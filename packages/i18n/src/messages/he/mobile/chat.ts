@@ -13,6 +13,7 @@ export const messages = {
   "mobile.chat.dictation.networkNeeded": "זיהוי הדיבור דורש חיבור לרשת. יש לנסות שוב.",
   "mobile.chat.dictation.busy": "אפליקציה אחרת משתמשת בזיהוי דיבור. יש לנסות שוב.",
   "mobile.chat.dictation.failed": "זיהוי הדיבור נכשל. יש לנסות שוב.",
+  "mobile.chat.dictation.noWords": "לא זוהו מילים. יש לנסות שוב.",
   "mobile.chat.dictation.modelLoadFailed":
     "לא ניתן לטעון את מודל הדיבור. יש להסיר אותו ולהוריד אותו שוב בהגדרות > קול.",
   "mobile.chat.dictation.elevenLabsPermission":
@@ -546,6 +547,7 @@ export const messages = {
   "mobile.chat.outbox.sendsWhenOnline": "יישלח כשהשרת יתחבר",
   "mobile.chat.outbox.waiting": "ממתין לשליחה",
   "mobile.chat.outbox.waitingForFailed": "ממתין להודעה שלא נשלחה",
+  "mobile.chat.outbox.retryHeld": "נסה שוב לשלוח את ההודעה שלא נשלחה",
   "mobile.chat.outbox.failed": "לא נשלח",
   "mobile.chat.outbox.cancelSend": "לא לשלוח",
   "mobile.chat.outbox.menuHint": "מציג את האפשרויות להודעה הזו.",
@@ -789,6 +791,8 @@ export const messages = {
   "mobile.chat.healthRequest.alwaysAllowedWrite": "הסוכן הזה שומר ב״בריאות״ בלי לשאול בזמן שימוש באפליקציה.",
   "mobile.chat.healthRequest.askEveryTime": "לשאול בכל פעם",
   "mobile.chat.healthRequest.reading": "קורא מ״בריאות״…",
+  "mobile.chat.healthRequest.loading": "טוען את הבקשה של ״בריאות״…",
+  "mobile.chat.healthRequest.notLoaded": "הבקשה של ״בריאות״ לא נטענה. נסה שוב.",
   "mobile.chat.healthRequest.saving": "שומר ב״בריאות״…",
   "mobile.chat.healthRequest.readPrivate": "הטלפון מסכם את הנתונים האלה ושולח את התוצאה לסוכן הזה פעם אחת.",
   "mobile.chat.healthRequest.writePrivate": "OpenBot שומר את הרשומות האלה ב״בריאות״ בטלפון הזה.",

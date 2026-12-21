@@ -13,6 +13,7 @@ export const messages = {
   "mobile.chat.dictation.networkNeeded": "Rozpoznawanie mowy wymaga połączenia z siecią. Spróbuj ponownie.",
   "mobile.chat.dictation.busy": "Inna aplikacja używa rozpoznawania mowy. Spróbuj ponownie.",
   "mobile.chat.dictation.failed": "Rozpoznawanie mowy nie powiodło się. Spróbuj ponownie.",
+  "mobile.chat.dictation.noWords": "Nie rozpoznano żadnych słów. Spróbuj ponownie.",
   "mobile.chat.dictation.modelLoadFailed":
     "Nie udało się wczytać modelu mowy. Usuń go i pobierz ponownie w Ustawienia > Głos.",
   "mobile.chat.dictation.elevenLabsPermission":
@@ -646,6 +647,7 @@ export const messages = {
   "mobile.chat.outbox.sendsWhenOnline": "Zostanie wysłana, gdy serwer będzie online",
   "mobile.chat.outbox.waiting": "Oczekuje na wysłanie",
   "mobile.chat.outbox.waitingForFailed": "Czeka na niewysłaną wiadomość",
+  "mobile.chat.outbox.retryHeld": "Ponów wysłanie niewysłanej wiadomości",
   "mobile.chat.outbox.failed": "Nie wysłano",
   "mobile.chat.outbox.cancelSend": "Nie wysyłaj",
   "mobile.chat.outbox.menuHint": "Pokazuje opcje tej wiadomości.",
@@ -904,6 +906,8 @@ export const messages = {
     "Ten agent zapisuje dane w aplikacji Zdrowie bez pytania, gdy używasz aplikacji.",
   "mobile.chat.healthRequest.askEveryTime": "Pytaj za każdym razem",
   "mobile.chat.healthRequest.reading": "Odczyt z aplikacji Zdrowie…",
+  "mobile.chat.healthRequest.loading": "Wczytywanie prośby aplikacji Zdrowie…",
+  "mobile.chat.healthRequest.notLoaded": "Prośba aplikacji Zdrowie się nie wczytała. Spróbuj ponownie.",
   "mobile.chat.healthRequest.saving": "Zapisywanie w aplikacji Zdrowie…",
   "mobile.chat.healthRequest.readPrivate": "Telefon sumuje te dane i wysyła wynik do tego agenta jeden raz.",
   "mobile.chat.healthRequest.writePrivate": "OpenBot zapisuje te wpisy w aplikacji Zdrowie na tym telefonie.",

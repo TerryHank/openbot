@@ -14,6 +14,7 @@ export const messages = {
   "mobile.chat.dictation.networkNeeded": "El reconocimiento de voz necesita conexión a la red. Vuelve a intentarlo.",
   "mobile.chat.dictation.busy": "Otra app está usando el reconocimiento de voz. Vuelve a intentarlo.",
   "mobile.chat.dictation.failed": "Falló el reconocimiento de voz. Vuelve a intentarlo.",
+  "mobile.chat.dictation.noWords": "No se reconoció ninguna palabra. Vuelve a intentarlo.",
   "mobile.chat.dictation.modelLoadFailed":
     "No se pudo cargar el modelo de voz. Quítalo y descárgalo de nuevo en Ajustes > Voz.",
   "mobile.chat.dictation.elevenLabsPermission":
@@ -552,6 +553,7 @@ export const messages = {
   "mobile.chat.outbox.sendsWhenOnline": "Se enviará cuando el servidor esté en línea",
   "mobile.chat.outbox.waiting": "Esperando para enviar",
   "mobile.chat.outbox.waitingForFailed": "Espera al mensaje que no se envió",
+  "mobile.chat.outbox.retryHeld": "Reintentar el mensaje que no se envió",
   "mobile.chat.outbox.failed": "No enviado",
   "mobile.chat.outbox.cancelSend": "No enviar",
   "mobile.chat.outbox.menuHint": "Muestra las opciones de este mensaje.",
@@ -783,6 +785,8 @@ export const messages = {
   "mobile.chat.healthRequest.alwaysAllowedWrite": "Este agente guarda en Salud sin preguntar mientras usas la app.",
   "mobile.chat.healthRequest.askEveryTime": "Preguntar cada vez",
   "mobile.chat.healthRequest.reading": "Leyendo Salud…",
+  "mobile.chat.healthRequest.loading": "Cargando la solicitud de Salud…",
+  "mobile.chat.healthRequest.notLoaded": "La solicitud de Salud no se cargó. Inténtalo de nuevo.",
   "mobile.chat.healthRequest.saving": "Guardando en Salud…",
   "mobile.chat.healthRequest.readPrivate": "Tu teléfono suma estos datos y envía el resultado una vez a este agente.",
   "mobile.chat.healthRequest.writePrivate": "OpenBot guarda estos registros en Salud en este teléfono.",

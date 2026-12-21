@@ -1513,6 +1513,8 @@ export const messages = {
   "mobile.server.mcp.gone": "Este servidor MCP não está mais neste servidor.",
   "mobile.server.mcp.addTitle": "Adicionar servidor MCP",
   "mobile.server.mcp.addConfirm": "Adicionar",
+  "mobile.server.mcp.fromLink":
+    "Estes valores vêm de um link externo. Confira o nome e o endereço antes de adicionar o servidor.",
   "mobile.server.mcp.name": "Nome",
   "mobile.server.mcp.namePlaceholder": "Nome do servidor MCP",
   "mobile.server.mcp.nameReserved": "O OpenBot já usa o nome {name}.",
@@ -2041,6 +2043,14 @@ export const messages = {
   "mobile.server.dashboard.autoUpdate": "Atualiza automaticamente",
   "mobile.server.dashboard.autoUpdateFailed": "A última atualização automática falhou",
   "mobile.server.dashboard.source": "{agent} · “{request}”",
+  "mobile.server.dashboard.updatedNow": "Atualizado agora",
+  "mobile.server.dashboard.updatedMinutes": {
+    one: "Atualizado há {count} minuto",
+    other: "Atualizado há {count} minutos",
+  },
+  "mobile.server.dashboard.updatedHours": { one: "Atualizado há {count} hora", other: "Atualizado há {count} horas" },
+  "mobile.server.dashboard.updatedDays": { one: "Atualizado há {count} dia", other: "Atualizado há {count} dias" },
+  "mobile.server.dashboard.updatedOn": "Atualizado em {date}",
   "mobile.server.dashboard.askUpdatePrompt": "Atualize o cartão do painel “{title}” (ID {id}) com dados atuais.",
   "mobile.server.dashboard.changeFailed": "A alteração no painel não foi guardada.",
   "mobile.server.dashboard.tryAgain": "Tente novamente.",

@@ -19,6 +19,7 @@ export const messages = {
   "mobile.app.route.deletedChannels": "Canales eliminados",
   "mobile.app.route.cropPhoto": "Mover y ajustar tamaño",
   "mobile.app.route.queuedMessages": "Mensajes en cola",
+  "mobile.app.route.channelWaits": "En espera",
   "mobile.app.route.pinnedMessages": "Mensajes fijados",
   "mobile.app.route.thinking": "Razonamiento",
   "mobile.app.route.subagents": "Subagentes",

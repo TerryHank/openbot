@@ -14,6 +14,7 @@ export const messages = {
   "mobile.chat.dictation.networkNeeded": "La reconnaissance vocale nécessite une connexion réseau. Réessayez.",
   "mobile.chat.dictation.busy": "Une autre app utilise la reconnaissance vocale. Réessayez.",
   "mobile.chat.dictation.failed": "La reconnaissance vocale a échoué. Réessayez.",
+  "mobile.chat.dictation.noWords": "Aucun mot n'a été reconnu. Réessayez.",
   "mobile.chat.dictation.modelLoadFailed":
     "Le modèle vocal n’a pas pu se charger. Supprimez-le et téléchargez-le de nouveau dans Réglages > Voix.",
   "mobile.chat.dictation.elevenLabsPermission":
@@ -556,6 +557,7 @@ export const messages = {
   "mobile.chat.outbox.sendsWhenOnline": "Sera envoyé quand le serveur sera en ligne",
   "mobile.chat.outbox.waiting": "En attente d’envoi",
   "mobile.chat.outbox.waitingForFailed": "En attente du message non envoyé",
+  "mobile.chat.outbox.retryHeld": "Réessayer le message non envoyé",
   "mobile.chat.outbox.failed": "Non envoyé",
   "mobile.chat.outbox.cancelSend": "Ne pas envoyer",
   "mobile.chat.outbox.menuHint": "Affiche les options de ce message.",
@@ -791,6 +793,8 @@ export const messages = {
     "Cet agent enregistre dans Santé sans demander pendant que vous utilisez l’app.",
   "mobile.chat.healthRequest.askEveryTime": "Demander à chaque fois",
   "mobile.chat.healthRequest.reading": "Lecture de Santé…",
+  "mobile.chat.healthRequest.loading": "Chargement de la demande Santé…",
+  "mobile.chat.healthRequest.notLoaded": "La demande Santé ne s’est pas chargée. Réessayez.",
   "mobile.chat.healthRequest.saving": "Enregistrement dans Santé…",
   "mobile.chat.healthRequest.readPrivate":
     "Votre téléphone additionne ces données et envoie le résultat une fois à cet agent.",

@@ -13,6 +13,7 @@ export const messages = {
   "mobile.chat.dictation.networkNeeded": "Konuşma tanıma için ağ bağlantısı gerekir. Tekrar deneyin.",
   "mobile.chat.dictation.busy": "Ses tanımayı şu an başka bir uygulama kullanıyor. Yeniden deneyin.",
   "mobile.chat.dictation.failed": "Ses tanıma çalışmadı. Yeniden deneyin.",
+  "mobile.chat.dictation.noWords": "Hiçbir kelime tanınmadı. Yeniden deneyin.",
   "mobile.chat.dictation.modelLoadFailed":
     "Konuşma modeli yüklenemedi. Ayarlar > Ses bölümünde modeli kaldırıp yeniden indir.",
   "mobile.chat.dictation.elevenLabsPermission":
@@ -545,6 +546,7 @@ export const messages = {
   "mobile.chat.outbox.sendsWhenOnline": "Sunucu çevrim içi olunca gönderilecek",
   "mobile.chat.outbox.waiting": "Gönderilmeyi bekliyor",
   "mobile.chat.outbox.waitingForFailed": "Gönderilemeyen mesajı bekliyor",
+  "mobile.chat.outbox.retryHeld": "Gönderilemeyen mesajı yeniden dene",
   "mobile.chat.outbox.failed": "Gönderilmedi",
   "mobile.chat.outbox.cancelSend": "Gönderme",
   "mobile.chat.outbox.menuHint": "Bu mesajın seçeneklerini gösterir.",
@@ -775,6 +777,8 @@ export const messages = {
   "mobile.chat.healthRequest.alwaysAllowedWrite": "Uygulamayı kullanırken bu ajan Sağlık’a sormadan kaydeder.",
   "mobile.chat.healthRequest.askEveryTime": "Her seferinde sor",
   "mobile.chat.healthRequest.reading": "Sağlık okunuyor…",
+  "mobile.chat.healthRequest.loading": "Sağlık isteği yükleniyor…",
+  "mobile.chat.healthRequest.notLoaded": "Sağlık isteği yüklenmedi. Yeniden deneyin.",
   "mobile.chat.healthRequest.saving": "Sağlık’a kaydediliyor…",
   "mobile.chat.healthRequest.readPrivate": "Telefonun bu verileri toplar ve sonucu bu ajana bir kez gönderir.",
   "mobile.chat.healthRequest.writePrivate": "OpenBot bu kayıtları bu telefondaki Sağlık uygulamasına kaydeder.",

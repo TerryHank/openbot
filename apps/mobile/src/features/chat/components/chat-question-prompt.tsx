@@ -4,7 +4,7 @@ import { Button, Typography } from "heroui-native";
 import { useThemeColor } from "heroui-native/hooks";
 import { View } from "react-native";
 import { useChatCardSurface } from "@/features/chat/components/chat-bubble-fill";
-import { ChatHealthRequest } from "@/features/chat/components/chat-health-request";
+import { ChatHealthRequest, ChatHealthRequestLoading } from "@/features/chat/components/chat-health-request";
 import { ChatLocationRequest } from "@/features/chat/components/chat-location-request";
 import {
   answeredSelect,
@@ -20,7 +20,7 @@ import {
 } from "@/features/chat/components/chat-ui-block-cards";
 import { ChatVaultRequest } from "@/features/chat/components/chat-vault-request";
 import type { QuestionPromptController } from "@/features/chat/components/use-question-prompt";
-import { healthRequestOf } from "@/features/chat/model/health-request";
+import { healthRequestOf, waitsForHealthRequest } from "@/features/chat/model/health-request";
 import { isLocationRequest } from "@/features/chat/model/location-request";
 import {
   answeredPromptResolution,
@@ -42,6 +42,7 @@ export function ChatQuestionPrompt({
   controller,
   canSend,
   onActivate,
+  onLoadPrompt,
 }: {
   serverId: string;
   prompt: ConversationQuestionPrompt;
@@ -49,6 +50,7 @@ export function ChatQuestionPrompt({
   controller?: QuestionPromptController;
   canSend: boolean;
   onActivate?: () => void;
+  onLoadPrompt?: ((byUser: boolean) => Promise<void>) | undefined;
 }) {
   const { t } = useText();
   const card = useChatCardSurface();
@@ -79,6 +81,16 @@ export function ChatQuestionPrompt({
         controller={controller}
         canSend={canSend}
         onActivate={onActivate}
+      />
+    );
+  if (!prompt.resolution && waitsForHealthRequest(prompt, uiBlock))
+    return (
+      <ChatHealthRequestLoading
+        prompt={prompt}
+        controller={controller}
+        canSend={canSend}
+        onActivate={onActivate}
+        onLoad={onLoadPrompt}
       />
     );
   if (uiBlock && isLocationRequest(uiBlock))

@@ -252,7 +252,7 @@ export const messages = defineMessages("agentSettings", {
     "Let scripts on the host send messages, run routines, answer questions, and accept or decline approvals",
   "agentSettings.agentNewChat.title": "Agent starts new chats",
   "agentSettings.agentNewChat.description":
-    "Let the agent start a new chat when its chat gets long. It saves notes first.",
+    "Let the agent start a new chat when its chat gets long. It saves notes first. Other agents can also start one for it.",
   "agentSettings.quickAcknowledgement.title": "Show the plan before long tasks",
   "agentSettings.quickAcknowledgement.description": "Before a long task, the agent shows its plan.",
   "agentSettings.emailSendWithoutAsking.title": "Send email without asking",

@@ -521,7 +521,7 @@ export const messages = {
   "mobile.agent.newChat.unsupported": "Deze host kan geen nieuwe chat starten vanaf een extern apparaat.",
   "mobile.agent.agentNewChat.title": "Agent start nieuwe chats",
   "mobile.agent.agentNewChat.footer":
-    "Laat de agent een nieuwe chat starten als de chat lang wordt. Hij slaat eerst notities op.",
+    "Laat de agent een nieuwe chat starten als de chat lang wordt. Hij slaat eerst notities op. Andere agents kunnen er ook een voor hem starten.",
   "mobile.agent.tables.title": "Tabellen",
   "mobile.agent.tables.loading": "Tabellen laden…",
   "mobile.agent.tables.failed": "Kan tabellen niet laden.",

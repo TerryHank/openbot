@@ -13,6 +13,7 @@ export const messages = {
   "mobile.chat.dictation.networkNeeded": "Распознаванию речи необходимо подключение к сети. Попробуйте ещё раз.",
   "mobile.chat.dictation.busy": "Распознавание речи сейчас использует другое приложение. Повторите попытку.",
   "mobile.chat.dictation.failed": "Распознать речь не удалось. Попробуйте ещё раз.",
+  "mobile.chat.dictation.noWords": "Слова не распознаны. Попробуйте ещё раз.",
   "mobile.chat.dictation.modelLoadFailed":
     "Не удалось загрузить речевую модель. Удалите её и загрузите снова в Настройки > Голос.",
   "mobile.chat.dictation.elevenLabsPermission":
@@ -642,6 +643,7 @@ export const messages = {
   "mobile.chat.outbox.sendsWhenOnline": "Отправится, когда сервер будет в сети",
   "mobile.chat.outbox.waiting": "Ожидает отправки",
   "mobile.chat.outbox.waitingForFailed": "Ожидает неотправленное сообщение",
+  "mobile.chat.outbox.retryHeld": "Повторить отправку неотправленного сообщения",
   "mobile.chat.outbox.failed": "Не отправлено",
   "mobile.chat.outbox.cancelSend": "Не отправлять",
   "mobile.chat.outbox.menuHint": "Показывает действия для этого сообщения.",
@@ -893,6 +895,8 @@ export const messages = {
     "Этот агент сохраняет данные в «Здоровье» без вопроса, пока вы пользуетесь приложением.",
   "mobile.chat.healthRequest.askEveryTime": "Спрашивать каждый раз",
   "mobile.chat.healthRequest.reading": "Читаем «Здоровье»…",
+  "mobile.chat.healthRequest.loading": "Загружаем запрос «Здоровья»…",
+  "mobile.chat.healthRequest.notLoaded": "Запрос «Здоровья» не загрузился. Попробуйте ещё раз.",
   "mobile.chat.healthRequest.saving": "Сохраняем в «Здоровье»…",
   "mobile.chat.healthRequest.readPrivate": "Телефон суммирует эти данные и один раз отправляет результат этому агенту.",
   "mobile.chat.healthRequest.writePrivate": "OpenBot сохраняет эти записи в «Здоровье» на этом телефоне.",

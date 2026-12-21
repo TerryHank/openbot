@@ -210,7 +210,7 @@ function MarketplaceWindow(props: MarketplaceProps) {
                   {(skillId) => <MarketplaceLocalSkillPage scope={scope} skillId={skillId} />}
                 </Match>
                 <Match when={view.kind === "server" && view} keyed>
-                  {(server) => <MarketplaceServerPage scope={scope} id={server.id} />}
+                  {(server) => <MarketplaceServerPage scope={scope} id={server.id} draft={server.draft} />}
                 </Match>
               </Switch>
             )}

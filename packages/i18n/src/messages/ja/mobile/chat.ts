@@ -13,6 +13,7 @@ export const messages = {
   "mobile.chat.dictation.networkNeeded": "音声認識にはネットワーク接続が必要です。もう一度お試しください。",
   "mobile.chat.dictation.busy": "別のアプリが音声認識を使用しています。もう一度お試しください。",
   "mobile.chat.dictation.failed": "音声認識に失敗しました。もう一度お試しください。",
+  "mobile.chat.dictation.noWords": "言葉を認識できませんでした。もう一度お試しください。",
   "mobile.chat.dictation.modelLoadFailed":
     "音声モデルを読み込めませんでした。設定 > 音声 でモデルを削除し、もう一度ダウンロードしてください。",
   "mobile.chat.dictation.elevenLabsPermission":
@@ -544,6 +545,7 @@ export const messages = {
   "mobile.chat.outbox.sendsWhenOnline": "サーバーがオンラインになると送信されます",
   "mobile.chat.outbox.waiting": "送信を待っています",
   "mobile.chat.outbox.waitingForFailed": "送信されなかったメッセージを待っています",
+  "mobile.chat.outbox.retryHeld": "送信されなかったメッセージを再試行",
   "mobile.chat.outbox.failed": "未送信",
   "mobile.chat.outbox.cancelSend": "送信しない",
   "mobile.chat.outbox.menuHint": "このメッセージのオプションを表示します。",
@@ -771,6 +773,8 @@ export const messages = {
     "アプリの使用中は、このエージェントが確認なしでヘルスケアに保存します。",
   "mobile.chat.healthRequest.askEveryTime": "毎回確認する",
   "mobile.chat.healthRequest.reading": "ヘルスケアを読み取っています…",
+  "mobile.chat.healthRequest.loading": "ヘルスケアのリクエストを読み込んでいます…",
+  "mobile.chat.healthRequest.notLoaded": "ヘルスケアのリクエストを読み込めませんでした。もう一度お試しください。",
   "mobile.chat.healthRequest.saving": "ヘルスケアに保存しています…",
   "mobile.chat.healthRequest.readPrivate":
     "スマートフォンがこのデータを集計し、結果をこのエージェントに一度だけ送ります。",

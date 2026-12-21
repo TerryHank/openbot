@@ -1,7 +1,7 @@
 import type { AgentPromptResolution, RespondToPromptInput } from "@openbot/contracts/ipc";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ChatMessage } from "@/features/chat/model/chat-messages";
-import { healthRequestOf } from "@/features/chat/model/health-request";
+import { healthRequestOf, waitsForHealthRequest } from "@/features/chat/model/health-request";
 import {
   answeredPromptResolution,
   nextUnansweredQuestion,
@@ -68,7 +68,8 @@ export function useQuestionPrompt(
   const locked = state.pending || Boolean(resolution) || !prompt;
   const disabled = !canSend || locked;
   const messageId = message?.id;
-  const buttonsOnly = healthRequestOf(message?.uiBlock) !== null;
+  const buttonsOnly =
+    healthRequestOf(message?.uiBlock) !== null || waitsForHealthRequest(message?.prompt, message?.uiBlock);
 
   return useMemo(() => {
     const picked = question?.multiSelect

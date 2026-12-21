@@ -352,6 +352,13 @@ export function MobileChatView({
     () => loadLatestMessages(agent.id, agent.serverId),
     [agent.id, agent.serverId, loadLatestMessages],
   );
+  const loadPrompt = useCallback(
+    (byUser: boolean) =>
+      byUser
+        ? loadLatestMessages(agent.id, agent.serverId)
+        : loadConversation(agent.id, agent.serverId).then(() => undefined),
+    [agent.id, agent.serverId, loadLatestMessages, loadConversation],
+  );
   const loadOlder = useCallback(() => {
     void loadOlderMessages(agent.id, agent.serverId);
   }, [agent.id, agent.serverId, loadOlderMessages]);
@@ -589,6 +596,7 @@ export function MobileChatView({
       onFocusPlaced={clearFocus}
       detached={detached}
       showLatestMessages={showLatestMessages}
+      loadPrompt={loadPrompt}
       onLeave={onLeave}
       onSwipeForward={swipeForward}
       onPullPastEnd={pullOn ? openInfo : null}

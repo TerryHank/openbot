@@ -40,6 +40,7 @@ export const messages = defineMessages("mobile.chat", {
   "mobile.chat.dictation.networkNeeded": "Speech recognition needs a network connection. Try again.",
   "mobile.chat.dictation.busy": "Another app is using speech recognition. Try again.",
   "mobile.chat.dictation.failed": "Speech recognition failed. Try again.",
+  "mobile.chat.dictation.noWords": "No words were recognized. Try again.",
   "mobile.chat.dictation.modelLoadFailed":
     "The speech model could not load. Remove it and download it again in Settings > Voice.",
   "mobile.chat.dictation.elevenLabsPermission":
@@ -567,6 +568,7 @@ export const messages = defineMessages("mobile.chat", {
   "mobile.chat.outbox.sendsWhenOnline": "Sends when the server is online",
   "mobile.chat.outbox.waiting": "Waiting to send",
   "mobile.chat.outbox.waitingForFailed": "Waits for the message that was not sent",
+  "mobile.chat.outbox.retryHeld": "Retry the message that was not sent",
   "mobile.chat.outbox.failed": "Not sent",
   "mobile.chat.outbox.cancelSend": "Don't send",
   "mobile.chat.outbox.menuHint": "Shows the options for this message.",
@@ -804,6 +806,8 @@ export const messages = defineMessages("mobile.chat", {
     "This agent saves to Apple Health without asking while you use the app.",
   "mobile.chat.healthRequest.askEveryTime": "Ask every time",
   "mobile.chat.healthRequest.reading": "Reading Apple Health…",
+  "mobile.chat.healthRequest.loading": "Loading the Apple Health request…",
+  "mobile.chat.healthRequest.notLoaded": "The Apple Health request did not load. Try again.",
   "mobile.chat.healthRequest.saving": "Saving to Apple Health…",
   "mobile.chat.healthRequest.readPrivate": "Your phone adds up this data and sends the result to this agent once.",
   "mobile.chat.healthRequest.writePrivate": "OpenBot saves these entries in Apple Health on this phone.",

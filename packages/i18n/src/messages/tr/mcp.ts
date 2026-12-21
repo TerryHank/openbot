@@ -159,4 +159,23 @@ export const messages = {
   "mcp.signIn.relaySend": "Gönder",
   "mcp.panel.callbackUrlRelayed":
     "Oturum açma sayfası tarayıcınızda açılır ve bilgisayarınızdaki OpenBot oturum açmayı {host} sunucusuna gönderir. Bu URL'yi tam olarak uygulamanın izin verilen yönlendirme URL'lerine ekleyin.",
+  "mcp.installLink.title": "Bağlantıdan MCP sunucusu ekle",
+  "mcp.installLink.refusedTitle": "OpenBot bu MCP bağlantısını kullanamıyor",
+  "mcp.installLink.description":
+    "Bu bağlantıyı OpenBot dışındaki bir uygulama gönderdi. OpenBot formu doldurur. Değerleri kontrol edip Kaydet'i seçene kadar hiçbir şey kaydedilmez.",
+  "mcp.installLink.noServer":
+    "OpenBot sunucularında MCP sunucusu ekleyemezsin. Sunucunun bir yöneticisinden erişim iste.",
+  "mcp.installLink.server": "Eklenecek sunucu",
+  "mcp.installLink.noticeTitle": "Bu değerler bir bağlantıdan geldi",
+  "mcp.installLink.notice":
+    "Bu adı ve adresi OpenBot dışındaki bir uygulama gönderdi. Kaydetmeden önce kontrol et. Yalnızca güvendiğin sunucuları ekle.",
+  "mcp.installLink.refused.config": "Bağlantı bozuk veya eksik.",
+  "mcp.installLink.refused.name": "Bağlantıdaki ad eksik, çok uzun ya da OpenBot tarafından zaten kullanılıyor.",
+  "mcp.installLink.refused.stdio":
+    "Bağlantı OpenBot'tan bir komut çalıştırmasını istiyor. OpenBot bağlantıdan yalnızca HTTP MCP sunucuları ekler.",
+  "mcp.installLink.refused.transport":
+    "Sunucu SSE kullanıyor. OpenBot yalnızca Streamable HTTP MCP sunucularına bağlanır.",
+  "mcp.installLink.refused.credentials":
+    "Bağlantıda başlıklar veya ortam değişkenleri var. OpenBot bağlantıdan anahtar almaz. Sunucu oturum açmayı kullanmalı.",
+  "mcp.installLink.refused.url": "Bağlantıdaki sunucu adresi geçerli bir http veya https adresi değil.",
 } as const satisfies PartialTranslation<typeof source>;

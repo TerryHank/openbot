@@ -2297,8 +2297,15 @@ async function hostWalletAccess() {
     exec: (sql) => hosts.exec(sql),
     dump: () => hosts.dump(),
     withSession(constraint) {
-      sessions.push(String(constraint));
-      return hosts.withSession(constraint);
+      const session = hosts.withSession(constraint);
+      return {
+        prepare: (sql) => {
+          if (sql.includes("remote_memberships")) sessions.push(String(constraint));
+          return session.prepare(sql);
+        },
+        batch: (statements) => session.batch(statements),
+        getBookmark: () => session.getBookmark(),
+      };
     },
   };
   const inMode = (mode: "read" | "write") => {
@@ -2312,15 +2319,25 @@ async function hostWalletAccess() {
       "INSERT INTO credit_ledger(entry_id, server_id, amount_tenths, kind, actor_user_id, reference, created_at) VALUES ('purchase:studio', ?, 2000, 'purchase', ?, 'studio', ?)",
     )
     .run(SERVER_ID, OUTSIDER.id, Date.now());
+  const displaySessions: Record<string, string[]> = {};
   for (const reads of ["request", "replica"] as const) {
+    const start = sessions.length;
     const former = await Effect.runPromise(credits.getState(OWNER.id, reads));
     const current = await Effect.runPromise(credits.getState(MEMBER.id, reads));
+    displaySessions[reads] = sessions.splice(start);
     check(
       `${reads} reads use the current host owner even when the main database has the former owner`,
       former.servers.length === 0 && current.servers[0]?.role === "owner" && current.servers[0].balance === 200,
       { former: former.servers, current: current.servers },
     );
   }
+  check(
+    "the wallet page server list reads a HOST_DB replica, and other wallet reads stay on the host primary",
+    (displaySessions.replica ?? []).length > 0 &&
+      (displaySessions.replica ?? []).every((constraint) => constraint === "first-unconstrained") &&
+      (displaySessions.request ?? []).every((constraint) => constraint === "first-primary"),
+    displaySessions,
+  );
   const formerActivity = await Effect.runPromise(credits.activity(OWNER.id));
   const currentActivity = await Effect.runPromise(credits.activity(MEMBER.id));
   check(
