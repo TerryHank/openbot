@@ -367,6 +367,7 @@ export interface TurnHooks {
   requestTimezone?(deliveryId: string): { timezone: string; userTimezone: boolean };
   awaitsChannelResult(agentId: string, taskId: string | null, turnIds: ReadonlySet<string> | null): boolean;
   briefedTaskWorks(agentId: string, taskId: string | null, turnIds: ReadonlySet<string> | null): boolean;
+  waitOpenInChat(agentId: string, taskId: string | null): boolean;
   routineRunEndedQuiet?(turnId: string): void;
   emitToolUsage(usage: ToolUsageSignal): void;
   turnModel(agentId: string, turnId: string): string | null;
@@ -1203,13 +1204,20 @@ export class TurnLifecycle {
   ): boolean {
     return (
       !this.#hooks.turnStopped(agentId, taskId, turnId) &&
-      !this.#hooks.hasOpenWait(
-        agentId,
-        deliveries.map(({ delivery }) => delivery.id),
-      ) &&
+      !this.#hooks.hasOpenWait(agentId, this.#requestIdsOf(agentId, deliveries)) &&
       !this.#attention.hasAttentionFor(agentId) &&
       this.#mailbox.laneQueuedIds(agentId, taskId).length === 0
     );
+  }
+
+  #requestIdsOf(agentId: string, deliveries: readonly DeliveryContext[]): string[] {
+    return deliveries.flatMap(({ delivery }) => {
+      const request =
+        delivery.sender.kind === "agent" && delivery.sender.agentId !== agentId
+          ? this.#mailbox.userRequestOfReply(agentId, delivery.messageId)
+          : null;
+      return request ? [delivery.id, request.delivery.id] : [delivery.id];
+    });
   }
 
   readonly #showDoneBeforeFinishCheck = Effect.fn("TurnLifecycle.showDoneBeforeFinishCheck")(function* (
@@ -1336,6 +1344,7 @@ export class TurnLifecycle {
       ...(shownFiles.length > 0 ? { shownFiles } : {}),
       continuations,
       ...(awaitsTeammate ? { awaitsTeammate } : {}),
+      ...(this.#hooks.waitOpenInChat(agentId, taskId) ? { awaitsEvent: true } : {}),
       ...(this.#briefedThread(agentId, taskId, deliveries) ? { briefedThread: true } : {}),
       ...(firstRequest && zone
         ? { clock: { now: new Date().toISOString(), requestedAt: firstRequest.createdAt, ...zone } }
@@ -3913,12 +3922,14 @@ export class TurnLifecycle {
             ))))
           ? "no"
           : planMode;
-      const awaitsEarlierRequest =
+      const awaitsTeammateResult =
         continueMode !== "no" &&
         (this.#mailbox.awaitsTeammate(agentId, laneTaskId, null) ||
           this.#teammateWorksInBackground(agentId, laneTaskId) ||
           this.#hooks.awaitsChannelResult(agentId, laneTaskId, null) ||
           this.#hooks.briefedTaskWorks(agentId, laneTaskId, null));
+      const awaitsEarlierRequest =
+        awaitsTeammateResult || (continueMode !== "no" && this.#hooks.waitOpenInChat(agentId, laneTaskId));
       const turnPlan = continuationPlan(
         snapshot.messages.find((message) => message.id === `${turnId}:plan`)?.plan ?? null,
         planMark,
@@ -4004,7 +4015,7 @@ export class TurnLifecycle {
               checkedAnswer,
               proposed.continuations,
               proposed.earlierGaps,
-              awaitsEarlierRequest,
+              awaitsTeammateResult,
               origin,
             )
           : null;

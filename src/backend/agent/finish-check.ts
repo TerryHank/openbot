@@ -65,6 +65,7 @@ export interface FinishCheckInput {
   shownFiles?: readonly string[];
   continuations: number;
   awaitsTeammate?: boolean;
+  awaitsEvent?: boolean;
   briefedThread?: boolean;
   clock?: FinishCheckClock;
 }
@@ -98,6 +99,14 @@ function localTime(iso: string, timeZone: string): string | null {
   } catch {
     return null;
   }
+}
+
+function waitedResults(input: Pick<FinishCheckInput, "awaitsTeammate" | "awaitsEvent">): string {
+  const results = [
+    ...(input.awaitsTeammate ? ["the results of these teammates or threads"] : []),
+    ...(input.awaitsEvent ? ["the event that the agent waits for"] : []),
+  ];
+  return results.join(" and ");
 }
 
 function clockLines(clock: FinishCheckClock | undefined): string[] {
@@ -399,6 +408,12 @@ export function finishCheckPrompt(input: FinishCheckInput): string {
           "The agent sent requests to teammate agents or to its own background threads, and they still work on them. OpenBot gives each result to the agent or shows it to the user automatically, with no step of the agent.",
         ]
       : []),
+    ...(input.awaitsEvent
+      ? [
+          "",
+          "The agent opened a wait for an event, such as the end of a background job, and the event has not come yet. OpenBot wakes the agent with the event automatically, with no step of the agent.",
+        ]
+      : []),
     "",
     "Choose one verdict:",
     ...(input.agentInstructions
@@ -412,9 +427,9 @@ export function finishCheckPrompt(input: FinishCheckInput): string {
     '- "user": the agent needs something that only the user can give: a choice that changes the result, missing information, a sign-in step only the user can do, a payment, or approval of an action that sends, posts, publishes, buys, deletes, or changes something outside the agent\'s own work. A question of this kind in the answer is "user". Only a question about a small detail of the work of the agent that has a sensible default, such as a file name, a format, or an order, is "continue": tell the agent to choose, say what it chose, and go on. A question about an action that deletes, sends, posts, publishes, buys, or changes something outside the work of the agent stays "user".',
     '- "blocked": the agent tried the other ways that it has, and it cannot go on for a reason that the user must fix. One failed step with no other try is "continue", not "blocked".',
     'Check the evidence before accepting a block. Choose "continue" if a safe correction, a different permitted method or independent work remains. For a website password prompt, choose "continue" if the agent skipped available sessions or saved logins. Tell it to check list_tabs and list_logins on the sign-in tab and use submit_secret with a matching loginId. Respect a cancellation, a refusal, a security restriction or a step that needs a person, such as a passkey. Never suggest another way to do a refused action.',
-    ...(input.awaitsTeammate
+    ...(input.awaitsTeammate || input.awaitsEvent
       ? [
-          '- "waiting": the parts that are not done need the results of these teammates or threads first. Do not choose "continue" only to make the agent check again or say again that it waits.',
+          `- "waiting": the parts that are not done need ${waitedResults(input)} first. Do not choose "continue" only to make the agent check again or say again that it waits.`,
         ]
       : []),
     'When the request names a number of items or asks for all or each of a list, compare that number with the items that the agent finished. Fewer is "continue". When the agent stops after a part, such as a batch, and asks whether to go on with work that the request already asked for, choose "continue", not "user".',
@@ -455,7 +470,7 @@ export function finishCheckPrompt(input: FinishCheckInput): string {
         ]
       : []),
     "",
-    `JSON shape: {"verdict":"done"|"continue"|"user"|"blocked"${input.awaitsTeammate ? '|"waiting"' : ""},"missing":"for continue only: what is not done, as at most 3 short instructions to the agent","otherSubject":true|false}`,
+    `JSON shape: {"verdict":"done"|"continue"|"user"|"blocked"${input.awaitsTeammate || input.awaitsEvent ? '|"waiting"' : ""},"missing":"for continue only: what is not done, as at most 3 short instructions to the agent","otherSubject":true|false}`,
     'For "continue", set "otherSubject" to true when the missing work is on an earlier topic of the chat than the newest chat messages, the request does not name that earlier topic, and the agent did the request on the topic of the newest chat messages. Else set it to false.',
   ].join("\n");
 }

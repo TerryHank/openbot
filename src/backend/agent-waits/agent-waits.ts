@@ -66,6 +66,10 @@ export class AgentWaits {
     return { agentId, waits: this.#store.list(agentId) };
   }
 
+  openInChat(agentId: string, taskId: string | null): boolean {
+    return this.#store.list(agentId).some((wait) => (this.#requestChatOf(wait) ?? null) === taskId);
+  }
+
   cancel(agentId: string, waitId: string): void {
     if (!this.#store.delete(agentId, waitId)) throw new AgentWaitError(sourceText("error.backend.agentWaitGone"));
     this.#changed(agentId);
