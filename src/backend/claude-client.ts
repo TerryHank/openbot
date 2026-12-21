@@ -1746,7 +1746,7 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
           ? CLAUDE_API_KEY_ACCOUNT_TYPE
           : this.#cliApiKey
             ? CLAUDE_CLI_API_KEY_ACCOUNT_TYPE
-            : status.authMethod === CLAUDE_ENV_TOKEN_AUTH_METHOD
+            : this.#envTokenSource(status)
               ? CLAUDE_ENV_TOKEN_ACCOUNT_TYPE
               : "claude",
         email: isString(status.email) ? status.email : null,
@@ -1837,10 +1837,15 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
     return last?.loggedIn === true && last.authMethod === "claude.ai";
   }
 
-  #envTokenSource(): "setting" | "environment" | null {
-    const last = lastAuthStatuses.get(this.#environment(false).CLAUDE_CONFIG_DIR ?? "");
-    if (last?.loggedIn !== true || last.authMethod !== CLAUDE_ENV_TOKEN_AUTH_METHOD) return null;
-    return this.#environment(false).CLAUDE_CODE_OAUTH_TOKEN ? "setting" : "environment";
+  #envTokenSource(
+    status = lastAuthStatuses.get(this.#environment(false).CLAUDE_CONFIG_DIR ?? ""),
+  ): "setting" | "environment" | null {
+    if (status?.loggedIn !== true || status.authMethod !== CLAUDE_ENV_TOKEN_AUTH_METHOD) return null;
+    if (this.#environment(false).CLAUDE_CODE_OAUTH_TOKEN) return "setting";
+    const inherited = claudeEnvironment(this.#cli);
+    return inherited.CLAUDE_CODE_OAUTH_TOKEN || !inherited.CLAUDE_CODE_OAUTH_TOKEN_FILE_DESCRIPTOR
+      ? "environment"
+      : null;
   }
 
   #environment(withApiKey: boolean): Readonly<Record<string, string>> {
@@ -4102,7 +4107,15 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
       const signInFailed = !blocked && (turn.authenticationFailed || CLAUDE_NOT_LOGGED_IN.test(String(error)));
       const billing = turn.billingFailed || (turn.balanceSpent && isBalanceDiagnostic(String(error)));
       const apiKey = this.#usesApiKey();
-      const envToken = !blocked && !apiKey && turn.authenticationFailed ? this.#envTokenSource() : null;
+      const envToken =
+        !blocked && !apiKey && !runtime.customApiHost && turn.authenticationFailed && !turn.accessDenied
+          ? this.#envTokenSource()
+          : null;
+      if (envToken)
+        queryLogger.warn("Claude refused the sign-in token in CLAUDE_CODE_OAUTH_TOKEN.", {
+          source: envToken,
+          error: redactText(String(error)),
+        });
       const message = envToken
         ? sourceText(
             envToken === "setting"
