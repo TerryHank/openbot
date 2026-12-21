@@ -56,65 +56,109 @@ async function grant(clientFile, name, agentIds, budgetUsd, maxConcurrent) {
   process.stdout.write(`${JSON.stringify({ mcpServers: { [`openbot-${name}`]: client } }, null, 2)}\n`);
 }
 
-async function forward(url, init, message) {
-  const retry = message.method === "tools/call" && typeof message.params?.arguments?.requestId === "string";
-  const until = Date.now() + 20000;
+const reads = new Set(["initialize", "ping", "tools/list", "resources/list", "prompts/list"]);
+const transient = new Set(["ENOENT", "ECONNREFUSED", "ECONNRESET", "UND_ERR_SOCKET"]);
+
+async function forward(init, message) {
+  const call = message.method === "tools/call";
+  const writeKey = call && typeof message.params?.arguments?.requestId === "string";
+  const read =
+    reads.has(message.method) || (call && /^(list_|get_|read_|search_|wait_for_task$)/u.test(message.params?.name));
+  const until = Date.now() + (writeKey ? 20000 : 4000);
   for (let attempt = 0; ; attempt++) {
     try {
-      return await fetch(url, init);
+      const port = Number(await readFile(portFile, "utf8"));
+      if (!Number.isInteger(port) || port < 1024 || port > 65535) throw new Error("Invalid port");
+      return await fetch(`http://127.0.0.1:${port}/mcp`, init);
     } catch (error) {
       if (
-        !retry ||
+        (!read && !writeKey) ||
+        init.signal.aborted ||
         Date.now() >= until ||
-        !["ECONNREFUSED", "ECONNRESET", "UND_ERR_SOCKET"].includes(error.cause?.code)
+        !transient.has(error.cause?.code ?? error.code)
       )
         throw error;
-      await delay(Math.min(200 * 2 ** attempt, 2000));
+      await delay(Math.min(200 * 2 ** attempt, 2000, until - Date.now()), undefined, { signal: init.signal });
     }
   }
 }
 
-async function serve(token) {
-  const port = Number(await readFile(portFile, "utf8"));
-  const lines = createInterface({ input: process.stdin, crlfDelay: Infinity });
-  for await (const line of lines) {
-    const message = JSON.parse(line);
-    const response = await forward(
-      `http://127.0.0.1:${port}/mcp`,
-      {
-        method: "POST",
-        redirect: "error",
-        headers: {
-          authorization: `Bearer ${token}`,
-          "content-type": "application/json",
-          accept: "application/json, text/event-stream",
-        },
-        body: line,
+async function dispatch(token, line, message) {
+  const signal = AbortSignal.timeout(45000);
+  const response = await forward(
+    {
+      method: "POST",
+      signal,
+      redirect: "error",
+      headers: {
+        authorization: `Bearer ${token}`,
+        "content-type": "application/json",
+        accept: "application/json, text/event-stream",
       },
-      message,
-    );
-    if (message.id === undefined) {
-      await response.body?.cancel();
-      continue;
-    }
-    if (response.ok && response.headers.get("content-type")?.startsWith("text/event-stream")) {
-      const events = createInterface({ input: Readable.fromWeb(response.body), crlfDelay: Infinity });
+      body: line,
+    },
+    message,
+  );
+  if (message.id === undefined) {
+    await response.body?.cancel();
+    return;
+  }
+  if (response.ok && response.headers.get("content-type")?.startsWith("text/event-stream")) {
+    const stream = Readable.fromWeb(response.body);
+    const events = createInterface({ input: stream, crlfDelay: Infinity });
+    try {
       for await (const entry of events) {
         if (!entry.startsWith("data:")) continue;
         const data = entry.slice(5).trim();
-        if (data) process.stdout.write(`${JSON.stringify(JSON.parse(data))}\n`);
+        if (!data) continue;
+        const event = JSON.parse(data);
+        if (event.id !== undefined && event.id !== message.id) throw new Error("Unexpected response ID");
+        process.stdout.write(`${JSON.stringify(event)}\n`);
+        if (event.id === message.id && ("result" in event || "error" in event)) return;
       }
+      throw new Error("Incomplete response");
+    } finally {
+      events.close();
+      stream.destroy();
+    }
+  }
+  if (!response.ok) await response.body?.cancel();
+  const result = response.ok
+    ? await response.json()
+    : {
+        jsonrpc: "2.0",
+        id: message.id,
+        error: { code: -32000, message: `OpenBot HTTP ${response.status}` },
+      };
+  if (result?.id !== message.id || (!("result" in result) && !("error" in result))) throw new Error("Invalid reply");
+  process.stdout.write(`${JSON.stringify(result)}\n`);
+}
+
+async function serve(token) {
+  const lines = createInterface({ input: process.stdin, crlfDelay: Infinity });
+  const pending = new Set();
+  for await (const line of lines) {
+    let message;
+    try {
+      message = JSON.parse(line);
+    } catch {
+      process.stdout.write('{"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}\n');
       continue;
     }
-    const result = response.ok
-      ? await response.json()
-      : {
-          jsonrpc: "2.0",
-          id: message.id,
-          error: { code: -32000, message: `OpenBot HTTP ${response.status}` },
-        };
-    process.stdout.write(`${JSON.stringify(result)}\n`);
+    if (!message || typeof message !== "object") continue;
+    if (pending.size >= 8) await Promise.race(pending);
+    const work = dispatch(token, line, message)
+      .catch((error) => {
+        if (message.id === undefined) return;
+        const detail = error.name === "TimeoutError" ? "OpenBot response timed out" : "OpenBot connection unavailable";
+        process.stdout.write(
+          `${JSON.stringify({ jsonrpc: "2.0", id: message.id, error: { code: -32000, message: detail } })}\n`,
+        );
+      })
+      .finally(() => pending.delete(work));
+    pending.add(work);
   }
+  await Promise.all(pending);
 }
 
 async function main() {
