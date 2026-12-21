@@ -13,7 +13,10 @@ const SERVER_ID = "joined-server";
 const AGENT_ID = "agent-1";
 const PAGE_PATH = TEAM_API_ROUTES.agent.conversationPage(AGENT_ID);
 
-type HostAnswer = { kind: "timeout" } | { kind: "page"; revision: number };
+type HostAnswer =
+  | { kind: "timeout" }
+  | { kind: "timeout-after-note"; note: number }
+  | { kind: "page"; revision: number };
 
 interface ScenarioResult {
   reads: number;
@@ -49,8 +52,13 @@ async function runScenario(
     const answer = answers[Math.min(reads, answers.length - 1)];
     reads += 1;
     assert.ok(answer, "The scenario has no host answer.");
-    if (answer.kind === "timeout")
-      return Effect.fail(new RemoteWorkflowError({ cause: new Error("The host did not answer in time.") }));
+    const timeout = Effect.fail(new RemoteWorkflowError({ cause: new Error("The host did not answer in time.") }));
+    if (answer.kind === "timeout") return timeout;
+    if (answer.kind === "timeout-after-note")
+      return Effect.andThen(
+        refresh.forward(SERVER_ID, { type: "conversation-invalidated", agentId: AGENT_ID, revision: answer.note }),
+        timeout,
+      );
     return Effect.try({
       try: () => decoder(hostPage(answer.revision)),
       catch: (cause) => new RemoteWorkflowError({ cause }),
@@ -175,6 +183,23 @@ await step(
   (result) => {
     assert.equal(result.reads, 6);
     assert.deepEqual(result.pages, [11]);
+  },
+);
+
+await step(
+  "a chat change during a slow read starts the retries again",
+  () =>
+    runScenario([
+      { kind: "timeout" },
+      { kind: "timeout" },
+      { kind: "timeout" },
+      { kind: "timeout-after-note", note: 8 },
+      { kind: "timeout" },
+      { kind: "page", revision: 8 },
+    ]),
+  (result) => {
+    assert.equal(result.reads, 6);
+    assert.deepEqual(result.pages, [8]);
   },
 );
 

@@ -523,7 +523,10 @@ export class RemoteEventRefresh {
           if (current()) this.#emit(serverId, { type: "conversation-page", page: result.success });
           return;
         }
-        if (request.sequence !== requestedSequence || request.revision !== requestedRevision) continue;
+        if (request.sequence !== requestedSequence || request.revision !== requestedRevision) {
+          retries = 0;
+          continue;
+        }
         const delay = INVALIDATED_CONVERSATION_RETRY_DELAYS_MS[retries];
         if (delay === undefined) return;
         retries += 1;
