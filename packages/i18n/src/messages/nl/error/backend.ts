@@ -305,6 +305,8 @@ export const messages = {
   "error.backend.agentWaitOwnChatOnly":
     "Open een wachtpunt in je eigen chat of in een zijthread. Een kanaal- of berichtengesprek kan niet wachten.",
   "error.backend.agentWaitNoteRequired": "Geef een korte notitie die zegt waarvoor het wachtpunt is.",
+  "error.backend.agentWaitUnknownFields":
+    "{fields}: geen veld van openbot.await_event. Geef alleen note en, als dat nodig is, routineId. OpenBot maakt de waitId en geeft die in het resultaat.",
   "error.backend.agentWaitRoutineGone": "Deze agent heeft geen routine met deze id.",
   "error.backend.agentWaitNoRoutine":
     "Alleen een run van een van je routines wekt een wachtpunt, en je hebt geen routine. Maak er een met openbot.create_routine en open dan het wachtpunt.",

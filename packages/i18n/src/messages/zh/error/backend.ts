@@ -248,6 +248,8 @@ export const messages = {
   "error.backend.agentWaitNoRequest": "等待需要一条消息才能继续。这一轮没有消息。",
   "error.backend.agentWaitOwnChatOnly": "请在自己的对话或侧边线程中开启等待。频道或消息对话无法等待。",
   "error.backend.agentWaitNoteRequired": "请写一条简短的备注，说明该等待的用途。",
+  "error.backend.agentWaitUnknownFields":
+    "{fields} 不是 openbot.await_event 的字段。只填写 note，需要时再填写 routineId。OpenBot 会创建 waitId，并在结果中返回。",
   "error.backend.agentWaitRoutineGone": "该助手没有这个 ID 的自动化任务。",
   "error.backend.agentWaitNoRoutine":
     "只有你的某个自动化任务的运行才能唤醒等待，而你没有自动化任务。请先用 openbot.create_routine 创建一个，再开启等待。",

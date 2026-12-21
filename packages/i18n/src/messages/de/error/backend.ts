@@ -317,6 +317,8 @@ export const messages = {
   "error.backend.agentWaitOwnChatOnly":
     "Öffne einen Wartevorgang in deinem eigenen Chat oder in einem Nebenthread. Eine Kanal- oder Messaging-Unterhaltung kann nicht warten.",
   "error.backend.agentWaitNoteRequired": "Gib eine kurze Notiz an, wofür der Wartevorgang ist.",
+  "error.backend.agentWaitUnknownFields":
+    "{fields}: kein Feld von openbot.await_event. Gib nur note an und bei Bedarf routineId. OpenBot erstellt die waitId und gibt sie im Ergebnis zurück.",
   "error.backend.agentWaitRoutineGone": "Dieser Agent hat keine Routine mit dieser ID.",
   "error.backend.agentWaitNoRoutine":
     "Nur eine Ausführung einer deiner Routinen weckt einen Wartevorgang, und du hast keine Routine. Erstelle eine mit openbot.create_routine und öffne dann den Wartevorgang.",

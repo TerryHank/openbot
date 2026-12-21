@@ -267,6 +267,8 @@ export const messages = {
   "error.backend.agentWaitOwnChatOnly":
     "יש לפתוח המתנה בצ'אט שלך או בשרשור צדדי. שיחת ערוץ או הודעות אינה יכולה להמתין.",
   "error.backend.agentWaitNoteRequired": "יש לכתוב הערה קצרה שאומרת בשביל מה ההמתנה.",
+  "error.backend.agentWaitUnknownFields":
+    "{fields}: אינו שדה של openbot.await_event. יש לתת רק note, ו-routineId אם צריך. OpenBot יוצר את ה-waitId ומחזיר אותו בתוצאה.",
   "error.backend.agentWaitRoutineGone": "לסוכן הזה אין שגרה עם המזהה הזה.",
   "error.backend.agentWaitNoRoutine":
     "רק הרצה של אחת השגרות שלך מעירה המתנה, ואין לך שגרה. יש ליצור אחת עם openbot.create_routine ואז לפתוח את ההמתנה.",

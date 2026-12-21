@@ -271,6 +271,8 @@ export const messages = {
   "error.backend.agentWaitOwnChatOnly":
     "افتح انتظارًا في دردشتك أو في سلسلة جانبية. لا يمكن لمحادثة قناة أو مراسلة أن تنتظر.",
   "error.backend.agentWaitNoteRequired": "اكتب ملاحظة قصيرة توضح سبب الانتظار.",
+  "error.backend.agentWaitUnknownFields":
+    "{fields}: ليس حقلًا في openbot.await_event. أدخل note فقط، وroutineId عند الحاجة. ينشئ OpenBot قيمة waitId ويعيدها في النتيجة.",
   "error.backend.agentWaitRoutineGone": "ليس لدى هذا الوكيل مهمة دورية بهذا المعرّف.",
   "error.backend.agentWaitNoRoutine":
     "لا يوقظ الانتظار إلا تشغيل إحدى مهامك الدورية، وليس لديك أي مهمة دورية. أنشئ واحدة باستخدام openbot.create_routine، ثم افتح الانتظار.",

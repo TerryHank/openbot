@@ -303,6 +303,8 @@ export const messages = {
   "error.backend.agentWaitOwnChatOnly":
     "Apri un’attesa nella tua chat o in un thread secondario. Un canale o una conversazione di messaggistica non può attendere.",
   "error.backend.agentWaitNoteRequired": "Scrivi una breve nota che dica a cosa serve l’attesa.",
+  "error.backend.agentWaitUnknownFields":
+    "{fields}: non è un campo di openbot.await_event. Indica solo note e, se serve, routineId. OpenBot crea il waitId e lo restituisce nel risultato.",
   "error.backend.agentWaitRoutineGone": "Questo agente non ha nessuna routine con questo ID.",
   "error.backend.agentWaitNoRoutine":
     "Solo l’esecuzione di una delle tue routine riattiva un’attesa, e non hai nessuna routine. Creane una con openbot.create_routine, poi apri l’attesa.",

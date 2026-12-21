@@ -1,6 +1,22 @@
 import type { AgentPromptQuestion, AgentPromptResolution } from "@openbot/contracts/ipc";
 import type { MobileTranslate } from "@openbot/i18n/mobile";
 
+export function secretQuestionsLast(questions: AgentPromptQuestion[]): AgentPromptQuestion[] {
+  const open = questions.filter((question) => !question.isSecret);
+  if (open.length === 0 || open.length === questions.length) return questions;
+  return [...open, ...questions.filter((question) => question.isSecret)];
+}
+
+export function questionOpens(
+  questions: AgentPromptQuestion[],
+  answers: Record<string, string[]>,
+  index: number,
+): boolean {
+  const question = questions[index];
+  if (!question) return false;
+  return !question.isSecret || questions.every((item) => item.isSecret || Object.hasOwn(answers, item.id));
+}
+
 export function nextUnansweredQuestion(
   questions: AgentPromptQuestion[],
   answers: Record<string, string[]>,
@@ -9,7 +25,7 @@ export function nextUnansweredQuestion(
   for (let step = 1; step <= questions.length; step += 1) {
     const index = (currentIndex + step) % questions.length;
     const question = questions[index];
-    if (question && !Object.hasOwn(answers, question.id)) return index;
+    if (question && !Object.hasOwn(answers, question.id) && questionOpens(questions, answers, index)) return index;
   }
   return null;
 }

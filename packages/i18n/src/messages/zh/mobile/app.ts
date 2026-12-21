@@ -19,6 +19,7 @@ export const messages = {
   "mobile.app.route.deletedChannels": "被删除的频道",
   "mobile.app.route.cropPhoto": "移动和缩放",
   "mobile.app.route.queuedMessages": "排队中的消息",
+  "mobile.app.route.channelWaits": "等待中",
   "mobile.app.route.pinnedMessages": "置顶消息",
   "mobile.app.route.thinking": "思考过程",
   "mobile.app.route.subagents": "子助手",

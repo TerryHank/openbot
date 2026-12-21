@@ -234,6 +234,11 @@ export const messages = {
   "provider.cursorKey.descriptionHost":
     "Каждый аккаунт Cursor после первого использует ключ API. Создайте ключ в панели Cursor в разделе Integrations и вставьте его сюда. Ключ сохраняется на хосте.",
   "provider.cursorKey.label": "Ключ API Cursor",
+  "provider.openCodeAccountKey.title": "Добавить аккаунт OpenCode Go",
+  "provider.openCodeAccountKey.description":
+    "Каждый аккаунт OpenCode после первого использует ключ OpenCode Go. Создайте ключ в консоли OpenCode и вставьте его сюда. Ключ сохраняется на этом компьютере.",
+  "provider.openCodeAccountKey.descriptionHost":
+    "Каждый аккаунт OpenCode после первого использует ключ OpenCode Go. Создайте ключ в консоли OpenCode и вставьте его сюда. Ключ сохраняется на хосте.",
   "provider.inceptionKey.title": "Ключ API Inception",
   "provider.inceptionKey.description":
     "Сохраните ключ API Inception на этом компьютере, чтобы использовать модели Mercury. OpenBot запускает их в загруженном Pi CLI.",

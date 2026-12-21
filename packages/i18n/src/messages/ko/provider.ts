@@ -220,6 +220,11 @@ export const messages = {
   "provider.cursorKey.descriptionHost":
     "두 번째부터의 Cursor 계정은 API 키를 사용해요. Cursor 대시보드의 Integrations에서 키를 만들어 여기에 붙여넣으세요. 키는 호스트에 저장돼요.",
   "provider.cursorKey.label": "Cursor API 키",
+  "provider.openCodeAccountKey.title": "OpenCode Go 계정 추가",
+  "provider.openCodeAccountKey.description":
+    "첫 번째 이후의 각 OpenCode 계정은 OpenCode Go 키를 사용합니다. OpenCode 콘솔에서 키를 만들어 여기에 붙여 넣으세요. 키는 이 컴퓨터에 저장됩니다.",
+  "provider.openCodeAccountKey.descriptionHost":
+    "첫 번째 이후의 각 OpenCode 계정은 OpenCode Go 키를 사용합니다. OpenCode 콘솔에서 키를 만들어 여기에 붙여 넣으세요. 키는 호스트에 저장됩니다.",
   "provider.inceptionKey.title": "Inception API 키",
   "provider.inceptionKey.description":
     "Mercury 모델을 사용하려면 이 컴퓨터에 Inception API 키를 저장하세요. OpenBot은 다운로드한 Pi CLI에서 모델을 실행해요.",

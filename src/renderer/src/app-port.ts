@@ -61,7 +61,10 @@ export interface AppPort {
   routineFeed: OpenBotDesktopApi["routineFeed"];
   events: OpenBotDesktopApi["events"];
   plugins: Pick<OpenBotDesktopApi["plugins"], "onOpenListing" | "takePendingListing">;
-  marketplace: Pick<OpenBotDesktopApi["marketplace"], "onOpenListing" | "takePendingListing">;
+  marketplace: Pick<
+    OpenBotDesktopApi["marketplace"],
+    "onOpenListing" | "takePendingListing" | "onOpenMcpInstall" | "takePendingMcpInstall"
+  >;
   emailLinks: Pick<OpenBotDesktopApi["emailLinks"], "onOpen" | "takePending" | "openInMainWindow">;
   servers: Pick<
     OpenBotDesktopApi["servers"],

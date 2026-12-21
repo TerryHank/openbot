@@ -251,6 +251,8 @@ export const messages = {
   "error.backend.agentWaitNoRequest": "การรอต้องมีข้อความเพื่อทำต่อ รอบนี้ไม่มีข้อความ",
   "error.backend.agentWaitOwnChatOnly": "เปิดการรอในแชทของคุณเองหรือในเธรดย่อย ช่องหรือบทสนทนาในแอปส่งข้อความรอไม่ได้",
   "error.backend.agentWaitNoteRequired": "ใส่โน้ตสั้น ๆ ที่บอกว่ารอเพื่ออะไร",
+  "error.backend.agentWaitUnknownFields":
+    "{fields} ไม่ใช่ฟิลด์ของ openbot.await_event ใส่เฉพาะ note และ routineId หากจำเป็น OpenBot จะสร้าง waitId และส่งกลับในผลลัพธ์",
   "error.backend.agentWaitRoutineGone": "เอเจนต์นี้ไม่มีงานประจำที่มี id นี้",
   "error.backend.agentWaitNoRoutine":
     "เฉพาะการรันงานประจำของคุณเท่านั้นที่ปลุกการรอได้ และคุณไม่มีงานประจำ สร้างด้วย openbot.create_routine แล้วเปิดการรอ",

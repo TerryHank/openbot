@@ -193,4 +193,5 @@ export const messages = {
   "status.agent.gmailSend.cancel": "No enviar",
   "status.agent.gmailSend.sendAlways": "Enviar y no volver a preguntar",
   "status.agent.gmailSend.automaticTitle": "Enviando este correo",
+  "status.agent.questionLateSkipped": "Omití esta pregunta.",
 } as const satisfies PartialTranslation<typeof source>;

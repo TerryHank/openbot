@@ -308,6 +308,8 @@ export const messages = {
   "error.backend.agentWaitOwnChatOnly":
     "Ouvrez une attente dans votre propre discussion ou dans un fil secondaire. Une conversation de canal ou de messagerie ne peut pas attendre.",
   "error.backend.agentWaitNoteRequired": "Indiquez une courte note qui précise l’objet de l’attente.",
+  "error.backend.agentWaitUnknownFields":
+    "{fields} : ce n’est pas un champ de openbot.await_event. Indiquez seulement note et, si besoin, routineId. OpenBot crée le waitId et le renvoie dans le résultat.",
   "error.backend.agentWaitRoutineGone": "Cet agent n’a pas de routine avec cet identifiant.",
   "error.backend.agentWaitNoRoutine":
     "Seule une exécution de l’une de vos routines réveille une attente, et vous n’avez aucune routine. Créez-en une avec openbot.create_routine, puis ouvrez l’attente.",

@@ -507,7 +507,8 @@ export const messages = {
   "mobile.agent.newChat.failedBody": "主機無法開始新聊天。",
   "mobile.agent.newChat.unsupported": "此主機無法透過遠端裝置開始新聊天。",
   "mobile.agent.agentNewChat.title": "助手自行開始新對話",
-  "mobile.agent.agentNewChat.footer": "對話變長時，讓助手自行開始新對話。它會先儲存筆記。",
+  "mobile.agent.agentNewChat.footer":
+    "對話變長時，讓助手自行開始新對話。它會先儲存筆記。其他助手也可以為它開啟新對話。",
   "mobile.agent.tables.title": "資料表",
   "mobile.agent.tables.loading": "資料表載入中…",
   "mobile.agent.tables.failed": "資料表載入失敗。",

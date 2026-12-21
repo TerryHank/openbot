@@ -224,4 +224,5 @@ export const messages = {
   "status.agent.gmailSend.cancel": "عدم الإرسال",
   "status.agent.gmailSend.sendAlways": "إرسال وعدم السؤال مرة أخرى",
   "status.agent.gmailSend.automaticTitle": "جارٍ إرسال هذه الرسالة",
+  "status.agent.questionLateSkipped": "تخطّيت هذا السؤال.",
 } as const satisfies PartialTranslation<typeof source>;

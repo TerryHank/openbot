@@ -20,6 +20,7 @@ export const messages = {
   "mobile.app.route.deletedChannels": "被刪除的頻道",
   "mobile.app.route.cropPhoto": "移動和縮放",
   "mobile.app.route.queuedMessages": "排隊中的訊息",
+  "mobile.app.route.channelWaits": "等待中",
   "mobile.app.route.pinnedMessages": "置頂訊息",
   "mobile.app.route.thinking": "思考過程",
   "mobile.app.route.subagents": "子助手",
