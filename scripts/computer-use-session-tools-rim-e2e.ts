@@ -221,6 +221,17 @@ async function main() {
   heldEnds.shift()?.();
   await until(() => first.state.answers > before, "the late end_session answer");
   expectRim("after the late end_session answer", true);
+
+  begin("a call in the same millisecond as end_session keeps the rim");
+  await click();
+  clock += 10_000;
+  first.send("end_session", {});
+  await until(() => heldEnds.length === 1, "the held end_session");
+  await other.call("click", { ...WINDOW, x: 60, y: 60 });
+  const answersBeforeEnd = first.state.answers;
+  heldEnds.shift()?.();
+  await until(() => first.state.answers > answersBeforeEnd, "the end_session answer");
+  expectRim("after the end_session answer", true);
   endReply = "ok";
 
   const failed = steps.filter((step) => !step.pass);

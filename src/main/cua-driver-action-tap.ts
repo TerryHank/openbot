@@ -88,6 +88,7 @@ interface AgentTap {
   action: ObservedAction | null;
   pointer: ObservedPointer | null;
   lastCallAt: number | null;
+  lastCallNumber: number;
   stoppedThreadIds: Set<string>;
 }
 
@@ -628,6 +629,7 @@ export class CuaDriverActionTap {
   readonly #sessionListeners = new Set<(sessions: readonly ComputerUseAgentSession[]) => void>();
   #announcedSessions = "";
   #sessionExpiry: ReturnType<typeof setTimeout> | null = null;
+  #callNumber = 0;
   #now: () => number;
   #logger: Logger;
   #onAccessibilityRefused: (() => void) | null = null;
@@ -870,6 +872,7 @@ export class CuaDriverActionTap {
       action: null,
       pointer: null,
       lastCallAt: null,
+      lastCallNumber: 0,
       stoppedThreadIds,
     };
     server.on("error", (error) =>
@@ -886,6 +889,8 @@ export class CuaDriverActionTap {
   #noteAgentCall(agent: AgentTap, request: ObservedRequest, at: number): void {
     const wasActive = agent.lastCallAt !== null && at - agent.lastCallAt <= COMPUTER_USE_SESSION_IDLE_MS;
     agent.lastCallAt = at;
+    this.#callNumber += 1;
+    agent.lastCallNumber = this.#callNumber;
     if (request.action) {
       agent.action = request.action;
       this.#actionAgent = agent;
@@ -897,10 +902,15 @@ export class CuaDriverActionTap {
     if (!wasActive) this.#announceSessions();
   }
 
-  #endedAgentSession(agent: AgentTap, answer: DynamicRecord, endAt: number): void {
-    if (!endedSession(answer) || (agent.lastCallAt !== null && agent.lastCallAt > endAt)) return;
+  #endedAgentSession(agent: AgentTap, answer: DynamicRecord, callsBeforeEnd: number): void {
+    if (!endedSession(answer) || agent.lastCallNumber > callsBeforeEnd) return;
     this.#forgetActivity(agent);
     this.#announceSessions();
+  }
+
+  #onEndSessionAnswer(agent: AgentTap): (answer: DynamicRecord) => void {
+    const callsBeforeEnd = this.#callNumber;
+    return (answer) => this.#endedAgentSession(agent, answer, callsBeforeEnd);
   }
 
   #announceSessions(): void {
@@ -986,7 +996,7 @@ export class CuaDriverActionTap {
       const onAnswer = readScope
         ? (answer: DynamicRecord) => this.#keepSnapshot(sessionId, readScope, answer)
         : agent && tool === END_SESSION_TOOL
-          ? (answer: DynamicRecord) => this.#endedAgentSession(agent, answer, at)
+          ? this.#onEndSessionAnswer(agent)
           : undefined;
       answers.expect(list ? "list" : tool === null ? null : { tool, at, settle, onAnswer });
       if (agent && sessionId) agent.sessionIds.add(sessionId);
