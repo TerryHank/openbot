@@ -5204,7 +5204,8 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
                   }}
                   onSearchThreads={threadSearch()}
                   onOpenSearchMessage={async (messageId) => {
-                    await workspace.openSearchMessage(messageId);
+                    const id = workspace.state.selectedId;
+                    if (id) await openSelectedMessage(id, messageId);
                   }}
                   onTypingChange={setTyping}
                   onAnswerPrompt={view.answerPrompt}
