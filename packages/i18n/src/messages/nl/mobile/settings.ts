@@ -197,6 +197,10 @@ export const messages = {
   "mobile.settings.appearance.fullVisuals": "Volledige visuele voorbeelden tonen",
   "mobile.settings.appearance.fullVisualsFooter":
     "Een visual van een agent staat op volle hoogte in de chat. Als dit uit staat, wordt een hoge visual afgekapt. Tik erop om alles te zien.",
+  "mobile.settings.gestures.title": "Gebaren",
+  "mobile.settings.gestures.drawerSwipe": "Veeg terug om de zijbalk te openen",
+  "mobile.settings.gestures.drawerSwipeFooter":
+    "Als dit uitstaat, ga je terug naar Agents wanneer je op een hoofdtabblad terugveegt.",
   "mobile.settings.animations.title": "Animaties",
   "mobile.settings.animations.fullMotion": "Volledige beweging",
   "mobile.settings.animations.reduced": "Beperkt",

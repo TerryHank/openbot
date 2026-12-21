@@ -20,6 +20,7 @@ import {
   Bell,
   CreditCard,
   Gift,
+  Hand,
   Info,
   Languages,
   Layers2,
@@ -124,6 +125,9 @@ export function SettingsScreen() {
         </SettingsRow>
         <SettingsRow leading={<RowIcon icon={WandSparkles} />} onPress={() => router.push("/settings/animations")}>
           <Typography.Paragraph>{t("mobile.settings.animations.title")}</Typography.Paragraph>
+        </SettingsRow>
+        <SettingsRow leading={<RowIcon icon={Hand} />} onPress={() => router.push("/settings/gestures")}>
+          <Typography.Paragraph>{t("mobile.settings.gestures.title")}</Typography.Paragraph>
         </SettingsRow>
         <SettingsRow leading={<RowIcon icon={Vibrate} />} onPress={() => router.push("/settings/haptics")}>
           <Typography.Paragraph>{t("mobile.settings.feedback.haptics")}</Typography.Paragraph>

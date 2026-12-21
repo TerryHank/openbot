@@ -895,8 +895,6 @@ if (!GATE_ON) {
     ["plan changed", /remote_memberships/u],
     ["license changed", /remote_memberships/u],
     ["pushed servers change", /remote_memberships/u],
-    ["member host list", /remote_hosts/u],
-    ["owner host list", /remote_hosts/u],
     ["truth sync", /remote_hosts/u],
     ["truth flush", /remote_sessions/u],
     ["truth sweep", /remote_hosts/u],
@@ -917,6 +915,17 @@ if (!GATE_ON) {
       `${name}: the host rows come from the HOST_DB primary, and the main D1 gets no host table statement`,
       onHost.length > 0 && onMain.length === 0 && offPrimary.length === 0,
       { onHost, onMain, offPrimary },
+    );
+  }
+  for (const name of ["member host list", "owner host list"]) {
+    const entries = flowLogs[name] ?? [];
+    const hostEntries = entries.filter((entry) => entry.startsWith("host ") && HOST_TABLE_PATTERN.test(entry));
+    const onMain = entries.filter((entry) => entry.startsWith("main ") && HOST_TABLE_PATTERN.test(entry));
+    const outsideSession = hostEntries.filter((entry) => !entry.startsWith("host session "));
+    check(
+      `${name}: the host rows come from a HOST_DB session that may use a replica, and the main D1 gets no host table statement`,
+      hostEntries.some((entry) => /remote_hosts/u.test(entry)) && onMain.length === 0 && outsideSession.length === 0,
+      { hostEntries, onMain, outsideSession },
     );
   }
   for (const name of ["host hidden", "plan changed", "license changed"]) {

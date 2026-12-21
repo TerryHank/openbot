@@ -1207,6 +1207,23 @@ used its own other key, and `opencode auth logout opencode-go` removes it (#1598
 row, or an `auth.json` entry alone keeps `error.provider.opencodeKeyRefused`; OpenCode 2.2.5 uses
 the config key before an `auth.json` entry.
 
+OpenCode has no sign-in that OpenBot can run for each account, so an OpenCode account after the
+first is one OpenCode Go key (`ProviderKeyAccountSupport` in `provider-drivers.ts`,
+`accountSignIn: "key"` and `keyAccountsHavePlan: true` in the descriptor), as for Cursor.
+`ProviderCredentialStore` keeps the key encrypted under `opencode:<account id>`, and
+`checkOpenCodeGoKey` (`opencode-usage.ts`) sends it to the Go usage endpoint before the account is
+added: 401 or 403 is a refused key, other errors are a failed check. The account environment holds the
+key in `OPENBOT_OPENCODE_GO_KEY`, which the driver does not pass to the process: `openCodeGoKey` puts
+it in the config (`provider["opencode-go"].options.apiKey`) instead of the saved key, and adds it to
+`redactValues`. All accounts use the same OpenCode data folder, so a session stays the same when an
+agent moves to another account. Unlike a Cursor key, an OpenCode Go key has a plan: the driver's
+`readPlanUsage` reads the Go usage with the key, without a process, so a key account gets a usage
+reading and is a member of the account pool. When an account reaches a Go limit, the pool moves the
+agent to the next account. A `credential` row for `opencode-go` in OpenCode's own store wins over
+each account key too, and the same `error.provider.opencodeOwnGoKeyRefused` applies. A client
+before this change shows these accounts but offers the browser sign-in to add one, which the host
+refuses with `error.provider.accountNeedsKey`.
+
 #### Turns of a background subagent or shell command
 
 OpenCode 2.2.0 sends session updates only for the execution that a `session/prompt` starts. When a
@@ -1589,7 +1606,7 @@ account gets `CURSOR_API_KEY`, an empty `CURSOR_AUTH_TOKEN` and `AGENT_CLI_CREDE
 With the memory store the CLI (checked on 2026.10.01) does not read the sign-in of the computer user
 and does not replace it with the tokens of the key; without it, the key's tokens overwrite that
 sign-in. The variable is not in Cursor's documentation. So a CLI before 2026.10.01 offers no account
-after the first (`supports` of the driver). A key account has no browser sign-in, no CLI
+after the first (`supports` of the driver). A Cursor key account has no browser sign-in, no CLI
 sign-out and no usage reading, and it is not in an account pool. A joined server adds one through
 `provider-account-keys-v1`; the released sign-in routes of `provider-accounts-v1` refuse it.
 

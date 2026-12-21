@@ -10,7 +10,7 @@ import { ownerCardWaitingResult, vaultRequestFormSpec } from "../src/backend/age
 import { DIRECT_BROWSER_TOOL_DEFINITIONS, discoverTools } from "../src/backend/agent/tool-catalog";
 import { CodexAppServerClient } from "../src/backend/app-server-client";
 import { browserFailure } from "../src/backend/browser-effects";
-import type { AgentScriptTab, PreparedBrowserSecret } from "../src/backend/browser-host";
+import type { AgentScriptTab, BrowserSecretOutcome, PreparedBrowserSecret } from "../src/backend/browser-host";
 import { runCauseEffect } from "../src/backend/effect-boundary";
 import type { PasswordVault } from "../src/backend/password-vault";
 import { passwordVaultRouter } from "../src/backend/password-vault-router";
@@ -28,6 +28,7 @@ const THREAD = "thread-1";
 const TAB = "tab-1";
 const SECRET = "e2e-password-7c41";
 const VAULT_SECRET = "e2e-vault-password-93be";
+const SMS_CODE = "604917";
 const DEADLINE_MS = 50;
 const USER_ANSWER_LIMIT_MS = 200;
 
@@ -36,6 +37,7 @@ interface AgentAnswer {
   next?: string;
   secureInput?: string;
   page?: string;
+  code?: string;
 }
 
 class RecordingClient extends CodexAppServerClient {
@@ -86,6 +88,7 @@ const takenTabs = new Set<string>();
 let takeoverStart: Promise<boolean> | undefined;
 const submitted: string[] = [];
 let fillFailure: Error | undefined;
+let submitOutcome: BrowserSecretOutcome = "submitted";
 
 function preparedSecret(): PreparedBrowserSecret {
   return {
@@ -99,7 +102,7 @@ function preparedSecret(): PreparedBrowserSecret {
         ? Effect.fail(browserFailure(fillFailure))
         : Effect.sync(() => {
             submitted.push(secret);
-            return "submitted" as const;
+            return submitOutcome;
           }),
     cancel: () => {
       browserLog.push("secret-cancelled");
@@ -302,6 +305,45 @@ try {
     assert.equal(openCards().length, 0);
     assert(!JSON.stringify(answer).includes(SECRET), "the agent got the secret");
     return answer;
+  });
+
+  await step("a code on a page that stayed tells the agent that OpenBot entered and removed it", async () => {
+    submitOutcome = "page-stayed";
+    try {
+      const shown = count("browser-takeover-requested");
+      const id = nextRequest++;
+      const pending = runCauseEffect(
+        registry.surfaceBrowserTakeover(client, {
+          id,
+          method: "item/tool/call",
+          params: {
+            threadId: THREAD,
+            turnId: "turn-code-stayed",
+            callId: `call-${id}`,
+            namespace: "openbot_browser",
+            tool: "submit_secret",
+            arguments: { tabId: TAB, method: "otp", digits: 6, submission: "click" },
+          },
+        }),
+      );
+      await cardShown(shown);
+      const requestId = openCards()[0]?.requestId;
+      assert(requestId !== undefined);
+      await runCauseEffect(
+        registry.respondToBrowserSecret({ requestId, agentId: AGENT, decision: "submit", secret: SMS_CODE }),
+      );
+      const answer = answerOf(await pending);
+      assert.equal(answer.status, "completed");
+      assert.match(answer.code ?? "", /entered the code and clicked the button/);
+      assert.match(answer.code ?? "", /removed the code from its field/);
+      assert.match(answer.next ?? "", /so that the user enters a new code/);
+      assert.match(answer.next ?? "", /Never ask the user to type the code in the chat/);
+      assert(!JSON.stringify(answer).includes(SMS_CODE), "the agent got the code");
+      assert.equal(openCards().length, 0);
+      return answer;
+    } finally {
+      submitOutcome = "submitted";
+    }
   });
 
   await step("a result between two calls waits for the next call", async () => {

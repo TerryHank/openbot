@@ -194,6 +194,10 @@ export const messages = {
   "mobile.settings.appearance.fullVisuals": "Görsel önizlemeleri tam göster",
   "mobile.settings.appearance.fullVisualsFooter":
     "Bir ajanın görseli sohbette tam yüksekliğiyle görünür. Bu kapalıyken uzun bir görsel kesilir; tamamını görmek için ona dokunun.",
+  "mobile.settings.gestures.title": "Hareketler",
+  "mobile.settings.gestures.drawerSwipe": "Geri kaydırınca kenar çubuğunu aç",
+  "mobile.settings.gestures.drawerSwipeFooter":
+    "Bu seçenek kapalıyken ana sekmelerden birinde geri kaydırdığınızda Ajanlar ekranına dönersiniz.",
   "mobile.settings.animations.title": "Animasyonlar",
   "mobile.settings.animations.fullMotion": "Tam hareket",
   "mobile.settings.animations.reduced": "Azaltılmış",

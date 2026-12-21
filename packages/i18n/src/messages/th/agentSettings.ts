@@ -230,7 +230,8 @@ export const messages = {
   "agentSettings.automation.title": "สคริปต์ในเครื่อง",
   "agentSettings.automation.description": "ให้สคริปต์บนโฮสต์ส่งข้อความ เรียกใช้งานประจำ ตอบคำถาม และยอมรับหรือปฏิเสธคำขออนุมัติ",
   "agentSettings.agentNewChat.title": "เอเจนต์เริ่มแชทใหม่",
-  "agentSettings.agentNewChat.description": "ให้เอเจนต์เริ่มแชทใหม่เมื่อแชทยาวเกินไป โดยจะบันทึกโน้ตไว้ก่อน",
+  "agentSettings.agentNewChat.description":
+    "ให้เอเจนต์เริ่มแชทใหม่เมื่อแชทยาวเกินไป โดยจะบันทึกโน้ตไว้ก่อน เอเจนต์อื่นก็เริ่มแชทใหม่ให้เอเจนต์นี้ได้เช่นกัน",
   "agentSettings.quickAcknowledgement.title": "แสดงแผนก่อนงานที่ใช้เวลานาน",
   "agentSettings.quickAcknowledgement.description": "ก่อนเริ่มงานที่ใช้เวลานาน เอเจนต์จะแสดงแผนของตน",
   "agentSettings.emailSendWithoutAsking.title": "ส่งอีเมลโดยไม่ถาม",

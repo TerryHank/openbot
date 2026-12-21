@@ -9,7 +9,7 @@ import { StatusBar } from "expo-status-bar";
 import * as SystemUI from "expo-system-ui";
 import { HeroUINativeProvider } from "heroui-native/provider";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { View } from "react-native";
+import { Platform, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import { ReducedMotionConfig, ReduceMotion } from "react-native-reanimated";
@@ -39,6 +39,7 @@ import { loadChatDetailPreferences } from "@/features/settings/model/chat-detail
 import { loadChatOrderPreference } from "@/features/settings/model/chat-order";
 import { loadChatPullPreference, loadChatSwipePreference } from "@/features/settings/model/chat-swipe";
 import { loadDictationLanguage } from "@/features/settings/model/dictation-language";
+import { loadDrawerSwipePreference } from "@/features/settings/model/drawer-swipe";
 import { loadHapticsPreference } from "@/features/settings/model/haptics";
 import { loadLargeFilePreference } from "@/features/settings/model/large-files";
 import { offerLayoutRestart } from "@/features/settings/model/layout-direction";
@@ -108,6 +109,9 @@ function RootNavigator() {
   const pathname = usePathname();
   const segments = useSegments();
   const screen = segments.filter((segment) => !segment.startsWith("(")).join("/") || "start";
+  const browserOpen =
+    screen === "browser/[agentId]" || screen === "browser-tabs/[agentId]" || screen === "browser-help";
+  const orientation = Platform.OS === "ios" && Platform.isPad ? "all" : browserOpen ? "default" : "portrait_up";
   useEffect(() => {
     supportLog.add("info", "app", `Screen: ${screen}`);
   }, [screen]);
@@ -183,6 +187,7 @@ function RootNavigator() {
             <View className="flex-1" onLayout={session || pathname !== "/" ? reportContentReady : undefined}>
               <Stack
                 screenOptions={{
+                  orientation,
                   headerBackButtonDisplayMode: "minimal",
                   ...headerFontOptions,
                   headerShadowVisible: false,
@@ -261,6 +266,7 @@ export default function RootLayout() {
         loadRoutineCollapsePreference(),
         loadChatDetailPreferences(),
         loadChatOrderPreference(),
+        loadDrawerSwipePreference(),
       ];
       const appLanguage = loadAppLanguage().catch(() => undefined);
       void appLanguage.then(() => offerLayoutRestart(splashColor.current, () => undefined));

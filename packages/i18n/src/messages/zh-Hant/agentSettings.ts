@@ -245,7 +245,8 @@ export const messages = {
   "agentSettings.automation.description":
     "允許主機上的指令碼傳送訊息、執行自動化任務、回答問題，以及接受或拒絕批准請求",
   "agentSettings.agentNewChat.title": "助手自行開啟新對話",
-  "agentSettings.agentNewChat.description": "當對話變長時，允許助手開啟新對話。它會先儲存筆記。",
+  "agentSettings.agentNewChat.description":
+    "當對話變長時，允許助手開啟新對話。它會先儲存筆記。其他助手也可以為它開啟新對話。",
   "agentSettings.quickAcknowledgement.title": "長任務開始前先顯示計劃",
   "agentSettings.quickAcknowledgement.description": "長任務開始前，助手會先顯示計劃。",
   "agentSettings.emailSendWithoutAsking.title": "無需詢問即可傳送郵件",

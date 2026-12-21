@@ -191,6 +191,10 @@ export const messages = {
   "mobile.settings.appearance.fullVisuals": "ビジュアルのプレビューを全体表示",
   "mobile.settings.appearance.fullVisualsFooter":
     "エージェントのビジュアルをチャットに全体の高さで表示します。オフのときは高いビジュアルが途中で切れます。タップすると全体を表示します。",
+  "mobile.settings.gestures.title": "ジェスチャー",
+  "mobile.settings.gestures.drawerSwipe": "戻るスワイプでサイドバーを開く",
+  "mobile.settings.gestures.drawerSwipeFooter":
+    "オフにすると、メインタブで戻るスワイプをしたときにエージェント一覧に戻ります。",
   "mobile.settings.animations.title": "アニメーション",
   "mobile.settings.animations.fullMotion": "フルモーション",
   "mobile.settings.animations.reduced": "軽減",

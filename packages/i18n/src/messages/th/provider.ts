@@ -215,6 +215,11 @@ export const messages = {
   "provider.cursorKey.descriptionHost":
     "บัญชี Cursor ทุกบัญชีหลังจากบัญชีแรกจะใช้คีย์ API สร้างคีย์ในแดชบอร์ด Cursor ที่หัวข้อ Integrations แล้ววางที่นี่ คีย์จะบันทึกไว้บนโฮสต์",
   "provider.cursorKey.label": "คีย์ API ของ Cursor",
+  "provider.openCodeAccountKey.title": "เพิ่มบัญชี OpenCode Go",
+  "provider.openCodeAccountKey.description":
+    "บัญชี OpenCode ทุกบัญชีหลังบัญชีแรกใช้คีย์ OpenCode Go สร้างคีย์ในคอนโซล OpenCode แล้ววางที่นี่ คีย์จะบันทึกไว้ในคอมพิวเตอร์เครื่องนี้",
+  "provider.openCodeAccountKey.descriptionHost":
+    "บัญชี OpenCode ทุกบัญชีหลังบัญชีแรกใช้คีย์ OpenCode Go สร้างคีย์ในคอนโซล OpenCode แล้ววางที่นี่ คีย์จะบันทึกไว้บนโฮสต์",
   "provider.inceptionKey.title": "คีย์ API ของ Inception",
   "provider.inceptionKey.description":
     "บันทึกคีย์ API ของ Inception บนคอมพิวเตอร์เครื่องนี้เพื่อใช้โมเดล Mercury OpenBot จะเรียกใช้โมเดลเหล่านี้ใน Pi CLI ที่ดาวน์โหลดมา",

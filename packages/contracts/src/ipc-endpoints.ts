@@ -885,6 +885,7 @@ import type {
   LicenseUsersRequest,
 } from "./license";
 import type { MarketplaceListingLink } from "./marketplace-links";
+import type { McpInstallRequest } from "./mcp-install-links";
 import type { AccountSession, MobileConnectedDevice, MobileConnectLink, MobileConnectTicket } from "./mobile-connect";
 import type { McpManagementInput, McpManagementState } from "./openbot-mcp";
 import type { AcceptedOwnerTransfer, OwnerTransfer } from "./owner-transfer";
@@ -2512,6 +2513,8 @@ export const IPC_ENDPOINTS = {
   marketplace: {
     takePendingListing: request<undefined, MarketplaceListingLink | null>()("marketplace:take-pending-listing"),
     openListing: event<MarketplaceListingLink>()("marketplace:open-listing"),
+    takePendingMcpInstall: request<undefined, McpInstallRequest | null>()("marketplace:take-pending-mcp-install"),
+    openMcpInstall: event<McpInstallRequest>()("marketplace:open-mcp-install"),
   },
   emailLinks: {
     takePending: request<undefined, EmailLink | null>()("email-links:take-pending"),

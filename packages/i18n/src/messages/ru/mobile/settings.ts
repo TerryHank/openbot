@@ -211,6 +211,10 @@ export const messages = {
   "mobile.settings.appearance.fullVisuals": "Показывать визуальные превью полностью",
   "mobile.settings.appearance.fullVisualsFooter":
     "Визуальный ответ агента показывается в чате на всю высоту. Если выключено, высокий ответ обрезается; нажмите на него, чтобы увидеть всё.",
+  "mobile.settings.gestures.title": "Жесты",
+  "mobile.settings.gestures.drawerSwipe": "Свайп назад открывает боковую панель",
+  "mobile.settings.gestures.drawerSwipeFooter":
+    "Если отключить эту настройку, свайп назад на основной вкладке вернёт вас к списку агентов.",
   "mobile.settings.animations.title": "Анимация",
   "mobile.settings.animations.fullMotion": "Полная анимация",
   "mobile.settings.animations.reduced": "Меньше",

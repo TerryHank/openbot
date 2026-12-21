@@ -666,7 +666,15 @@ const tickContaboPool = Effect.fn("ContaboPool.tick")(function* (bindings: Conta
       }),
     ),
   );
-  if (result && (result.adopted || result.ordered || result.prepared || result.failed || result.dead.length > 0)) {
+  if (
+    result &&
+    (result.adopted ||
+      result.ordered ||
+      result.prepared ||
+      result.failed ||
+      result.dead.length > 0 ||
+      result.waitingForOwner.length > 0)
+  ) {
     console.info("Contabo pool refill completed.", result);
   }
 });

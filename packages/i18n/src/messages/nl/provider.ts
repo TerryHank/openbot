@@ -213,6 +213,11 @@ export const messages = {
   "provider.cursorKey.descriptionHost":
     "Elk Cursor-account na het eerste gebruikt een API-sleutel. Maak een sleutel in het Cursor-dashboard, onder Integrations, en plak die hier. De sleutel wordt op de host opgeslagen.",
   "provider.cursorKey.label": "Cursor-API-sleutel",
+  "provider.openCodeAccountKey.title": "OpenCode Go-account toevoegen",
+  "provider.openCodeAccountKey.description":
+    "Elk OpenCode-account na het eerste gebruikt een OpenCode Go-sleutel. Maak een sleutel in de OpenCode-console en plak die hier. De sleutel wordt op deze computer opgeslagen.",
+  "provider.openCodeAccountKey.descriptionHost":
+    "Elk OpenCode-account na het eerste gebruikt een OpenCode Go-sleutel. Maak een sleutel in de OpenCode-console en plak die hier. De sleutel wordt op de host opgeslagen.",
   "provider.inceptionKey.title": "Inception-API-sleutel",
   "provider.inceptionKey.description":
     "Sla een Inception-API-sleutel op deze computer op om de Mercury-modellen te gebruiken. OpenBot draait ze in de Pi CLI die het downloadt.",

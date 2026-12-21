@@ -315,26 +315,24 @@ async function main(): Promise<void> {
       await openDocument(page, document);
       const funnel = MOCK_DASHBOARD_ALL_CHARTS.cards.find((card) => card.id === "funnel");
       assert.ok(funnel && funnel.body.kind === "chart");
-      await showChart(page, {
-        source: funnel.body.source,
-        title: funnel.title,
-        height: CHART_HEIGHT,
-        locale: "de",
-        formatLocale: "de-DE",
-        scheme: "dark",
-      });
-      await waitForMessage(page, "shown");
-      await page
-        .waitForFunction(
-          () => globalThis.document.querySelector(".chart-view")?.textContent?.includes("Von erster Phase") === true,
-          null,
-          { timeout: WAIT_MS },
-        )
-        .catch(() => undefined);
-      const text = await page.locator(".chart-view").innerText();
-      await page.screenshot({ path: join(OUT, "funnel-de.png") });
+      for (const [locale, formatLocale, label] of [
+        ["de", "de-DE", "Von erster Phase"],
+        ["id", "id-ID", "Dari tahap pertama"],
+      ] as const) {
+        await showChart(page, {
+          source: funnel.body.source,
+          title: funnel.title,
+          height: CHART_HEIGHT,
+          locale,
+          formatLocale,
+          scheme: "dark",
+        });
+        await waitForMessage(page, "shown");
+        await page.getByRole("columnheader", { name: label, exact: true }).waitFor({ timeout: WAIT_MS });
+        await page.screenshot({ path: join(OUT, `funnel-${locale}.png`) });
+        assert.ok((await page.locator(".chart-view").innerText()).includes(label));
+      }
       await page.close();
-      assert.match(text, /Von erster Phase/u);
     });
 
     for (const id of TAP_CHARTS) {

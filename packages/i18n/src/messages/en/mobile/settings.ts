@@ -285,6 +285,9 @@ export const messages = defineMessages("mobile.settings", {
   "mobile.settings.appearance.fullVisuals": "Show full visual previews",
   "mobile.settings.appearance.fullVisualsFooter":
     "A visual from an agent shows at its full height in the chat. When this is off, a tall visual is cut, and you tap it to see all of it.",
+  "mobile.settings.gestures.title": "Gestures",
+  "mobile.settings.gestures.drawerSwipe": "Swipe back to open sidebar",
+  "mobile.settings.gestures.drawerSwipeFooter": "When this is off, swiping back from a main tab returns you to Agents.",
   "mobile.settings.animations.title": "Animations",
   "mobile.settings.animations.fullMotion": "Full motion",
   "mobile.settings.animations.reduced": "Reduced",

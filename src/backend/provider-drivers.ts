@@ -129,6 +129,7 @@ import {
   openCodeSignInMessage,
 } from "./opencode-config";
 import {
+  checkOpenCodeGoKey,
   hasOpenCodeMediaSignIn,
   hasOpenCodeProviderKey,
   readOpenCodeGoUsage,
@@ -208,6 +209,8 @@ const CLI_LOGIN_TIMEOUT_MS = 10 * 60_000;
 const CODEX_KEY_CHECK_TIMEOUT_MS = 15_000;
 
 const CURSOR_KEY_ACCOUNTS_MIN_VERSION = "2026.10.01";
+const OPENCODE_ACCOUNT_KEY_VARIABLE = "OPENBOT_OPENCODE_GO_KEY";
+const NO_OPENCODE_USAGE: AccountRateLimitsReadResult = { rateLimits: null, rateLimitsByLimitId: null };
 
 export interface ProviderHomeAccountSupport {
   readonly homeVariable: string;
@@ -242,6 +245,8 @@ export interface ProviderHomeAccountSupport {
 export interface ProviderKeyAccountSupport {
   readonly keyEnvironment: (key: string) => Readonly<Record<string, string>>;
   readonly checkKey?: (key: string) => Effect.Effect<boolean, { readonly cause: unknown }>;
+  readonly readPlanUsage?: (key: string) => Effect.Effect<AccountRateLimitsReadResult, { readonly cause: unknown }>;
+  readonly keyCoversSomeModels?: true;
   supports?(cli: AgentCliInfo): boolean;
 }
 
@@ -777,6 +782,18 @@ function openCodeEndpointSecrets(context: ProviderClientContext): () => readonly
   return () => customProviderSecretValues(endpoints());
 }
 
+function openCodeGoKey(context: ProviderClientContext): string | null {
+  return context.accountEnvironment
+    ? context.accountEnvironment[OPENCODE_ACCOUNT_KEY_VARIABLE] || null
+    : context.apiKey("opencode");
+}
+
+function openCodeSecrets(context: ProviderClientContext): () => readonly string[] {
+  const endpointSecrets = openCodeEndpointSecrets(context);
+  const accountKey = context.accountEnvironment?.[OPENCODE_ACCOUNT_KEY_VARIABLE];
+  return () => (accountKey ? [...endpointSecrets(), accountKey] : endpointSecrets());
+}
+
 function piProfileClient(
   provider: "pi" | KeyOnlyProviderId,
   cli: AgentCliInfo,
@@ -1059,6 +1076,12 @@ export const BUILT_IN_PROVIDER_DRIVERS: readonly BuiltInProviderDriver[] = [
       fallback: modelsAfterOpenCodeDiscoveryFailure,
     },
     resolveCli: resolveOpencodeCli,
+    accounts: {
+      keyEnvironment: (key) => ({ [OPENCODE_ACCOUNT_KEY_VARIABLE]: key }),
+      checkKey: checkOpenCodeGoKey,
+      readPlanUsage: (key) => readOpenCodeGoUsage(key),
+      keyCoversSomeModels: true,
+    },
     createClient: (cli, timeout, context, confinement) =>
       new AcpAgentClient(cli, timeout, {
         launchProcess: context.launchProcess,
@@ -1069,11 +1092,11 @@ export const BUILT_IN_PROVIDER_DRIVERS: readonly BuiltInProviderDriver[] = [
         argv: ["acp"],
         env: {},
         encodesModelIds: "afterProvider",
-        redactValues: openCodeEndpointSecrets(context),
+        redactValues: openCodeSecrets(context),
         ...(confinement ? { confine: (target) => confineSpawnTarget(target, confinement, openCodeStatePaths()) } : {}),
         extraEnv: () => {
           const agentEnvironment = context.agentEnvironment?.();
-          const keyEnv = clearedInheritedOpenCodeKeyEnv(context.apiKey("opencode"));
+          const keyEnv = clearedInheritedOpenCodeKeyEnv(openCodeGoKey(context));
           const processEnv = { ...process.env, ...agentEnvironment, ...keyEnv };
           const media = Effect.runSync(readOpenCodeMediaProviders(processEnv));
           const mediaSignIn =
@@ -1093,7 +1116,7 @@ export const BUILT_IN_PROVIDER_DRIVERS: readonly BuiltInProviderDriver[] = [
             ...openCodeConfigEnv(
               openCodeAgentConfig(mediaSignIn, openCodeUserExperimental(processEnv)),
               openCodeEndpoints(context),
-              context.apiKey("opencode"),
+              openCodeGoKey(context),
             ),
             ...keyEnv,
             ...(confinement ? OPENCODE_CONFINED_ENV : {}),
@@ -1122,7 +1145,7 @@ export const BUILT_IN_PROVIDER_DRIVERS: readonly BuiltInProviderDriver[] = [
           return endpoint ? isLocalModelServer(endpoint.baseUrl) : OPENCODE_LOCAL_SERVER_MODEL.test(modelId ?? "");
         },
         savedKey: (modelId) =>
-          Boolean(context.apiKey("opencode")) && (modelId?.toLowerCase().startsWith("opencode-go/") ?? false),
+          Boolean(openCodeGoKey(context)) && (modelId?.toLowerCase().startsWith("opencode-go/") ?? false),
         providerKeyStored: (provider) =>
           Effect.runSync(hasOpenCodeProviderKey(provider, { ...process.env, ...context.agentEnvironment?.() })),
         providerRefusalStatus: (sessionId) =>
@@ -1131,7 +1154,7 @@ export const BUILT_IN_PROVIDER_DRIVERS: readonly BuiltInProviderDriver[] = [
           const ownKey = Effect.runSync(
             readOpenCodeStoredKey(OPENCODE_GO_PROVIDER, { ...process.env, ...context.agentEnvironment?.() }),
           );
-          return ownKey !== null && ownKey !== context.apiKey("opencode");
+          return ownKey !== null && ownKey !== openCodeGoKey(context);
         },
         servesModel: context.servesModel,
         mcpServers: context.mcpServers,
@@ -1141,9 +1164,10 @@ export const BUILT_IN_PROVIDER_DRIVERS: readonly BuiltInProviderDriver[] = [
         mcpEndpoint: context.mcpEndpoint,
         mcpReconnect: context.mcpReconnect,
         readRateLimits: () =>
-          readOpenCodeGoUsage(context.apiKey("opencode")).pipe(
-            Effect.mapError((failure) => providerFailure(failure.cause)),
-          ),
+          (context.accountEnvironment && !openCodeGoKey(context)
+            ? Effect.succeed(NO_OPENCODE_USAGE)
+            : readOpenCodeGoUsage(openCodeGoKey(context))
+          ).pipe(Effect.mapError((failure) => providerFailure(failure.cause))),
         steer: steerAcpSession,
         steers: acpSessionSteers,
         history: context.history?.("opencode"),
@@ -1158,11 +1182,11 @@ export const BUILT_IN_PROVIDER_DRIVERS: readonly BuiltInProviderDriver[] = [
         profileGeneration: true,
         env: {},
         encodesModelIds: "afterProvider",
-        redactValues: openCodeEndpointSecrets(context),
+        redactValues: openCodeSecrets(context),
         extraEnv: () => ({
           ...opencodeEnv(cli),
-          ...openCodeConfigEnv(OPENCODE_PROFILE_CONFIG, openCodeEndpoints(context), context.apiKey("opencode")),
-          ...clearedInheritedOpenCodeKeyEnv(context.apiKey("opencode")),
+          ...openCodeConfigEnv(OPENCODE_PROFILE_CONFIG, openCodeEndpoints(context), openCodeGoKey(context)),
+          ...clearedInheritedOpenCodeKeyEnv(openCodeGoKey(context)),
         }),
         signInMessage: openCodeSignInMessage(openCodeEndpoints(context)().length),
         modelName: (id, name) => openCodeModelName(id, name, openCodeEndpoints(context)),

@@ -255,7 +255,8 @@ export const messages = {
   "agentSettings.automation.description":
     "לאפשר לסקריפטים במארח לשלוח הודעות, להריץ שגרות, לענות על שאלות ולאשר או לדחות בקשות אישור",
   "agentSettings.agentNewChat.title": "הסוכן מתחיל צ'אטים חדשים",
-  "agentSettings.agentNewChat.description": "לאפשר לסוכן להתחיל צ'אט חדש כשהצ'אט שלו מתארך. קודם הוא שומר הערות.",
+  "agentSettings.agentNewChat.description":
+    "לאפשר לסוכן להתחיל צ'אט חדש כשהצ'אט שלו מתארך. קודם הוא שומר הערות. גם סוכנים אחרים יכולים להתחיל לו צ'אט חדש.",
   "agentSettings.quickAcknowledgement.title": "הצגת התוכנית לפני משימות ארוכות",
   "agentSettings.quickAcknowledgement.description": "לפני משימה ארוכה, הסוכן מציג את התוכנית שלו.",
   "agentSettings.emailSendWithoutAsking.title": "שליחת אימייל בלי לשאול",

@@ -392,6 +392,10 @@ const readGoUsage = Effect.fn("OpenCode.readGoUsageWithKey")(function* (credenti
   );
 });
 
+export const checkOpenCodeGoKey = Effect.fn("OpenCode.checkGoKey")(function* (key: string) {
+  return (yield* readGoUsage({ token: key })) !== null;
+});
+
 const UsageWindow = Schema.Struct({ percent: Schema.Finite, resetsAt: Schema.NullOr(Schema.String) });
 
 function openCodeGoRateLimits(value: unknown): AccountRateLimitsReadResult {
