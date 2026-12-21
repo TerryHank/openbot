@@ -483,19 +483,23 @@ export const resolveCursorCli: CliResolver<CursorCliInfo> = Effect.fn("Cli.resol
       input.bundledExecutable ?? null,
       input.launchProcess,
     );
+    const chosenPath = input.systemCandidates === undefined && configuredCliPath("cursor") !== null;
     let found = false;
     for (const candidate of candidates) {
       if (!(yield* isExecutable(candidate.executable))) continue;
       const attempt = yield* Effect.result(
-        Effect.gen(function* () {
-          const { stdout, launch } = yield* readCliVersion(candidate, "cursor", input.launchProcess);
-          const version = parseCursorVersion(stdout);
-          return { executable: candidate.executable, version, source: candidate.source, ...launch };
-        }).pipe(Effect.catchDefect((cause) => Effect.fail(providerFailure(cause)))),
+        readCliVersion(candidate, "cursor", input.launchProcess).pipe(
+          Effect.catchDefect((cause) => Effect.fail(providerFailure(cause))),
+        ),
       );
       if (Result.isSuccess(attempt)) {
-        if (olderVersion(attempt.success.version, OLDEST_CURSOR_ACP_BUILD)) continue;
-        return attempt.success;
+        const version = cursorBuildVersion(attempt.success.stdout);
+        if (version === null) {
+          if (candidate.source === "managed" || chosenPath) found = true;
+          continue;
+        }
+        if (olderVersion(version, OLDEST_CURSOR_ACP_BUILD)) continue;
+        return { executable: candidate.executable, version, source: candidate.source, ...attempt.success.launch };
       }
       found = true;
       const error = attempt.failure.cause;
@@ -551,9 +555,14 @@ function parseHermesVersion(output: string): string {
   return version;
 }
 
-function parseCursorVersion(output: string): string {
+function cursorBuildVersion(output: string): string | null {
   const version = output.trim();
-  if (!/^\d{4}\.\d{2}\.\d{2}(?:-\d{2}-\d{2}-\d{2})?-[0-9a-f]{7,40}$/u.test(version)) {
+  return /^\d{4}\.\d{2}\.\d{2}(?:-\d{2}-\d{2}-\d{2})?-[0-9a-f]{7,40}$/u.test(version) ? version : null;
+}
+
+function parseCursorVersion(output: string): string {
+  const version = cursorBuildVersion(output);
+  if (version === null) {
     throw new CodexCliError(sourceText("error.provider.cursorVersionUnreadable"), "invalid");
   }
   return version;
