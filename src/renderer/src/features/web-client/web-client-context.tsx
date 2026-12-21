@@ -1740,8 +1740,10 @@ export function createWebWorkspace(
         recoveryBlocked = true;
         recovery.suspend();
         const failure = { message: error.message, reference: errorReference(error) };
+        unconfirmedPromptIds = new Set();
         setState((draft) => {
           draft.connectionError = failure;
+          draft.prompts = [];
         });
       } else {
         const text = currentText();
