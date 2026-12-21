@@ -63,6 +63,7 @@ import { conversationOwnerId } from "./composer-store";
 
 const PROMPT_SEND_HOLD_MS = 2000;
 const LATEST_REST_MS = 1500;
+const UNREAD_DIVIDER_DRAW_FRAMES = 4;
 
 interface ScrollElements {
   scrollElement: () => HTMLDivElement | undefined;
@@ -605,7 +606,12 @@ export function createScrollStore(deps: ScrollStoreDeps) {
       return;
     }
     if (!unreadMessagesDivider) {
-      if (!deps.props.onOpenSearchMessage) return;
+      if (!deps.props.onOpenSearchMessage) {
+        const drawnDivider = await drawUnreadDivider(unreadBoundary);
+        if (drawnDivider) await scrollToDrawnUnreadDivider(scrollElement, drawnDivider);
+        else await markUnreadMessages();
+        return;
+      }
       unreadJumpMessageId = storedUnreadMessageId(unreadBoundary);
       try {
         await deps.props.onOpenSearchMessage(unreadJumpMessageId);
@@ -616,13 +622,28 @@ export function createScrollStore(deps: ScrollStoreDeps) {
       await markUnreadMessages();
       return;
     }
-    const divider = unreadMessagesDivider;
+    await scrollToDrawnUnreadDivider(scrollElement, unreadMessagesDivider);
+  }
+
+  async function drawUnreadDivider(boundary: string): Promise<HTMLDivElement | undefined> {
+    const rowIndex = timelineIndexById().get(boundary);
+    if (rowIndex === undefined) return undefined;
+    deps.sticky.setStickToLatest(false);
+    for (let frame = 0; frame < UNREAD_DIVIDER_DRAW_FRAMES; frame += 1) {
+      messageVirtualizer.scrollToIndex(rowIndex);
+      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+      const divider = deps.elements.unreadMessagesDivider();
+      if (divider) return divider;
+    }
+    return undefined;
+  }
+
+  async function scrollToDrawnUnreadDivider(scrollElement: HTMLDivElement, divider: HTMLDivElement): Promise<void> {
     const firstUnreadMessage = divider.nextElementSibling instanceof HTMLElement ? divider.nextElementSibling : divider;
     deps.sticky.setStickToLatest(false);
     scrollToUnreadBoundary(scrollElement, firstUnreadMessage);
     await markUnreadMessages();
     requestAnimationFrame(() => {
-      if (!scrollElement) return;
       const settledBoundary = divider.isConnected ? divider : firstUnreadMessage;
       if (settledBoundary.isConnected) {
         scrollToUnreadBoundary(scrollElement, settledBoundary);

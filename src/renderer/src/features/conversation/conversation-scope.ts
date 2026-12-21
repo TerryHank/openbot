@@ -1070,7 +1070,7 @@ export function createConversationViewScope(props: ConversationProps) {
     elements: {
       scrollElement: () => scrollElement,
       virtualRoot: () => virtualRoot,
-      unreadMessagesDivider: () => unreadMessagesDivider,
+      unreadMessagesDivider: () => (unreadMessagesDivider?.isConnected ? unreadMessagesDivider : undefined),
     },
     sticky: {
       getStickToLatest: () => stickToLatest,

@@ -91,7 +91,7 @@ try {
         );
       },
       { scroll: SCROLL, target: ANSWER, divider: DIVIDER },
-      { timeout: 5_000 },
+      { timeout: 5_000, polling: 100 },
     )
     .catch(() => undefined);
   report.answerDrawn = (await page.locator(ANSWER).count()) > 0;
