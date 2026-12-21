@@ -87,7 +87,7 @@ const WAYLAND_FOREGROUND_REFUSAL_RULE =
 const X11_FOREGROUND_RULE =
   " On this desktop, OpenBot sends each click, key and scroll with delivery_mode foreground for you, so the app comes to the front for that action: do not set delivery_mode. When an action answers foreground_unavailable, do not send it again in any delivery mode or with scope desktop. Where the window offers an accessibility action, such as set_value on a text field, use it. Otherwise tell the user in one plain sentence, without the driver's reason, that you cannot type or click in that app.";
 
-function browserTakeoverExample(platform: NodeJS.Platform): string {
+function browserTakeoverExample(platform: NodeJS.Platform) {
   return browserRefusesPasskeys(platform) ? "a CAPTCHA" : "a passkey";
 }
 
