@@ -720,6 +720,7 @@ export function createWebWorkspace(
               listedPrompts = { generation, prompts: [] };
               unconfirmedPromptIds = new Set();
             } else {
+              for (const prompt of event.snapshot.pendingPrompts) unconfirmedPromptIds.delete(String(prompt.requestId));
               if (!runtime.listPendingPrompts)
                 draft.prompts = withoutUnconfirmedPrompts(draft.prompts, event.snapshot.pendingPrompts);
               draft.prompts = withListedPrompts(draft.prompts);

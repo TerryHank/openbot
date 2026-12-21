@@ -93,6 +93,7 @@ export function createWebConversationView(options: {
       answered.prompt.threadId === page.threadId
     )
       return answered.prompt;
+    if (workspace.state.status !== "online" && workspace.state.recovery?.phase === "suspended") return;
     const activeTurnId = page.activeTurnId;
     const message = page.messages.findLast(
       (item) =>
