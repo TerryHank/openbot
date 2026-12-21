@@ -617,7 +617,8 @@ The channel also copies the MCP Sign in card, the setting card and the Marketpla
 the app card and the history that the other members get. The Team API sends the app card in a
 channel only to a client with `channel-app-suggestions-v1`, and the setting card only to a client
 with `setting-link-markers-v1` (`shownChannelMessage`). In a channel the tool result tells the agent
-that the card is in the channel and to give the Marketplace path too, for an older app.
+that the card is in the channel and to give the Marketplace path too, for an older app. A member who
+cannot manage apps asks an owner or admin.
 
 A hidden lead does not route. When the user hides an agent, `ChannelService.releaseAgent` gives its
 queued and starting assignments back to the channel. The task keeps its owner and gets a new

@@ -3472,7 +3472,7 @@ export class OpenBotToolRouter {
       const inChannel = this.#channels.store.channelForThread(executionThreadId) !== null;
       const cardPlace = inChannel ? "the channel" : "the chat";
       const channelPath = inChannel
-        ? " An older OpenBot app shows no card in a channel, so always give the Marketplace path. Only an owner or admin of this server can connect an app."
+        ? " An older OpenBot app shows no card in a channel, so always give the Marketplace path. A member who cannot manage apps asks an owner or admin of this server to do it."
         : "";
       const askMainChat = () =>
         openBotToolResult({
