@@ -227,4 +227,5 @@ export const messages = {
   "status.agent.gmailSend.cancel": "Niet versturen",
   "status.agent.gmailSend.sendAlways": "Versturen, niet meer vragen",
   "status.agent.gmailSend.automaticTitle": "Deze e-mail wordt verstuurd",
+  "status.agent.questionLateSkipped": "Ik heb deze vraag overgeslagen.",
 } as const satisfies PartialTranslation<typeof source>;

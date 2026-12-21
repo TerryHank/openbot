@@ -18,6 +18,7 @@ import {
   mcpServerDraft,
   mcpServerDraftChanged,
   mcpServerDraftErrors,
+  mcpServerInstallDraft,
 } from "@/features/servers/model/mcp-server-draft";
 import {
   McpSignInResultError,
@@ -79,11 +80,14 @@ function isRegistrationRefusal(cause: unknown): boolean {
 
 export function ServerMcpServerScreen() {
   const { t } = useText();
-  const { serverId, mcpServerId, signIn } = useLocalSearchParams<{
+  const { serverId, mcpServerId, signIn, installName, installUrl } = useLocalSearchParams<{
     serverId: string;
     mcpServerId?: string;
     signIn?: string;
+    installName?: string;
+    installUrl?: string;
   }>();
+  const [install] = useState(() => (mcpServerId ? null : mcpServerInstallDraft(installName, installUrl)));
   const mcp = useServerMcp(serverId);
   const saved = mcpServerId ? mcp.list.data?.find((config) => config.id === mcpServerId) : undefined;
   if (!mcp.server || !mcp.canManage)
@@ -116,6 +120,7 @@ export function ServerMcpServerScreen() {
       saved={saved}
       mcp={mcp}
       signInRequested={signIn === "1"}
+      install={install}
     />
   );
 }
@@ -125,11 +130,13 @@ function McpServerForm({
   saved,
   mcp,
   signInRequested,
+  install,
 }: {
   serverId: string;
   saved: McpServerConfig | undefined;
   mcp: ReturnType<typeof useServerMcp>;
   signInRequested: boolean;
+  install: McpServerDraft | null;
 }) {
   const { t, sourceText, errorMessage } = useText();
   const { theme } = useUniwind();
@@ -140,7 +147,7 @@ function McpServerForm({
   const relay = useMcpSignInRelay(serverId);
   const [signingIn, setSigningIn] = useState(false);
   const [address, setAddress] = useState("");
-  const [draft, setDraft] = useState<McpServerDraft>(() => mcpServerDraft(saved));
+  const [draft, setDraft] = useState<McpServerDraft>(() => install ?? mcpServerDraft(saved));
   const [newEnabled, setNewEnabled] = useState(true);
   const [test, setTest] = useState<TestState | null>(null);
   const testRun = useRef(0);
@@ -353,6 +360,11 @@ function McpServerForm({
         onSave={save}
       />
       {signInRequested ? signInSection : null}
+      {install ? (
+        <Typography.Paragraph className="px-4 text-grouped-secondary">
+          {t("mobile.server.mcp.fromLink")}
+        </Typography.Paragraph>
+      ) : null}
       <View className="gap-5">
         <SheetFormField
           label={t("mobile.server.mcp.name")}

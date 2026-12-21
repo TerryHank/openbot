@@ -524,7 +524,7 @@ export const messages = {
   "mobile.agent.newChat.unsupported": "このホストでは、リモートデバイスから新しいチャットを始められません。",
   "mobile.agent.agentNewChat.title": "エージェントが新しいチャットを開始",
   "mobile.agent.agentNewChat.footer":
-    "チャットが長くなったときに、エージェントが新しいチャットを開始できます。開始前にメモを保存します。",
+    "チャットが長くなったときに、エージェントが新しいチャットを開始できます。開始前にメモを保存します。 他のエージェントも、このエージェントの新しいチャットを開始できます。",
   "mobile.agent.tables.title": "テーブル",
   "mobile.agent.tables.loading": "テーブルを読み込んでいます…",
   "mobile.agent.tables.failed": "テーブルを読み込めませんでした。",
@@ -765,6 +765,7 @@ export const messages = {
   "mobile.agent.folders.inFolder": "{folder} は追加済みの {parent} 内にあります",
   "mobile.agent.folders.protected":
     "{folder} は追加できません。OpenBot のデータか他のエージェントのファイルが含まれています",
+  "mobile.agent.folders.wholeDrive": "{folder} はドライブ全体です。その中のフォルダを追加してください",
   "mobile.agent.folders.missing": "{folder} はホストのコンピューター上のフォルダではありません",
   "mobile.agent.folders.limit": { other: "追加できるフォルダーは最大 {count} 個です" },
   "mobile.agent.folders.failed": "フォルダーを変更できませんでした",

@@ -531,7 +531,7 @@ export const messages = {
   "mobile.agent.newChat.unsupported": "Bu ana makine uzak bir cihazdan yeni sohbet başlatamaz.",
   "mobile.agent.agentNewChat.title": "Ajan yeni sohbetler başlatır",
   "mobile.agent.agentNewChat.footer":
-    "Sohbeti uzadığında ajanın yeni bir sohbet başlatmasına izin verir. Önce notlarını kaydeder.",
+    "Sohbeti uzadığında ajanın yeni bir sohbet başlatmasına izin verir. Önce notlarını kaydeder. Diğer ajanlar da onun için yeni bir sohbet başlatabilir.",
   "mobile.agent.tables.title": "Tablolar",
   "mobile.agent.tables.loading": "Tablolar yükleniyor…",
   "mobile.agent.tables.failed": "Tablolar yüklenemedi.",
@@ -780,6 +780,7 @@ export const messages = {
   "mobile.agent.folders.inFolder": "{folder} klasörü, zaten eklenmiş olan {parent} klasörünün içinde",
   "mobile.agent.folders.protected":
     "{folder} klasörü eklenemez: OpenBot verilerini veya diğer ajanların dosyalarını içeriyor",
+  "mobile.agent.folders.wholeDrive": "{folder} bir sürücünün tamamı. İçindeki bir klasörü ekle",
   "mobile.agent.folders.missing": "{folder} ana bilgisayarda bir klasör değil",
   "mobile.agent.folders.limit": {
     one: "En fazla {count} klasör ekleyebilirsiniz",

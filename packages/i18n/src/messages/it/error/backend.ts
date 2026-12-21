@@ -303,6 +303,8 @@ export const messages = {
   "error.backend.agentWaitOwnChatOnly":
     "Apri un’attesa nella tua chat o in un thread secondario. Un canale o una conversazione di messaggistica non può attendere.",
   "error.backend.agentWaitNoteRequired": "Scrivi una breve nota che dica a cosa serve l’attesa.",
+  "error.backend.agentWaitUnknownFields":
+    "{fields}: non è un campo di openbot.await_event. Indica solo note e, se serve, routineId. OpenBot crea il waitId e lo restituisce nel risultato.",
   "error.backend.agentWaitRoutineGone": "Questo agente non ha nessuna routine con questo ID.",
   "error.backend.agentWaitNoRoutine":
     "Solo l’esecuzione di una delle tue routine riattiva un’attesa, e non hai nessuna routine. Creane una con openbot.create_routine, poi apri l’attesa.",
@@ -418,6 +420,8 @@ export const messages = {
     "OpenBot non è riuscito ad avviare la connessione di accesso locale per questo server. Riavvia OpenBot e riprova.",
   "error.backend.mcpOAuthSignInNeeded":
     "L'accesso a questo server MCP è terminato. L'utente deve accedere di nuovo in OpenBot.",
+  "error.backend.mcpOAuthScopeUnavailable":
+    "Il server MCP ha bisogno di più accesso per questa richiesta di quanto l’accesso Google di OpenBot possa dare. L’accesso resta valido per gli altri strumenti, e un nuovo accesso non può dare questo permesso. L’utente può fare questa azione nell’app stessa, per esempio sulla sua pagina web, oppure salvare in OpenBot una propria app di accesso per questo server.",
   "error.backend.mcpServerUnreachable":
     "OpenBot non è riuscito a raggiungere il server. Controlla l’URL e la tua rete.",
   "error.backend.mcpServerCertificateUntrusted":

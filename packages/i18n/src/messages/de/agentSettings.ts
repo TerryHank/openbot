@@ -45,6 +45,7 @@ export const messages = {
   "agentSettings.folders.inFolder": "{folder} liegt im bereits hinzugefügten Ordner {parent}",
   "agentSettings.folders.protected":
     "Du kannst {folder} nicht hinzufügen: Der Ordner enthält OpenBot-Daten oder Dateien anderer Agenten",
+  "agentSettings.folders.wholeDrive": "{folder} ist ein ganzes Laufwerk. Füge einen Ordner darin hinzu",
   "agentSettings.folders.missing": "{folder} ist kein Ordner auf diesem Computer",
   "agentSettings.folders.limit": {
     one: "Du kannst höchstens {count} Ordner hinzufügen",
@@ -191,11 +192,11 @@ export const messages = {
     "Diese Wahl gilt nur für dich, auf allen deinen Geräten. Ist der Server stummgeschaltet oder auf „Nichts“ gesetzt, bleibt auch dieser Agent still.",
   "agentSettings.newChat.title": "Neuer Chat",
   "agentSettings.newChat.description":
-    "Der Agent beginnt neu und kann diesen Chat bei Bedarf noch durchsuchen. Seine Einrichtung bleibt erhalten.",
+    "Der Agent beginnt im Hauptchat neu und kann die alten Nachrichten bei Bedarf noch durchsuchen. Nebenthreads und seine Einrichtung bleiben erhalten.",
   "agentSettings.newChat.button": "Starten",
   "agentSettings.newChat.confirmTitle": "Neuen Chat mit {name} starten?",
   "agentSettings.newChat.confirmDescription":
-    "Der Agent beginnt neu und kann diesen Chat bei Bedarf noch durchsuchen. Die Nachrichten bleiben über einer Trennlinie sichtbar. Anweisungen, Modell, Werkzeuge, Erinnerungen, Arbeitsbereich und Browser bleiben unverändert.",
+    "Der Agent beginnt im Hauptchat neu und kann die alten Nachrichten bei Bedarf noch durchsuchen. Die Nachrichten bleiben über einer Trennlinie sichtbar. Nebenthreads, Anweisungen, Modell, Werkzeuge, Erinnerungen, Arbeitsbereich und Browser bleiben unverändert.",
   "agentSettings.newChat.confirm": "Neuen Chat starten",
   "agentSettings.newChat.failed": "Ein neuer Chat konnte nicht gestartet werden.",
   "agentSettings.newChat.busy":
@@ -262,7 +263,7 @@ export const messages = {
     "Skripten auf dem Host erlauben, Nachrichten zu senden, Routinen auszuführen, Fragen zu beantworten und Anfragen zu genehmigen oder abzulehnen",
   "agentSettings.agentNewChat.title": "Agent startet neue Chats",
   "agentSettings.agentNewChat.description":
-    "Der Agent darf einen neuen Chat starten, wenn sein Chat lang wird. Er speichert vorher Notizen.",
+    "Der Agent darf einen neuen Chat starten, wenn sein Chat lang wird. Er speichert vorher Notizen. Andere Agenten können auch einen für ihn starten.",
   "agentSettings.quickAcknowledgement.title": "Plan vor langen Aufgaben zeigen",
   "agentSettings.quickAcknowledgement.description": "Vor einer langen Aufgabe zeigt der Agent seinen Plan.",
   "agentSettings.emailSendWithoutAsking.title": "E-Mails ohne Nachfrage senden",

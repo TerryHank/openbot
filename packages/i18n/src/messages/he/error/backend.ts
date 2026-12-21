@@ -267,6 +267,8 @@ export const messages = {
   "error.backend.agentWaitOwnChatOnly":
     "יש לפתוח המתנה בצ'אט שלך או בשרשור צדדי. שיחת ערוץ או הודעות אינה יכולה להמתין.",
   "error.backend.agentWaitNoteRequired": "יש לכתוב הערה קצרה שאומרת בשביל מה ההמתנה.",
+  "error.backend.agentWaitUnknownFields":
+    "{fields}: אינו שדה של openbot.await_event. יש לתת רק note, ו-routineId אם צריך. OpenBot יוצר את ה-waitId ומחזיר אותו בתוצאה.",
   "error.backend.agentWaitRoutineGone": "לסוכן הזה אין שגרה עם המזהה הזה.",
   "error.backend.agentWaitNoRoutine":
     "רק הרצה של אחת השגרות שלך מעירה המתנה, ואין לך שגרה. יש ליצור אחת עם openbot.create_routine ואז לפתוח את ההמתנה.",
@@ -375,6 +377,8 @@ export const messages = {
   "error.backend.mcpOAuthProxyUnavailable":
     "OpenBot לא הצליח להפעיל את חיבור ההתחברות המקומי שלו עבור השרת הזה. יש להפעיל מחדש את OpenBot ולנסות שוב.",
   "error.backend.mcpOAuthSignInNeeded": "ההתחברות לשרת ה-MCP הזה הסתיימה. המשתמש צריך להתחבר אליו שוב ב-OpenBot.",
+  "error.backend.mcpOAuthScopeUnavailable":
+    "שרת ה-MCP צריך לבקשה הזו יותר גישה ממה שההתחברות של OpenBot עם Google יכולה לתת. ההתחברות נשמרת עבור הכלים האחרים, והתחברות חדשה לא יכולה לתת את הגישה הזו. המשתמש יכול לבצע את הפעולה הזו באפליקציה עצמה, למשל בדף האינטרנט שלה, או לשמור ב-OpenBot אפליקציית התחברות משלו עבור השרת הזה.",
   "error.backend.mcpServerUnreachable": "OpenBot לא הצליח להגיע אל השרת. יש לבדוק את ה-URL ואת הרשת.",
   "error.backend.mcpServerCertificateUntrusted":
     "OpenBot לא סומך על אישור האבטחה של השרת הזה. יש לוודא שהמחשב שמריץ את OpenBot סומך עליו. אם סימנת אותו כמהימן אחרי ש-OpenBot נפתח, יש לצאת מ-OpenBot במחשב הזה ולפתוח אותו שוב.",

@@ -193,4 +193,5 @@ export const messages = {
   "status.agent.gmailSend.cancel": "送信しない",
   "status.agent.gmailSend.sendAlways": "送信して今後は確認しない",
   "status.agent.gmailSend.automaticTitle": "このメールを送信します",
+  "status.agent.questionLateSkipped": "この質問はスキップしました。",
 } as const satisfies PartialTranslation<typeof source>;

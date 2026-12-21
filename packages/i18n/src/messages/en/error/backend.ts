@@ -282,6 +282,8 @@ export const messages = defineMessages("error.backend", {
   "error.backend.agentWaitOwnChatOnly":
     "Open a wait in your own chat or in a side thread. A channel or messaging conversation cannot wait.",
   "error.backend.agentWaitNoteRequired": "Give a short note that says what the wait is for.",
+  "error.backend.agentWaitUnknownFields":
+    "{fields}: not a field of openbot.await_event. Give only note, and routineId if necessary. OpenBot makes the waitId and gives it in the result.",
   "error.backend.agentWaitRoutineGone": "This agent has no routine with this id.",
   "error.backend.agentWaitNoRoutine":
     "Only a run of one of your routines wakes a wait, and you have no routine. Create one with openbot.create_routine, then open the wait.",
@@ -414,6 +416,8 @@ export const messages = defineMessages("error.backend", {
     "The approval for this action closed before the user answered, so the app did not do it. Ask the user before you try it again.",
   "error.backend.mcpApprovalNobodyAnswers":
     "This app asks for the user's approval for this action, but nobody can answer an approval in this conversation, for example in a chat-app conversation, or when OpenBot cannot tell which chat made the call. The app did not do it. Ask the user to do it in an OpenBot chat, or in the app itself.",
+  "error.backend.mcpOAuthScopeUnavailable":
+    "The MCP server needs more access for this request than the OpenBot Google sign-in can give. The sign-in is kept for the other tools, and a new sign-in cannot give this access. The user can do this action in the app itself, for example on its web page, or save their own sign-in app for this server in OpenBot.",
   "error.backend.mcpApprovalUnavailable":
     "This app asks for the user's approval for this action, but this agent cannot show the approval yet. Nothing was changed. The user can do this action in the app itself, for example on its web page.",
   "error.backend.mcpServerUnreachable": "OpenBot could not reach the server. Check the URL and your network.",

@@ -510,7 +510,8 @@ export const messages = defineMessages("mobile.agent", {
   "mobile.agent.newChat.failedBody": "The host could not start a new chat.",
   "mobile.agent.newChat.unsupported": "This host cannot start a new chat from a remote device.",
   "mobile.agent.agentNewChat.title": "Agent starts new chats",
-  "mobile.agent.agentNewChat.footer": "Let the agent start a new chat when its chat gets long. It saves notes first.",
+  "mobile.agent.agentNewChat.footer":
+    "Let the agent start a new chat when its chat gets long. It saves notes first. Other agents can also start one for it.",
   "mobile.agent.tables.title": "Tables",
   "mobile.agent.tables.loading": "Loading tables…",
   "mobile.agent.tables.failed": "Could not load tables.",
@@ -750,6 +751,7 @@ export const messages = defineMessages("mobile.agent", {
   "mobile.agent.folders.inShared": "{folder} is in the shared folder, so {agent} can already change it",
   "mobile.agent.folders.inFolder": "{folder} is in {parent}, which is already added",
   "mobile.agent.folders.protected": "You cannot add {folder}: it holds OpenBot data or the files of other agents",
+  "mobile.agent.folders.wholeDrive": "{folder} is a whole drive. Add a folder in it",
   "mobile.agent.folders.missing": "{folder} is not a folder on the host computer",
   "mobile.agent.folders.limit": {
     one: "You can add at most {count} folder",

@@ -519,7 +519,7 @@ export const messages = {
   "mobile.agent.newChat.unsupported": "Este host no puede iniciar un nuevo chat desde un dispositivo remoto.",
   "mobile.agent.agentNewChat.title": "El agente inicia chats nuevos",
   "mobile.agent.agentNewChat.footer":
-    "Permite que el agente inicie un chat nuevo cuando su chat sea largo. Antes guarda notas.",
+    "Permite que el agente inicie un chat nuevo cuando su chat sea largo. Antes guarda notas. Otros agentes también pueden iniciar uno para él.",
   "mobile.agent.tables.title": "Tablas",
   "mobile.agent.tables.loading": "Cargando tablas…",
   "mobile.agent.tables.failed": "No se pudieron cargar las tablas.",
@@ -765,6 +765,7 @@ export const messages = {
   "mobile.agent.folders.inShared": "{folder} está en la carpeta compartida, así que {agent} ya puede modificarla",
   "mobile.agent.folders.inFolder": "{folder} está en {parent}, que ya está añadida",
   "mobile.agent.folders.protected": "No puedes añadir {folder}: contiene datos de OpenBot o archivos de otros agentes",
+  "mobile.agent.folders.wholeDrive": "{folder} es una unidad completa. Añade una carpeta dentro de ella",
   "mobile.agent.folders.missing": "{folder} no es una carpeta del ordenador anfitrión",
   "mobile.agent.folders.limit": {
     one: "Puedes añadir {count} carpeta como máximo",

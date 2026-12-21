@@ -47,6 +47,7 @@ interface ProbeResult {
   revoked?: boolean | null;
   valid?: boolean[];
   objectCalls: string[];
+  accountCalls: string[];
   background: number;
   d1: D1Call[];
   backgroundD1: D1Call[];
@@ -82,7 +83,10 @@ const HOSTS = [
   "h-colo-delete",
   "h-colo-ticket",
   "h-colo-session",
+  "h-colo-open",
 ] as const;
+const OPEN_ONLY_USER = "e";
+const OPEN_ONLY_HOST = "h-colo-open";
 
 function seedSql(usedAt: number): string {
   const quote = (value: string) => `'${value.replaceAll("'", "''")}'`;
@@ -101,6 +105,11 @@ function seedSql(usedAt: number): string {
       );
     }
   }
+  rows.push(
+    `INSERT INTO users(id, identity_key, email, name, created_at, updated_at) VALUES (${quote(OPEN_ONLY_USER)}, ${quote(`email:${OPEN_ONLY_USER}@example.test`)}, ${quote(`${OPEN_ONLY_USER}@example.test`)}, ${quote(OPEN_ONLY_USER)}, 1, 1);`,
+    `INSERT INTO auth_sessions(id, user_id, token_hash, expires_at, created_at, last_used_at, revoked_at) VALUES (${quote(`auth-${OPEN_ONLY_USER}`)}, ${quote(OPEN_ONLY_USER)}, ${quote(signInHash(OPEN_ONLY_USER))}, ${FAR_FUTURE}, 1, ${usedAt}, NULL);`,
+    `INSERT INTO remote_memberships(membership_id, host_id, user_id, role, status, created_at, updated_at) VALUES (${quote(membershipId(OPEN_ONLY_HOST, OPEN_ONLY_USER))}, ${quote(OPEN_ONLY_HOST)}, ${quote(OPEN_ONLY_USER)}, 'member', 'active', 1, 1);`,
+  );
   rows.push(
     `INSERT INTO licenses(stripe_subscription_id, user_id, stripe_customer_id, users, currency, status, current_period_end, cancel_at_period_end, updated_at) VALUES ('sub-license', 'owner', 'cus-owner', 50, 'eur', 'active', ${FAR_FUTURE}, 0, 1);`,
   );
@@ -908,6 +917,155 @@ try {
       warm: memberWarm.map(counted),
       remove: summary(memberRemoved),
       afterRemove: afterRemove.map(counted),
+    },
+  );
+
+  const OPEN_OFF: ProbeOptions = { ...COLO, cuts: "ticket" };
+  const OPEN_ON: ProbeOptions = { ...COLO, cuts: "ticket,session-open" };
+  const openChecks = (options: ProbeOptions, sessionId: string, times = COLO_CHECKS) =>
+    repeat(times, () => hostSession(options, OPEN_ONLY_HOST, sessionId, "split"));
+  const isOpen = (result: ProbeResult) => result.ok && result.open === true;
+  const isClosed = (result: ProbeResult) => result.ok && result.open === false;
+  const openStart = await start(OPEN_ON, "a", OPEN_ONLY_HOST);
+  const openSession = openStart.sessionId ?? "";
+  const openOff = await openChecks(OPEN_OFF, openSession);
+  const openOn = await openChecks(OPEN_ON, openSession);
+  check(
+    "session open cache: repeated open checks of the same session make one readTruthSession call when the cut is on",
+    openStart.ok &&
+      [...openOff, ...openOn].every(isOpen) &&
+      readsOf(openOff).every((count) => count === 1) &&
+      (readsOf(openOn)[0] ?? 0) === 1 &&
+      total(readsOf(openOn).slice(1)) === 0,
+    { checks: COLO_CHECKS, readTruthSession: { cutOff: readsOf(openOff), cutOn: readsOf(openOn) } },
+  );
+
+  const OPEN_LATER: ProbeOptions = { ...OPEN_ON, clockOffsetMs: COLO_TTL_MS + 1_000 };
+  const openAfterTtl = await openChecks(OPEN_LATER, openSession, 2);
+  check(
+    "session open cache: a cached answer older than the TTL reads the object again",
+    openAfterTtl.every(isOpen) && JSON.stringify(readsOf(openAfterTtl)) === JSON.stringify([1, 0]),
+    { afterTtl: openAfterTtl.map(counted) },
+  );
+
+  const outageStartOpen = await start(OPEN_ON, "a", OPEN_ONLY_HOST);
+  const outageOpenSession = outageStartOpen.sessionId ?? "";
+  const openDown = await hostSession({ ...OPEN_ON, object: "down" }, OPEN_ONLY_HOST, outageOpenSession, "split");
+  const afterOpenDown = await openChecks(OPEN_ON, outageOpenSession, TICKETS);
+  check(
+    "session open cache: an open check during an object outage keeps no answer, so the next check reads the object",
+    outageStartOpen.ok &&
+      !isOpen(openDown) &&
+      afterOpenDown.every(isOpen) &&
+      JSON.stringify(readsOf(afterOpenDown)) === JSON.stringify([1, 0, 0]),
+    { down: counted(openDown), afterOutage: afterOpenDown.map(counted) },
+  );
+
+  const endOpenWarm = await hostSession(OPEN_ON, OPEN_ONLY_HOST, openSession, "split");
+  const endedOpen = await end(OPEN_ON, "a", openSession);
+  const afterOpenEnd = await openChecks(OPEN_ON, openSession, TICKETS);
+  const afterOpenEndReads = readsOf(afterOpenEnd);
+  check(
+    "session open cache: a session end purges the cached answer, and a closed answer is never kept, so each later check reads the object and is closed",
+    isOpen(endOpenWarm) &&
+      sessionReads(endOpenWarm) === 0 &&
+      endedOpen.ok &&
+      afterOpenEnd.every((result) => !isOpen(result)) &&
+      afterOpenEndReads.every((count) => count === 1),
+    { warm: counted(endOpenWarm), end: summary(endedOpen), afterEnd: afterOpenEnd.map(counted) },
+  );
+
+  const revokeOpenStart = await start(OPEN_ON, OPEN_ONLY_USER, OPEN_ONLY_HOST);
+  const revokeOpenSession = revokeOpenStart.sessionId ?? "";
+  const revokeOpenWarm = await openChecks(OPEN_ON, revokeOpenSession, 2);
+  const revokedOpen = await hostSession(OPEN_ON, OPEN_ONLY_HOST, revokeOpenSession, "split", {
+    revokeBetween: OPEN_ONLY_USER,
+  });
+  const afterOpenRevoke = await hostSession(OPEN_ON, OPEN_ONLY_HOST, revokeOpenSession, "split");
+  check(
+    "session open cache: a sign-out closes a session with a cached answer at once",
+    revokeOpenStart.ok &&
+      revokeOpenWarm.every(isOpen) &&
+      sessionReads(revokeOpenWarm[1] ?? revokeOpenStart) === 0 &&
+      isClosed(revokedOpen) &&
+      !isOpen(afterOpenRevoke),
+    { warm: revokeOpenWarm.map(counted), revoked: counted(revokedOpen), after: counted(afterOpenRevoke) },
+  );
+
+  const ACCOUNT_ON: ProbeOptions = { ...COLO, cuts: "ticket,ticket-host,ticket-account" };
+  const accountReads = (result: ProbeResult) =>
+    result.accountCalls.filter((name) => name === "sessionTruthTicket").length;
+  const accountReadsOf = (results: readonly ProbeResult[]) => results.map(accountReads);
+  const withAccount = (result: ProbeResult) => ({ ...counted(result), accountReads: accountReads(result) });
+
+  const accountHost = "h-colo-ticket";
+  const accountOffStart = await start(TICKET_HOST_ON, "a", accountHost);
+  const accountOff = await ticketsFor(TICKET_HOST_ON, "a", accountOffStart.sessionId ?? "");
+  const accountOnStart = await start(ACCOUNT_ON, "a", accountHost);
+  const accountOn = await ticketsFor(ACCOUNT_ON, "a", accountOnStart.sessionId ?? "");
+  check(
+    "ticket account cache: repeated tickets for the same sign-in make one sessionTruthTicket call when the cut is on",
+    accountOffStart.ok &&
+      accountOnStart.ok &&
+      [...accountOff, ...accountOn].every((result) => result.ok) &&
+      accountReadsOf(accountOff).every((count) => count === 1) &&
+      accountReads(accountOn[0] ?? accountOnStart) === 1 &&
+      total(accountReadsOf(accountOn).slice(1)) === 0,
+    {
+      tickets: COLO_CHECKS,
+      sessionTruthTicket: { cutOff: accountReadsOf(accountOff), cutOn: accountReadsOf(accountOn) },
+      cutOn: accountOn.map(withAccount),
+    },
+  );
+
+  const ACCOUNT_LATER: ProbeOptions = { ...ACCOUNT_ON, clockOffsetMs: COLO_TTL_MS + 1_000 };
+  const accountAfterTtl = await ticketsFor(ACCOUNT_LATER, "a", accountOnStart.sessionId ?? "", 2);
+  check(
+    "ticket account cache: a cached account answer older than the TTL calls the object again",
+    accountAfterTtl.every((result) => result.ok) &&
+      JSON.stringify(accountReadsOf(accountAfterTtl)) === JSON.stringify([1, 0]),
+    { afterTtl: accountAfterTtl.map(withAccount) },
+  );
+
+  const expiringStart = await start(TICKET_HOST_ON, "owner", sessionHost);
+  const expiringSession = expiringStart.sessionId ?? "";
+  const expiresIn = 15_000;
+  const expiring = await call(ACCOUNT_ON, { op: "expire-sign-in", userId: "owner", expiresAt: Date.now() + expiresIn });
+  const beforeExpiry = await ticketsFor(ACCOUNT_ON, "owner", expiringSession, 2);
+  const afterExpiry = await ticketsFor(
+    { ...ACCOUNT_ON, clockOffsetMs: expiresIn + 5_000 },
+    "owner",
+    expiringSession,
+    2,
+  );
+  check(
+    "ticket account cache: a cached answer is not used after the sign-in expires, even inside the TTL",
+    expiringStart.ok &&
+      expiring.ok &&
+      beforeExpiry.every((result) => result.ok) &&
+      JSON.stringify(accountReadsOf(beforeExpiry)) === JSON.stringify([1, 0]) &&
+      afterExpiry.every((result) => !result.ok) &&
+      accountReadsOf(afterExpiry).every((count) => count === 1),
+    { beforeExpiry: beforeExpiry.map(withAccount), afterExpiry: afterExpiry.map(withAccount) },
+  );
+
+  const signOutStart = await start(ACCOUNT_ON, "a", accountHost);
+  const signOutSession = signOutStart.sessionId ?? "";
+  const signOutWarm = await ticketsFor(ACCOUNT_ON, "a", signOutSession, 2);
+  const signedOut = await call(ACCOUNT_ON, { op: "revoke-account-session", userId: "a" });
+  const afterSignOut = await ticketsFor(ACCOUNT_ON, "a", signOutSession, TICKETS);
+  check(
+    "ticket account cache: a sign-out purges the cached answer, and a refused answer is never kept, so each later ticket calls the object and is refused",
+    signOutStart.ok &&
+      signOutWarm.every((result) => result.ok) &&
+      accountReads(signOutWarm[1] ?? signOutStart) === 0 &&
+      signedOut.ok &&
+      afterSignOut.every((result) => !result.ok) &&
+      accountReadsOf(afterSignOut).every((count) => count === 1),
+    {
+      warm: signOutWarm.map(withAccount),
+      signOut: summary(signedOut),
+      afterSignOut: afterSignOut.map(withAccount),
     },
   );
 } finally {

@@ -507,7 +507,8 @@ export const messages = {
   "mobile.agent.newChat.failedBody": "主機無法開始新聊天。",
   "mobile.agent.newChat.unsupported": "此主機無法透過遠端裝置開始新聊天。",
   "mobile.agent.agentNewChat.title": "助手自行開始新對話",
-  "mobile.agent.agentNewChat.footer": "對話變長時，讓助手自行開始新對話。它會先儲存筆記。",
+  "mobile.agent.agentNewChat.footer":
+    "對話變長時，讓助手自行開始新對話。它會先儲存筆記。其他助手也可以為它開啟新對話。",
   "mobile.agent.tables.title": "資料表",
   "mobile.agent.tables.loading": "資料表載入中…",
   "mobile.agent.tables.failed": "資料表載入失敗。",
@@ -747,6 +748,7 @@ export const messages = {
   "mobile.agent.folders.inShared": "{folder} 位於共享資料夾中，{agent} 已可更改它",
   "mobile.agent.folders.inFolder": "{folder} 位於已新增的 {parent} 中",
   "mobile.agent.folders.protected": "無法新增 {folder}：其中包含 OpenBot 資料或其他助手的檔案",
+  "mobile.agent.folders.wholeDrive": "{folder} 是整個磁碟。請新增其中的資料夾",
   "mobile.agent.folders.missing": "{folder} 不是主機電腦上的資料夾",
   "mobile.agent.folders.limit": { one: "最多可新增 {count} 個資料夾", other: "最多可新增 {count} 個資料夾" },
   "mobile.agent.folders.failed": "無法更改資料夾",

@@ -228,4 +228,5 @@ export const messages = {
   "status.agent.importedChatTitle": "แชทที่นำเข้า",
   "status.agent.takeoverLateCompleted": "ฉันควบคุมเบราว์เซอร์แทนในแท็บ {tabId} เสร็จแล้ว ถ่ายสแนปช็อตใหม่แล้วทำต่อ",
   "status.agent.takeoverLateCancelled": "ฉันยกเลิกการควบคุมเบราว์เซอร์แทนในแท็บ {tabId} แล้ว อย่าลองอีกจนกว่าฉันจะขอ",
+  "status.agent.questionLateSkipped": "ฉันข้ามคำถามนี้",
 } as const satisfies PartialTranslation<typeof source>;

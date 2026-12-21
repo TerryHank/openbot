@@ -529,7 +529,7 @@ export const messages = {
   "mobile.agent.newChat.unsupported": "Dieser Host kann keinen neuen Chat von einem Remote-Gerät aus starten.",
   "mobile.agent.agentNewChat.title": "Agent startet neue Chats",
   "mobile.agent.agentNewChat.footer":
-    "Der Agent darf einen neuen Chat starten, wenn sein Chat lang wird. Er speichert vorher Notizen.",
+    "Der Agent darf einen neuen Chat starten, wenn sein Chat lang wird. Er speichert vorher Notizen. Andere Agenten können auch einen für ihn starten.",
   "mobile.agent.tables.title": "Tabellen",
   "mobile.agent.tables.loading": "Tabellen werden geladen…",
   "mobile.agent.tables.failed": "Die Tabellen konnten nicht geladen werden.",
@@ -778,6 +778,7 @@ export const messages = {
   "mobile.agent.folders.inFolder": "{folder} liegt im bereits hinzugefügten Ordner {parent}",
   "mobile.agent.folders.protected":
     "Du kannst {folder} nicht hinzufügen: Der Ordner enthält OpenBot-Daten oder Dateien anderer Agenten",
+  "mobile.agent.folders.wholeDrive": "{folder} ist ein ganzes Laufwerk. Füge einen Ordner darin hinzu",
   "mobile.agent.folders.missing": "{folder} ist kein Ordner auf dem Host-Computer",
   "mobile.agent.folders.limit": {
     one: "Du kannst höchstens {count} Ordner hinzufügen",

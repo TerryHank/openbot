@@ -59,7 +59,7 @@ import { formatUsageReset, usageWindowLabel } from "../features/account/account-
 import { Check, ChevronDown } from "../icons";
 import { currentText, type TextValue, useText } from "../text";
 import { createScrollFades } from "./createScrollFades";
-import { findModelOption, isApiKeyAccount, providerAccountName } from "./provider-accounts";
+import { findModelOption, isApiKeyAccount, isPlanlessAccount, providerAccountName } from "./provider-accounts";
 import {
   customProviderIds,
   groupPickerModels,
@@ -186,7 +186,7 @@ export function ProviderModelPicker(props: ProviderModelPickerProps) {
     if (!pool) return null;
     const accounts = status?.accounts ?? [];
     const members = accounts.filter(
-      (account) => !isApiKeyAccount(account.id, rail) && !account.usesApiKey && !pool.leftOut.includes(account.id),
+      (account) => !isPlanlessAccount(account.id, rail) && !account.usesApiKey && !pool.leftOut.includes(account.id),
     );
     const accountsText = t("provider.account.count", { count: members.length });
     const summary = t("provider.account.poolCount", { accounts: accountsText });
@@ -207,7 +207,7 @@ export function ProviderModelPicker(props: ProviderModelPickerProps) {
     if (railPool(rail))
       return accounts.filter(
         (account) =>
-          isApiKeyAccount(account.id, rail) || (account.usesApiKey && account.id !== DEFAULT_PROVIDER_ACCOUNT_ID),
+          isPlanlessAccount(account.id, rail) || (account.usesApiKey && account.id !== DEFAULT_PROVIDER_ACCOUNT_ID),
       );
     return accounts.length > 1 ? accounts : [];
   };

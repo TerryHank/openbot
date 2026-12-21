@@ -547,7 +547,7 @@ export const messages = {
   "mobile.agent.newChat.unsupported": "Этот хост не позволяет начать новый чат с удалённого устройства.",
   "mobile.agent.agentNewChat.title": "Агент начинает новые чаты",
   "mobile.agent.agentNewChat.footer":
-    "Агент может начать новый чат, когда его чат становится длинным. Сначала он сохраняет заметки.",
+    "Агент может начать новый чат, когда его чат становится длинным. Сначала он сохраняет заметки. Другие агенты тоже могут начать для него новый чат.",
   "mobile.agent.tables.title": "Таблицы",
   "mobile.agent.tables.loading": "Загрузка таблиц…",
   "mobile.agent.tables.failed": "Не удалось загрузить таблицы.",
@@ -834,6 +834,7 @@ export const messages = {
   "mobile.agent.folders.inShared": "Папка {folder} находится в общей папке, поэтому {agent} уже может её изменять",
   "mobile.agent.folders.inFolder": "Папка {folder} находится в уже добавленной папке {parent}",
   "mobile.agent.folders.protected": "Нельзя добавить папку {folder}: в ней данные OpenBot или файлы других агентов",
+  "mobile.agent.folders.wholeDrive": "{folder} — это весь диск. Добавьте папку внутри него",
   "mobile.agent.folders.missing": "{folder} не является папкой на компьютере хоста",
   "mobile.agent.folders.limit": {
     one: "Можно добавить не больше {count} папки",

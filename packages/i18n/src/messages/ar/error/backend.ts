@@ -271,6 +271,8 @@ export const messages = {
   "error.backend.agentWaitOwnChatOnly":
     "افتح انتظارًا في دردشتك أو في سلسلة جانبية. لا يمكن لمحادثة قناة أو مراسلة أن تنتظر.",
   "error.backend.agentWaitNoteRequired": "اكتب ملاحظة قصيرة توضح سبب الانتظار.",
+  "error.backend.agentWaitUnknownFields":
+    "{fields}: ليس حقلًا في openbot.await_event. أدخل note فقط، وroutineId عند الحاجة. ينشئ OpenBot قيمة waitId ويعيدها في النتيجة.",
   "error.backend.agentWaitRoutineGone": "ليس لدى هذا الوكيل مهمة دورية بهذا المعرّف.",
   "error.backend.agentWaitNoRoutine":
     "لا يوقظ الانتظار إلا تشغيل إحدى مهامك الدورية، وليس لديك أي مهمة دورية. أنشئ واحدة باستخدام openbot.create_routine، ثم افتح الانتظار.",
@@ -381,6 +383,8 @@ export const messages = {
     "تعذّر على OpenBot بدء اتصال تسجيل الدخول المحلي لهذا الخادم. أعد تشغيل OpenBot، ثم حاول مرة أخرى.",
   "error.backend.mcpOAuthSignInNeeded":
     "انتهى تسجيل الدخول إلى خادم MCP هذا. يجب على المستخدم تسجيل الدخول إليه مرة أخرى في OpenBot.",
+  "error.backend.mcpOAuthScopeUnavailable":
+    "يحتاج خادم MCP لهذا الطلب إلى وصول أكثر مما يستطيع تسجيل دخول Google في OpenBot أن يمنحه. يبقى تسجيل الدخول للأدوات الأخرى، ولا يستطيع تسجيل دخول جديد أن يمنح هذا الوصول. يستطيع المستخدم تنفيذ هذا الإجراء في التطبيق نفسه، مثلًا في صفحته على الويب، أو حفظ تطبيق تسجيل دخول خاص به لهذا الخادم في OpenBot.",
   "error.backend.mcpServerUnreachable": "تعذّر على OpenBot الوصول إلى الخادم. تحقق من URL ومن شبكتك.",
   "error.backend.mcpServerCertificateUntrusted":
     "لا يثق OpenBot بشهادة الأمان لهذا الخادم. تأكد من أن الكمبيوتر الذي يشغّل OpenBot يثق بها. إذا وثقت بها بعد بدء OpenBot، فأغلق OpenBot على ذلك الكمبيوتر ثم افتحه مرة أخرى.",

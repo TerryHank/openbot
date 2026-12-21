@@ -497,7 +497,8 @@ export const messages = {
   "mobile.agent.newChat.failedBody": "โฮสต์เริ่มแชทใหม่ไม่สำเร็จ",
   "mobile.agent.newChat.unsupported": "โฮสต์นี้เริ่มแชทใหม่จากอุปกรณ์ระยะไกลไม่ได้",
   "mobile.agent.agentNewChat.title": "เอเจนต์เริ่มแชทใหม่เอง",
-  "mobile.agent.agentNewChat.footer": "ให้เอเจนต์เริ่มแชทใหม่เมื่อแชทยาวเกินไป เอเจนต์จะบันทึกโน้ตก่อน",
+  "mobile.agent.agentNewChat.footer":
+    "ให้เอเจนต์เริ่มแชทใหม่เมื่อแชทยาวเกินไป เอเจนต์จะบันทึกโน้ตก่อน เอเจนต์อื่นก็เริ่มแชทใหม่ให้เอเจนต์นี้ได้เช่นกัน",
   "mobile.agent.tables.title": "ตาราง",
   "mobile.agent.tables.loading": "กำลังโหลดตาราง…",
   "mobile.agent.tables.failed": "โหลดตารางไม่สำเร็จ",
@@ -730,6 +731,7 @@ export const messages = {
   "mobile.agent.folders.inShared": "{folder} อยู่ในโฟลเดอร์ที่แชร์ {agent} จึงเปลี่ยนได้อยู่แล้ว",
   "mobile.agent.folders.inFolder": "{folder} อยู่ใน {parent} ซึ่งเพิ่มไว้แล้ว",
   "mobile.agent.folders.protected": "เพิ่ม {folder} ไม่ได้: โฟลเดอร์นี้มีข้อมูล OpenBot หรือไฟล์ของเอเจนต์อื่น",
+  "mobile.agent.folders.wholeDrive": "{folder} คือทั้งไดรฟ์ ให้เพิ่มโฟลเดอร์ที่อยู่ข้างใน",
   "mobile.agent.folders.missing": "{folder} ไม่ใช่โฟลเดอร์บนคอมพิวเตอร์โฮสต์",
   "mobile.agent.folders.limit": { other: "เพิ่มได้สูงสุด {count} โฟลเดอร์" },
   "mobile.agent.folders.failed": "เปลี่ยนโฟลเดอร์ไม่สำเร็จ",

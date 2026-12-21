@@ -11,6 +11,8 @@ export const messages = {
   "error.agent.historyArgumentsInvalid":
     "歷史記錄引數不正確：{detail} 請更正引數後重試。openbot.tool_describe 可提供架構。",
   "error.agent.toolRequestInvalid": "工具發現的引數無效。請使用宣告的結構和原始的限定工具名稱。",
+  "error.agent.mcpTaskToolsOff":
+    "工具未執行。在其他伺服器或應用傳送的任務中，OpenBot 工具已關閉。只有傳送方的存取權限允許時，委派才會執行。不要在該任務中嘗試其他 OpenBot 工具。以文字給出你的回答。如果傳送該任務的伺服器有接受檔案的工具，你可以用它傳送檔案。",
   "error.agent.toolCallArgumentsNotObject":
     "工具未執行。在 tool_call 中，arguments 必須是 JSON 物件，而不是文字。請將 arguments 作為物件，再次傳送呼叫。",
   "error.agent.toolCallDiscoveryTool":
@@ -184,6 +186,7 @@ export const messages = {
     "Claude 無法在這台電腦上使用沙盒，因此「僅工作區」對它不可用。請在助手設定中選擇完全訪問或其他供應商。",
   "error.agent.claudeSandboxBlocked":
     "「僅工作區」需要 Claude 沙盒，但 Claude 無法在這台電腦上啟動它，所以助手的命令會失敗。請在助手設定中選擇完全訪問或其他供應商。",
+  "error.agent.claudeModelRestricted": "你的組織不允許使用 {requested}，因此 Claude 使用 {effective}。",
   "error.agent.screenCaptureOff": "該助手的螢幕擷取已關閉。使用者可以在助手設定中開啟 Computer Use。",
   "error.agent.screenCaptureUnavailable": "這台電腦無法使用螢幕擷取。",
   "error.agent.screenCaptureShared": "在 Slack、Discord 或 Telegram 對話中無法使用螢幕擷取，因為其他人會拿到它的檔案。",

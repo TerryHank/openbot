@@ -509,7 +509,8 @@ export const messages = {
   "mobile.agent.newChat.failedBody": "המארח לא הצליח להתחיל צ'אט חדש.",
   "mobile.agent.newChat.unsupported": "המארח הזה לא יכול להתחיל צ'אט חדש מהתקן מרוחק.",
   "mobile.agent.agentNewChat.title": "הסוכן מתחיל צ'אטים חדשים",
-  "mobile.agent.agentNewChat.footer": "מאפשר לסוכן להתחיל צ'אט חדש כשהצ'אט שלו ארוך. הוא שומר הערות קודם.",
+  "mobile.agent.agentNewChat.footer":
+    "מאפשר לסוכן להתחיל צ'אט חדש כשהצ'אט שלו ארוך. הוא שומר הערות קודם. גם סוכנים אחרים יכולים להתחיל לו צ'אט חדש.",
   "mobile.agent.tables.title": "טבלאות",
   "mobile.agent.tables.loading": "טוען טבלאות…",
   "mobile.agent.tables.failed": "לא ניתן לטעון את הטבלאות.",
@@ -763,6 +764,7 @@ export const messages = {
   "mobile.agent.folders.inShared": "{folder} נמצאת בתיקייה המשותפת, ולכן {agent} כבר יכול לשנות אותה",
   "mobile.agent.folders.inFolder": "{folder} נמצאת ב-{parent}, שכבר נוספה",
   "mobile.agent.folders.protected": "אי אפשר להוסיף את {folder}: היא מכילה נתונים של OpenBot או קבצים של סוכנים אחרים",
+  "mobile.agent.folders.wholeDrive": "{folder} הוא כונן שלם. אפשר להוסיף תיקייה שבתוכו",
   "mobile.agent.folders.missing": "{folder} אינה תיקייה במחשב המארח",
   "mobile.agent.folders.limit": {
     one: "אפשר להוסיף לכל היותר תיקייה אחת",

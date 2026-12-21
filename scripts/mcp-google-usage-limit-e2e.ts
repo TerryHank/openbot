@@ -157,7 +157,7 @@ const oauth: McpOAuthAuthority = {
   },
   refreshAccessToken: () => Effect.succeed(null),
   endRefusedSignIn: () => Effect.succeed(false),
-  recordScopeRefusal: () => Effect.void,
+  recordScopeRefusal: () => Effect.succeed("sign-in"),
   signIn: () => null,
   cancelSignIn: () => false,
   signInLink: () => null,

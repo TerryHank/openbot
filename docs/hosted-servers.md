@@ -1589,6 +1589,11 @@ always takes over. When `sync` has erased a Contabo machine after a deleted, arc
 it sets `0`, and the Worker prepares the machine again. A lost restore or a lost first start sets `NULL`:
 the machine can have data, so an operator looks at it first. Each purchase, adoption and repeated
 self-prepare sends a pool alert; a failed run logs the error and alerts at most once an hour.
+A machine that Contabo keeps in `pending_payment` or `verification_required` is counted as a machine in
+progress, so the Worker does not buy another one, but it can never start. The Worker names each such
+machine in an hourly alert ("wait for the account owner"). Pay the invoice or finish the verification at
+Contabo; the next run then prepares the machine. On 2026-12-21, 5 machines waited 2 days in
+`pending_payment` with no alert, and the pool had no ready VPS01.
 
 Measured on 2026-12-02 with `contabo:203809804` and this user data: Contabo's package upgrade took about
 2.5 minutes, the self-prepare 1.5 minutes, and the machine asked for a server 4 minutes after the
@@ -1682,9 +1687,11 @@ characters of the server ID. The Worker cannot do that: it has no Leaseweb key.
 
 The operator keeps the buffer. `status` shows, for each location and product, the free machines and
 how many are ready, and names each free machine that is not ready. The `hosted_pool_snapshot` event
-has the same number (`ready`). After `sync` reinstalls a machine, run `prepare` for it, so that the
-next customer can get it. A machine that `move` uses loses its token first: `move` stops when a new
-server got the machine in that moment.
+has the same number (`ready`). `sync` prepares each machine that it reinstalls at its end, so that the
+next customer can get it. Before `move` takes a machine from boat, it sets `move_started_at` on the boat
+row of the server, so `sync` does not offer the machine again. It clears the field when it writes the
+machine in the row, or when it stops before. A machine that `move` uses loses its token first: `move`
+stops when a new server got the machine in that moment.
 
 A machine of the pool is not the boat image:
 
@@ -1976,7 +1983,10 @@ still uses the sandbox. The downtime is the export, the copy, the import and the
    `archived` and stops when the stop becomes `failing`. Do not start the sandbox again while the VPS
    runs: two hosts would have one ID.
 8. On the VPS: `move-from-boat.sh start`. It refuses when the import is not complete or when
-   `openbot.db` changed after the import, then enables and starts `openbot.service`. A machine with
+   `openbot.db` changed after the import. It writes the imported files to the disk (`sync`) first:
+   after a large import, the `sync` in the keyring step of `openbot.service` took more than the 90 s
+   start limit, systemd stopped the start, and the server was offline 5 more minutes (2026-12-21).
+   Then it enables and starts `openbot.service`. A machine with
    no display manager does not wait for the boat desktop: OpenBot uses two virtual displays at once.
    Confirm in the web client that the server is online and that an agent answers. Set the Leaseweb
    reference.
@@ -2634,7 +2644,7 @@ bunx dotenvx run -f apps/auth-api/.env.production -fk <root>/.env.keys -- \
 | `buy <starter\|standard\|pro> [--count=<n>] [--keys=<file>]` | Contabo only. Buys 1 to 10 machines for the plan through the Contabo API (see [Contabo VPS](#contabo-vps)), each with a new reference `pool-<12 hex>`, and adds each to the pool. Run `prepare` for each when Contabo shows it `running`. |
 | `add <machine>...` | Adds bought machines. A machine is a Leaseweb VPS ID, or `contabo:<instance ID>`. It reads the location and the product from Leaseweb or Contabo, and sets the reference `pool` (`pool-<12 hex>` on Contabo) when the machine has none. It refuses a machine with another reference, and a Contabo machine of a region or product that the pool does not use. |
 | `remove <machine>...` | Takes a free machine out of the pool, for example before its contract ends. It refuses a machine that a server has. |
-| `sync` | Stops OpenBot where a plan ended, starts it where the owner renewed, and reinstalls each machine of a deleted server. It reinstalls only a machine of the pool. It also sets the reference of each machine on which a new server started, and `pool` on each free machine with the old `pool-free` or an owner reference. It changes no other reference. |
+| `sync` | Stops OpenBot where a plan ended, starts it where the owner renewed, and reinstalls each machine of a deleted server. It reinstalls only a machine of the pool. It also sets the reference of each machine on which a new server started, and `pool` on each free machine with the old `pool-free` or an owner reference. It changes no other reference. At its end, it runs `prepare` for each free Leaseweb machine that has no offer, so a machine that it frees is ready for a new server after the run. A machine that fails is in the log, and the run ends with an error. A machine that has the data of a server is not changed: the log tells you to run `prepare --reinstall`. While a move runs (`move_started_at` in the last 6 hours, also on the boat row of a `move` from boat until the row names the machine), `sync` prepares no more machines, offers none, and ends with an error, because the target of the move has no offer either. Do not run `move` while `sync` runs: while `sync` installs a free machine, the machine has no offer and no mark, so `move` can take it. The Worker prepares a free Contabo machine. |
 | `prepare <machine>... [--keys=<file>] [--reinstall]` | Installs the newest release, disabled, on free machines, runs the bootstrap with the operator keys of the core server and of `<file>`, restarts each machine, and offers it for a new server. A prepared machine with no server data and an older OpenBot gets the newest release (`move-from-boat.sh upgrade`); `move` does the same. A disabled OpenBot does not update itself. A machine that got its hosting scripts from 2026-12-03 or later installs each release that its updater stages while it waits. `prepare` skips a ready machine (an offer, and a report in the last 150 s), so it gets no new hosting scripts. To give them to an older machine, first clear its offer in D1 as `#withdrawOffer` does (`assign_token_hash`, `seen_at` and `prepare_requested_at` to `NULL`, only when no server has the machine), then run `prepare`. A free machine that has the data of a server (a start that failed) is skipped; `--reinstall` erases it first. |
 | `move <server ID> <machine \| auto> [--keys=<file>]` | Moves one server from boat to a free machine. See [Move a server from boat](#move-a-server-from-boat). It prepares the machine when necessary. The machine takes no new server from then on. `auto` selects the machine when the move starts, and takes the next one when a new customer gets it first. |
 
@@ -2681,7 +2691,7 @@ Each message is one line: an emoji and a bold word for the event, then the parts
 | A purchase takes a machine and leaves 0 or 1 free machines of that product in that location | `🔴 **Pool** <location> <product> · 0 free left` (`🟠` for 1) | Buy and `prepare` machines. |
 | A server starts on boat: no ready machine, the pool query failed, or its pool machine did not start it | `⛵ **Boat start** · <plan> server · <currency> · <server ID prefix> · <reason>` | `move` it when a machine is ready. `leaseweb-pool.ts boat` lists it. |
 | A pool start is lost (no sign-in in 4 minutes) | `🛠️ **Pool start lost** · <plan> server · <server ID prefix> · machine <host ID> · prepare it again` | `prepare --reinstall` the machine. |
-| `sync` puts the data of an ended plan in B2 and frees its machine | ``📦 **Archived** · <plan> server · `<email>` · <server ID prefix> · <size> in B2 · VPS <VPS ID> free · <cancelled or payment failed> · <time>`` | `prepare` the machine. |
+| `sync` puts the data of an ended plan in B2 and frees its machine | ``📦 **Archived** · <plan> server · `<email>` · <server ID prefix> · <size> in B2 · VPS <VPS ID> free · <cancelled or payment failed> · <time>`` | Nothing: the same `sync` prepares the machine at its end. When that fails, `prepare` the machine. |
 | `sync` cannot archive the data of an ended plan | `🛠️ **Archive failed** · <plan> server · <server ID prefix> · machine <host ID> · data erased after <date> with no archive · see the sync log` | Read the sync log and fix the cause before that date. The message has no error text, because the error can have output of the machine. |
 | A restore fails: the machine reports it, the machine has no `restoreVersion`, or no report comes in 3 hours | `🛠️ **Pool restore lost** · <plan> server · <server ID prefix> · machine <host ID> · <reason>` | Examine the machine; it can have customer data. `prepare --reinstall` it. |
 | An archived server waits for a restore machine: no ready machine, or `restore_failures` reached 2 | `🛠️ **Restore waits** · <plan> server · <currency> · <server ID prefix> · <reason>` | Add or `prepare` a machine, or examine the archive and set `restore_failures = 0`. |

@@ -224,6 +224,11 @@ export const messages = {
   "provider.cursorKey.descriptionHost":
     "Chaque compte Cursor après le premier utilise une clé d’API. Créez une clé dans le tableau de bord Cursor, sous Integrations, puis collez-la ici. La clé est enregistrée sur l’hôte.",
   "provider.cursorKey.label": "Clé d’API Cursor",
+  "provider.openCodeAccountKey.title": "Ajouter un compte OpenCode Go",
+  "provider.openCodeAccountKey.description":
+    "Chaque compte OpenCode après le premier utilise une clé OpenCode Go. Créez une clé dans la console OpenCode et collez-la ici. La clé est enregistrée sur cet ordinateur.",
+  "provider.openCodeAccountKey.descriptionHost":
+    "Chaque compte OpenCode après le premier utilise une clé OpenCode Go. Créez une clé dans la console OpenCode et collez-la ici. La clé est enregistrée sur l’hôte.",
   "provider.inceptionKey.title": "Clé d’API Inception",
   "provider.inceptionKey.description":
     "Enregistrez une clé d’API Inception sur cet ordinateur pour utiliser les modèles Mercury. OpenBot les exécute dans la CLI Pi qu’il télécharge.",

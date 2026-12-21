@@ -546,7 +546,7 @@ export const messages = {
   "mobile.agent.newChat.unsupported": "Ten host nie może rozpocząć nowego czatu ze zdalnego urządzenia.",
   "mobile.agent.agentNewChat.title": "Agent rozpoczyna nowe czaty",
   "mobile.agent.agentNewChat.footer":
-    "Agent może rozpocząć nowy czat, gdy jego czat staje się długi. Najpierw zapisuje notatki.",
+    "Agent może rozpocząć nowy czat, gdy jego czat staje się długi. Najpierw zapisuje notatki. Inni agenci też mogą rozpocząć nowy czat za niego.",
   "mobile.agent.tables.title": "Tabele",
   "mobile.agent.tables.loading": "Wczytywanie tabel…",
   "mobile.agent.tables.failed": "Nie udało się wczytać tabel.",
@@ -831,6 +831,7 @@ export const messages = {
   "mobile.agent.folders.inShared": "Folder {folder} jest w folderze współdzielonym, więc {agent} już może go zmieniać",
   "mobile.agent.folders.inFolder": "Folder {folder} jest w folderze {parent}, który jest już dodany",
   "mobile.agent.folders.protected": "Nie możesz dodać folderu {folder}: zawiera dane OpenBot lub pliki innych agentów",
+  "mobile.agent.folders.wholeDrive": "{folder} to cały dysk. Dodaj folder w nim",
   "mobile.agent.folders.missing": "{folder} nie jest folderem na komputerze hosta",
   "mobile.agent.folders.limit": {
     one: "Możesz dodać maksymalnie {count} folder",

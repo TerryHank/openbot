@@ -698,7 +698,7 @@ async function runSignInChecks() {
               )
           : Effect.succeed(null),
       refresh: (url, rejected) => oauth.refreshAccessToken(url, rejected),
-      scopeRefused: () => Effect.void,
+      scopeRefused: () => Effect.succeed("sign-in"),
       signInEnded: (url) => !oauth.signedIn(url),
     });
 
