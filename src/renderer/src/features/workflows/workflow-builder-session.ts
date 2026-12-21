@@ -1,6 +1,7 @@
 import { removeAttachmentReferences, serializeAttachmentReference } from "@openbot/contracts/attachment-references";
 import { INPUT_LIMITS } from "@openbot/contracts/input-limits";
 import {
+  type AgentStatus,
   type AgentTask,
   type ClientAgentModelOption,
   type ConversationMessage,
@@ -165,6 +166,7 @@ export function createWorkflowBuilderSession(options: {
   name: () => string;
   graph: () => WorkflowGraph | undefined;
   models: () => readonly ClientAgentModelOption[];
+  status: () => AgentStatus;
 }) {
   const { host, workflowId } = options;
   const [state, setState] = createStore<BuilderState>({
@@ -289,6 +291,14 @@ export function createWorkflowBuilderSession(options: {
     if (disposed) return;
     open();
   };
+
+  const providerOff = createMemo(() => {
+    const provider = state.runtime?.provider;
+    return options.status().providers?.some((row) => row.id === provider && row.off === true) === true;
+  });
+  createEffect(providerOff, (off) => {
+    if (off && !untrack(() => state.sending)) reload();
+  });
 
   const stopEvents = host.builder.onEvent(applyEvent, reload);
   let follows = Promise.resolve();
