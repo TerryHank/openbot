@@ -51,6 +51,7 @@ import { type Zippable, zip } from "fflate";
 import type { AgentService } from "../../backend/agent-service";
 import { causeHelpers, runCauseEffect } from "../../backend/effect-boundary";
 import type { MailboxStore } from "../../backend/mailbox-store";
+import { withoutLocationSuffix } from "../../backend/workspace-paths";
 import { openWithXdg } from "../external-link-opener";
 import { filePreviewFromBytes, localFilePreview, mimeTypeForName } from "../file-preview";
 import { filePreviewPages } from "../file-preview-pages";
@@ -175,8 +176,9 @@ export function attachmentIpcHandlers({
     action: FileAction | undefined,
   ) {
     if (action === "download") {
-      const filePath = await chooseSavePath(getMainWindow(), translate, safeFileName(remotePath) || "file");
-      if (filePath) await writeFile(filePath, (await download()).bytes, { mode: 0o600 });
+      const suggestedName = safeFileName(withoutLocationSuffix(remotePath)) || "file";
+      const filePath = await chooseSavePath(getMainWindow(), translate, suggestedName);
+      if (filePath) await saveDownloadTo(filePath, async () => (await download()).bytes);
       return;
     }
     const cached = await cacheRemoteFile(directory, cacheKey, await download());
@@ -475,12 +477,18 @@ export function openAttachmentForServer(
           ? await chooseSavePath(getMainWindow(), translate, safeFileName(input.name) || "attachment")
           : null;
       if (chosenPath === undefined) return;
-      const downloaded = await runCauseEffect(
-        remoteServers.downloadAttachment(input.attachmentId, target, false, input.size),
-      ).catch((error: unknown) => {
-        if (error instanceof AttachmentDownloadStopped && input.action !== "save") return null;
-        throw error;
-      });
+      const downloadRemote = () =>
+        runCauseEffect(remoteServers.downloadAttachment(input.attachmentId, target, false, input.size)).catch(
+          (error: unknown) => {
+            if (error instanceof AttachmentDownloadStopped && input.action !== "save") return null;
+            throw error;
+          },
+        );
+      if (chosenPath) {
+        await saveDownloadTo(chosenPath, async () => (await downloadRemote())?.bytes ?? null);
+        return;
+      }
+      const downloaded = await downloadRemote();
       if (!downloaded) return;
       const suggestedName = basename(downloaded.name) || `attachment-${input.attachmentId}`;
       if (input.action === "save") {
@@ -488,7 +496,7 @@ export function openAttachmentForServer(
         return;
       }
       if (input.action === "download") {
-        const filePath = chosenPath ?? (await chooseSavePath(getMainWindow(), translate, suggestedName));
+        const filePath = await chooseSavePath(getMainWindow(), translate, suggestedName);
         if (!filePath) return;
         await writeFile(filePath, downloaded.bytes, { mode: 0o600 });
         return;
@@ -543,6 +551,31 @@ function safeFileName(name: string): string {
       ?.replace(/[<>:"|?*\p{Cc}]/gu, "-")
       .replace(/[. ]+$/g, "") ?? ""
   );
+}
+
+const pendingSavePaths = new Map<string, symbol>();
+
+async function saveDownloadTo(filePath: string, download: () => Promise<Uint8Array | null>): Promise<void> {
+  const claim = Symbol(filePath);
+  pendingSavePaths.set(filePath, claim);
+  const stillClaimed = () => pendingSavePaths.get(filePath) === claim;
+  const reservedEmptyFile = await writeFile(filePath, new Uint8Array(), { mode: 0o600, flag: "wx" }).then(
+    () => true,
+    () => false,
+  );
+  const releaseReservation = async () => {
+    if (reservedEmptyFile && stillClaimed()) await rm(filePath, { force: true });
+  };
+  try {
+    const bytes = await download().catch(async (error: unknown) => {
+      await releaseReservation();
+      throw error;
+    });
+    if (!bytes) await releaseReservation();
+    else if (stillClaimed()) await writeFile(filePath, bytes, { mode: 0o600 });
+  } finally {
+    if (stillClaimed()) pendingSavePaths.delete(filePath);
+  }
 }
 
 const SAVE_NAME_ATTEMPTS = 1000;
