@@ -1,5 +1,5 @@
 import type { DatabaseSync } from "node:sqlite";
-import { databaseRow, databaseRows, requiredNumberColumn, requiredStringColumn } from "./database-rows";
+import { databaseRows, requiredNumberColumn, requiredStringColumn } from "./database-rows";
 
 export interface StorageThread {
   threadId: string;
@@ -37,16 +37,29 @@ export function storageThreads(db: DatabaseSync, agentId?: string, threadId?: st
 }
 
 export function storageThreadSize(db: DatabaseSync, threadId: string): StorageThreadSize {
-  const row = databaseRow(
+  return storageThreadSizes(db, [{ threadId }]).get(threadId) ?? { messageCount: 0, bytes: 0 };
+}
+
+export function storageThreadSizes(
+  db: DatabaseSync,
+  threads: readonly Pick<StorageThread, "threadId">[],
+): Map<string, StorageThreadSize> {
+  const sizes = new Map<string, StorageThreadSize>();
+  if (!threads.length) return sizes;
+  const rows = databaseRows(
     db
       .prepare(
-        `SELECT COUNT(*) AS message_count, COALESCE(SUM(length(CAST(message_json AS BLOB))), 0) AS bytes
-         FROM projection_thread_messages WHERE thread_id = ?`,
+        `SELECT thread_id, COUNT(*) AS message_count, COALESCE(SUM(length(CAST(message_json AS BLOB))), 0) AS bytes
+         FROM projection_thread_messages WHERE thread_id IN (${threads.map(() => "?").join(",")}) GROUP BY thread_id`,
       )
-      .get(threadId),
+      .all(...threads.map((thread) => thread.threadId)),
   );
-  if (!row) return { messageCount: 0, bytes: 0 };
-  return { messageCount: requiredNumberColumn(row, "message_count"), bytes: requiredNumberColumn(row, "bytes") };
+  for (const row of rows)
+    sizes.set(requiredStringColumn(row, "thread_id"), {
+      messageCount: requiredNumberColumn(row, "message_count"),
+      bytes: requiredNumberColumn(row, "bytes"),
+    });
+  return sizes;
 }
 
 export function storagePlacementPage(
