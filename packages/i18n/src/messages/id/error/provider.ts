@@ -491,6 +491,10 @@ export const messages = {
     "Saldo kredit akun Claude Anda terlalu rendah. Beberapa permintaan, seperti mode cepat, menggunakan kredit pemakaian meskipun kuota paket Claude Anda masih tersisa. Tambahkan kredit pemakaian di akun Claude atau pilih model lain di menu model agen.",
   "error.provider.claudeExternalApiKeyRefused":
     "Claude Code menggunakan kunci API Anthropic yang tidak valid sebagai pengganti paket Claude Anda. Hapus kunci dari pengaturan Claude Code atau variabel lingkungan, lalu mulai ulang OpenBot.",
+  "error.provider.claudeEnvTokenRefused":
+    "Claude menolak token masuk di CLAUDE_CODE_OAUTH_TOKEN. Masuk lagi tidak menggantikannya. Hapus atau ganti variabel itu di lingkungan atau pengaturan Claude Code pada komputer yang menjalankan OpenBot, lalu mulai ulang OpenBot.",
+  "error.provider.claudeEnvTokenRefusedSetting":
+    "Claude menolak token masuk di CLAUDE_CODE_OAUTH_TOKEN, di bagian Lingkungan pada pengaturan Claude. Masuk lagi tidak menggantikannya. Hapus atau ganti variabel itu di sana, lalu kirim pesan Anda lagi.",
   "error.provider.claudeCustomEndpointBilling":
     "Claude Code mengirim permintaan ke {host}, bukan ke Anthropic. Alamat API ini ditetapkan di pengaturan Claude Code atau variabel lingkungan. {host} menolak permintaan karena saldo akun, bukan karena paket Claude Anda. Tambahkan dana ke akun {host} atau pilih model lain di menu model agen.\n{detail}",
   "error.provider.claudeServiceBlocked":
