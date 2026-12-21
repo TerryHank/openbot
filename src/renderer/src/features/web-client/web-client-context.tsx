@@ -465,6 +465,22 @@ export function createWebWorkspace(
     const missing = listedPrompts.prompts.filter((prompt) => !known.has(String(prompt.requestId)));
     return missing.length > 0 ? [...prompts, ...missing] : prompts;
   }
+  let unconfirmedPromptIds = new Set<string>();
+  function keepPromptsUnconfirmed(prompts: readonly { requestId: string | number }[]): void {
+    for (const prompt of prompts) unconfirmedPromptIds.add(String(prompt.requestId));
+  }
+  function withoutUnconfirmedPrompts<Prompt extends { requestId: string | number }>(
+    prompts: Prompt[],
+    confirmed: readonly { requestId: string | number }[],
+  ): Prompt[] {
+    if (unconfirmedPromptIds.size === 0) return prompts;
+    const unconfirmed = unconfirmedPromptIds;
+    unconfirmedPromptIds = new Set();
+    const confirmedIds = new Set(confirmed.map((prompt) => String(prompt.requestId)));
+    return prompts.filter(
+      (prompt) => !unconfirmed.has(String(prompt.requestId)) || confirmedIds.has(String(prompt.requestId)),
+    );
+  }
   function forgetListedPrompt(requestId: string | number): void {
     if (promptListRead !== "idle") resolvedDuringPromptListRead.add(String(requestId));
     listedPrompts.prompts = listedPrompts.prompts.filter((prompt) => String(prompt.requestId) !== String(requestId));
@@ -489,7 +505,7 @@ export function createWebWorkspace(
             .map((prompt) => ({ ...prompt, type: "prompt" as const })),
         };
         setState((draft) => {
-          draft.prompts = withListedPrompts(draft.prompts);
+          draft.prompts = withListedPrompts(withoutUnconfirmedPrompts(draft.prompts, listedPrompts.prompts));
         });
       })
       .catch(() => undefined)
@@ -624,6 +640,7 @@ export function createWebWorkspace(
             draft.backgroundWork = {};
             draft.threadContextStates = {};
             if (update.code) draft.prompts = [];
+            else keepPromptsUnconfirmed(draft.prompts);
             draft.progress = {};
             draft.takeovers = [];
             draft.browserControlState = { sessions: [] };
@@ -699,8 +716,14 @@ export function createWebWorkspace(
               ),
               attentionComplete,
             );
-            if (attentionComplete) listedPrompts = { generation, prompts: [] };
-            else draft.prompts = withListedPrompts(draft.prompts);
+            if (attentionComplete) {
+              listedPrompts = { generation, prompts: [] };
+              unconfirmedPromptIds = new Set();
+            } else {
+              if (!runtime.listPendingPrompts)
+                draft.prompts = withoutUnconfirmedPrompts(draft.prompts, event.snapshot.pendingPrompts);
+              draft.prompts = withListedPrompts(draft.prompts);
+            }
             draft.takeovers = reconcilePendingRequests(
               draft.takeovers,
               event.snapshot.pendingBrowserTakeovers,
@@ -1531,6 +1554,7 @@ export function createWebWorkspace(
       draft.threadContextStates = {};
       draft.takeovers = [];
       draft.browserControlState = { sessions: [] };
+      if (keepWorkspace) keepPromptsUnconfirmed(draft.prompts);
       if (!keepWorkspace) {
         draft.prompts = [];
         draft.progress = {};
