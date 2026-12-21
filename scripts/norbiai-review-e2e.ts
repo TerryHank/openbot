@@ -215,7 +215,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 const args = process.argv.slice(2);
 const arg = (flag) => args[args.indexOf(flag) + 1];
 const settings = JSON.parse(readFileSync(arg("--settings"), "utf8"));
-assert.equal(arg("--model"), "gemini-4-neon");
+assert.equal(arg("--model"), "claude-opus-5-5");
 assert.equal(arg("--agent"), "norbiai");
 const profile = readFileSync(".agents/agents/norbiai.md", "utf8");
 assert(args.includes("--sandbox") && args.includes("--no-server") && args.includes("--disable-slash-commands"));
@@ -403,7 +403,7 @@ function runRunner(repoDir: string, binDir: string, stepPath: string, envOverrid
       GITHUB_RUN_ID: "555",
       GH_TOKEN: "test-token",
       PR_NUMBER: "42",
-      MODEL: "gemini-4-neon",
+      MODEL: "claude-opus-5-5",
       TRIGGER_COMMENT_ID: "",
       FULL_REVIEW: "false",
       REVIEW_TIMEOUT_MS: "10000",
@@ -520,7 +520,7 @@ function main(): void {
     assert.equal(full.agyCalls.length, 1);
     assert.equal(call.hasGhToken, false);
     assert.notEqual(call.cwd, repoDir);
-    assert.equal(call.effort, "medium");
+    assert.equal(call.effort, "high");
     assert.equal(call.profile.trim(), git(repoDir, ["show", `${baseSha}:.github/norbiai-review-prompt.md`]));
     const profile = toJsonValue(parse(call.profile.split(/^---\s*$/m)[1] ?? ""));
     assert(isJsonObject(profile));
@@ -534,7 +534,7 @@ function main(): void {
     assert(!trusted.includes("ROOT_AGENTS_MUST_NOT_APPEAR"));
     assert(!trusted.includes("PR_TAMPERED_RULE"));
     assert.equal(full.posted().data.scope, "full");
-    assert.equal(full.posted().meta.effort, "medium");
+    assert.equal(full.posted().meta.effort, "high");
     assert.equal(full.posted().meta.reviewerSha, baseSha);
     assert.equal(full.posted().meta.toolCalls, 0);
     assert.equal(full.posted().meta.repeatReads, 0);
@@ -757,7 +757,7 @@ function main(): void {
     assert(mixedPrompt.includes("loadMessages()") && mixedPrompt.includes("label(name)"));
     assert(mixedPrompt.includes("messages/en/common.ts"));
     assert(!/changelog\.d|bun\.lock|Enregistrer|測試|icon\.png/.test(mixedPrompt));
-    assert.equal(mixedReview.posted().meta.effort, "medium");
+    assert.equal(mixedReview.posted().meta.effort, "high");
     check("filter-only-data", "Kept English, executable translation changes and paths with Git pattern characters.");
 
     const callBlocker = { ...blocker, line: 2, issue: "The caller passes null to label. Calling trim then throws." };
@@ -889,9 +889,6 @@ function main(): void {
     check("rebuttal-reference", "Required the same ID and an existing code reference in an authorized comment.");
 
     const sensitive = commit({ "src/main/ipc/handler.ts": "export const enabled = false;\n" });
-    const risky = run(sensitive, { base: mixed });
-    assert.equal(risky.agyCalls[0]?.effort, "high");
-    assert.equal(risky.posted().meta.effort, "high");
     const requested = run(notes, {
       comments: [previous(commit2Sha, [])],
       env: { FULL_REVIEW: "true" },
@@ -918,7 +915,6 @@ function main(): void {
     assert(description.includes("Keep the reason for the exception."));
     assert(!description.includes("SKIP_"));
     check("review-context", "Kept PR intent, risks and exceptions without the checklist, images and votes.");
-    check("high-effort", "Selected high effort for IPC and an explicit full review.");
 
     const large = commit({
       "src/feature/big-a.txt": "a".repeat(150_000),
@@ -1166,7 +1162,7 @@ function main(): void {
 
     const dense = commit({ "dense.txt": "line\n".repeat(28_000) });
     const denseReview = run(dense, { base: after });
-    assert.equal(denseReview.posted().meta.effort, "medium");
+    assert.equal(denseReview.posted().meta.effort, "high");
     assert(denseReview.agyCalls[0]?.prompt.includes("+line\n".repeat(28_000)));
     check("complete-diff-before-numbers", "Kept the whole patch when line numbers would exceed the limit.");
     const longBody = run(dense, { base: after, body: "説明".repeat(5000) });

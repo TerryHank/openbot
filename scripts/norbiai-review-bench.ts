@@ -160,7 +160,7 @@ function review(pair: ReturnType<typeof prepare>, variant: Variant, index: numbe
     }
     assert(data.status === "pass" || data.status === "fail");
     assert.equal(meta.effort, "high");
-    assert.equal(meta.model, "gemini-4-neon");
+    assert.equal(meta.model, "claude-opus-5-5");
     assert.equal(data.scope, "full");
     const findings = readObjectArray(data.findings);
     const blockers = findings.filter((item) => item.severity === "blocker");
@@ -220,7 +220,7 @@ function main() {
   mkdirSync(out, { recursive: true });
   const version = (file: string) =>
     execFileSync("git", ["hash-object", "--stdin"], { input: files.get(file), encoding: "utf8" }).trim();
-  const reviewer = { runner: version(runner), profile: version(profile), model: "gemini-4-neon", effort: "high" };
+  const reviewer = { runner: version(runner), profile: version(profile), model: "claude-opus-5-5", effort: "high" };
   const started = new Date().toISOString();
   const save = () => {
     const complete = results.length === pairs.length;

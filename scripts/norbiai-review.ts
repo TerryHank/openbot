@@ -76,23 +76,6 @@ const IGNORED_FILE =
 const RELEASE_NOTE = /^(apps\/mobile\/)?changelog\.d\/(?!README\.md$)[^/]+\.md$/;
 const TRANSLATION = /^packages\/i18n\/src\/messages\/(?!en\/)[a-z]{2}(-[A-Za-z]+)?\/.+\.ts$/;
 const MESSAGE_LINE = String.raw`^[[:space:]]*"([^"\\]|\\.)*"(:([[:space:]]*"([^"\\]|\\.)*",)?|,)[[:space:]]*$`;
-const HIGH_EFFORT_PATHS = [
-  ".github/workflows/",
-  ".github/norbiai-review-prompt.md",
-  "scripts/norbiai-review.ts",
-  "src/backend/migrations/",
-  "src/backend/openbot-database",
-  "apps/auth-api/migrations/",
-  "apps/auth-api/src/routes/v1/auth/",
-  "packages/contracts/",
-  "packages/team-client/",
-  "src/preload/",
-  "src/main/ipc/",
-  "src/main/team-api/",
-  "src/main/content-security-policy.ts",
-  "src/main/renderer-permissions.ts",
-  "src/main/secret-storage-cipher.ts",
-];
 
 const RESOLUTION_SCHEMA = {
   type: "array",
@@ -306,7 +289,7 @@ function readConfig(): Config {
     eventHeadSha: process.env.EVENT_HEAD_SHA?.trim() ?? "",
     triggerCommentId: DIGITS_ONLY.test(rawTrigger) ? rawTrigger : "",
     fullReview: process.env.FULL_REVIEW === "true",
-    model: process.env.MODEL?.trim() || "gemini-4-neon",
+    model: process.env.MODEL?.trim() || "claude-opus-5-5",
     statusContext: process.env.STATUS_CONTEXT?.trim() || "NorbiAI review",
     timeoutMs: parseMs("REVIEW_TIMEOUT_MS", 900_000),
   };
@@ -803,7 +786,6 @@ async function runAgyReviewer(
   { profile, prompt, receipt }: ReviewRequest,
   repoDir: string,
   config: Config,
-  effort: "medium" | "high",
   gitEnv: { developerDir: string; realGitDir: string },
   seenReads: Set<string>,
 ) {
@@ -862,7 +844,7 @@ async function runAgyReviewer(
       "--model",
       config.model,
       "--effort",
-      effort,
+      "high",
       "--sandbox",
       "--settings",
       settingsPath,
@@ -1139,19 +1121,14 @@ async function reviewChanges(
 
   const repoDir = realpathSync(process.cwd());
   const gitEnv = resolveGitEnvironment();
-  const high =
-    config.fullReview ||
-    active.some((item) => item.severity === "blocker") ||
-    scope.files.some((file) => HIGH_EFFORT_PATHS.some((path) => file.startsWith(path)));
   const { sections, request } = prepareReview(config, repoDir, gitEnv.gitCmd, pr, scope, history);
-  const effort = high || sections.length > 1 ? "high" : "medium";
   const usage: { tokens: number | null; toolCalls: number; repeatReads: number | null; completed: number } = {
     tokens: 0,
     toolCalls: 0,
     repeatReads: 0,
     completed: 0,
   };
-  const failed = (error: string) => ({ ...usage, effort, sections: sections.length, output: null, error });
+  const failed = (error: string) => ({ ...usage, effort: "high", sections: sections.length, output: null, error });
   const deadline = Date.now() + config.timeoutMs;
   const seenReads = new Set<string>();
   const findings = new Map<string, Finding>();
@@ -1160,14 +1137,7 @@ async function reviewChanges(
     if (index && (await readPullRequest(config)).headSha !== pr.headSha) return null;
     const timeoutMs = deadline - Date.now();
     if (timeoutMs <= 0) return failed("Review timed out.");
-    const run = await runAgyReviewer(
-      request(section, index),
-      repoDir,
-      { ...config, timeoutMs },
-      effort,
-      gitEnv,
-      seenReads,
-    );
+    const run = await runAgyReviewer(request(section, index), repoDir, { ...config, timeoutMs }, gitEnv, seenReads);
     if (!run) return null;
     usage.tokens = usage.tokens === null || run.tokens === null ? null : usage.tokens + run.tokens;
     usage.toolCalls += run.toolCalls;
@@ -1199,7 +1169,7 @@ async function reviewChanges(
   if (output.findings[MAX_FINDINGS]?.severity === "blocker")
     return failed("Too many blockers in one review. Split the changes.");
   output.findings = output.findings.slice(0, MAX_FINDINGS);
-  return { ...usage, effort, sections: sections.length, output, error: "" };
+  return { ...usage, effort: "high", sections: sections.length, output, error: "" };
 }
 
 async function main(): Promise<number> {

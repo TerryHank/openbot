@@ -131,7 +131,7 @@ Two ways past a finding:
 1. Fix it and push. For each resolved blocker, the reviewer gives the original ID, the file, the
    line and the reason in `fixed`. The runner checks the line against the changes since the last
    review, including changes that restore another file to its base version. For a deletion with no
-   replacement, it checks the old line. Neon checks how the cited change corrects the problem.
+   replacement, it checks the old line. The model checks how the cited change corrects the problem.
 2. Show it is wrong. Comment the finding `id` and the concrete code reason (the guard or contract
    with `file:line`), and include `/norbiai review` in the same comment when no push follows. The
    reviewer verifies the reason against the code and moves the finding to `withdrawn` so later
@@ -139,7 +139,7 @@ Two ways past a finding:
 
 A rebuttal needs checkable evidence. "Intended", "out of scope", or a promise to fix it later
 leaves the finding active. Put the finding ID and the exact `file:line` in the same comment.
-The runner checks that the cited line exists at the PR head. Neon checks the explanation.
+The runner checks that the cited line exists at the PR head. The model checks the explanation.
 The runner reads only comments from someone with `write` or `admin` access, and
 only those written after the last review plus the triggering comment. A review command alone
 starts a review and supplies no evidence for a withdrawal. If evidence for a blocker is missing,
@@ -147,9 +147,8 @@ the check fails and the last completed report stays on the PR.
 
 ### The reviewer
 
-NorbiAI uses `gemini-4-neon` through Antigravity CLI (`agy`) on the runner Mac. Routine reviews use
-`medium` effort. Sensitive paths, large diffs, open blockers and `/norbiai full review` use `high`.
-The [runner](scripts/norbiai-review.ts) lists the sensitive paths in `HIGH_EFFORT_PATHS`.
+NorbiAI uses `claude-opus-5-5` through Antigravity CLI (`agy`) on the runner Mac, always at `high`
+effort.
 
 The [workflow](.github/workflows/norbiai-review.yml) loads the runner, the
 [review profile](.github/norbiai-review-prompt.md) and the applicable nested `AGENTS.md` files from one
@@ -211,8 +210,8 @@ with a neutral title and no original commit messages, prior findings or expected
 - Add `--case=34502` for one pair. By default, the benchmark reads the local runner, profile and
   directory rules once at the start. To compare the same cases across the input reduction,
   run with `--reviewer=bf21c48fad` and then with `--reviewer=937dc880fc`.
-- Add `--live` to use the signed-in local Neon CLI at high effort. A full benchmark uses 40
-  reviews in sequence. GitHub stays local to the test. The benchmark does not run in CI.
+- Add `--live` to use the signed-in local `agy` with `claude-opus-5-5` at high effort. A full
+  benchmark uses 40 reviews in sequence. GitHub stays local to the test. The benchmark does not run in CI.
 - Read `.openbot-build/norbiai-review-bench-*.json`. Only a complete live run gives a score.
   A match needs a blocker in the expected file and line range. Its text must match patterns for
   both the trigger and the failure. The PR title alone cannot give a match.
