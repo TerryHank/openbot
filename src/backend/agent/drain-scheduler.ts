@@ -40,6 +40,7 @@ import {
 import type { MessagingThreads } from "../messaging/messaging-threads";
 import { decodeTurnResponse } from "../protocol";
 import { ProviderSignInError } from "../provider-client-effects";
+import { isSlashCommandText } from "../slash-command";
 import { TimeoutError } from "../with-timeout";
 import { type automaticApiReference, referenceBlock } from "./api-reference";
 import type { ContextCompaction } from "./context-compaction";
@@ -1093,8 +1094,14 @@ export class DrainScheduler {
       );
       const sentRecapWorkSteps = new Map<string, string>();
       const mainLane = taskId === null && !channelDelivery && !messagingDelivery;
+      const [onlyItem] = batch;
+      const commandTurn =
+        execution?.text === undefined &&
+        batch.length === 1 &&
+        onlyItem?.delivery.sender.kind === "user" &&
+        isSlashCommandText(onlyItem.delivery.text);
       const shownReports =
-        mainLane && !reminder
+        mainLane && !reminder && !commandTurn
           ? this.#tasks.shownReports(agent.id, snapshot.messages, new Set(batch.map((item) => item.delivery.id)))
           : [];
       const openThreads = mainLane && !reminder ? this.#tasks.openThreads(agent.id) : [];
@@ -1113,7 +1120,7 @@ export class DrainScheduler {
             const repeated =
               resumeAfterUsageLimit !== undefined &&
               (resumeAfterUsageLimit.recapSent === true || continued.has(resumeAfterUsageLimit.turnId));
-            if (resumeAfterUsageLimit && !repeated) {
+            if (resumeAfterUsageLimit && !repeated && !commandTurn) {
               continued.add(resumeAfterUsageLimit.turnId);
               sentRecapWorkSteps.set(resumeAfterUsageLimit.turnId, resumeAfterUsageLimit.workSteps);
             }
