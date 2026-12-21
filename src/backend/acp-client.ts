@@ -4695,6 +4695,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
 
   #releaseLeadingThought(thread: AcpThread, turn: AcpTurn): void {
     const { messageId } = turn.leadingThought;
+    const endsThoughtOnly = turn.leadingThought.hidden !== "" && !turn.text;
     const text = turn.leadingThought.release();
     if (text)
       this.#applyTurnUpdate(thread, turn, {
@@ -4702,6 +4703,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
         ...(messageId ? { messageId } : {}),
         content: { type: "text", text },
       });
+    else if (endsThoughtOnly) turn.textItems += 1;
     turn.leadingThought = new LeadingThoughtSplitter();
   }
 

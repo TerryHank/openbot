@@ -12,6 +12,7 @@ const workAfterSteer = process.env.FAKE_WORK_AFTER_STEER === "1";
 const steersPerTurn = Number(process.env.FAKE_STEERS_PER_TURN ?? "1");
 const heldReply = process.env.FAKE_HELD_REPLY === "1";
 const answerDuringTool = process.env.FAKE_ANSWER_DURING_TOOL === "1";
+const thoughtBeforeSteer = process.env.FAKE_THOUGHT_BEFORE_STEER === "1";
 const open = new Map<string, AcpRequest>();
 const steered = new Map<string, number>();
 let count = 0;
@@ -58,6 +59,16 @@ function answerDuringToolStep(peer: AcpPeer, sessionId: string, steer: string): 
   setTimeout(() => {
     if (index === 1)
       peer.update(sessionId, { sessionUpdate: "tool_call_update", toolCallId: "tool-1", status: "completed" });
+    if (index === 1 && thoughtBeforeSteer) {
+      peer.update(sessionId, {
+        sessionUpdate: "tool_call",
+        toolCallId: "tool-read",
+        title: "Read the config",
+        kind: "read",
+        status: "in_progress",
+      });
+      peer.update(sessionId, { sessionUpdate: "tool_call_update", toolCallId: "tool-read", status: "completed" });
+    }
     sayInMessage(peer, sessionId, `msg-answer-${index}`, `answer: ${steer}`);
     if (index < steersPerTurn) return;
     const prompt = open.get(sessionId);
@@ -133,6 +144,7 @@ serveFakeAcpAgent(
         kind: "execute",
         status: "in_progress",
       });
+      if (thoughtBeforeSteer) sayInMessage(peer, sessionId, "msg-think", "<think>Plan the build.</think>");
     },
     "_session/steering": (request, peer) => {
       const sessionId = request.params.sessionId ?? "";

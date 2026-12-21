@@ -44,6 +44,7 @@ interface Report {
   workAfterSteer?: { status: string | null; replies: ShownReply[] };
   steerDuringToolStep?: { status: string | null; replies: ShownReply[] };
   twoSteersDuringToolStep?: { status: string | null; replies: ShownReply[] };
+  steerAfterThoughtOnly?: { status: string | null; replies: ShownReply[] };
   twoSteers?: { status: string | null; replies: ShownReply[] };
   heldReplyAtSteer?: { status: string | null; replies: ShownReply[] };
   catalog?: { withMethod: CatalogSteering; withoutMethod: CatalogSteering };
@@ -366,6 +367,32 @@ try {
     "A second steer while the first answer is still open keeps that answer as a reply, and the second steer gets its own reply.",
   );
   report.twoSteersDuringToolStep = twoSteersDuringToolStep;
+
+  const thoughtOnly = await open("steer-after-thought-only", {
+    FAKE_ANSWER_DURING_TOOL: "1",
+    FAKE_THOUGHT_BEFORE_STEER: "1",
+  });
+  const thoughtOnlyThread = await startThread(thoughtOnly.client, { cwd: root });
+  const steerAfterThoughtOnly = await steerDuringReply(
+    thoughtOnly.client,
+    thoughtOnlyThread,
+    thoughtOnly.log,
+    ["which branch"],
+    { prompt: "work", steerAfterMethod: "item/started" },
+  );
+  assert.equal(steerAfterThoughtOnly.status, "completed");
+  assert.deepEqual(
+    steerAfterThoughtOnly.replies
+      .filter(({ id }) => !id.includes(":thought"))
+      .map(({ text, phase }) => ({ text, phase })),
+    [
+      { text: "answer: which branch", phase: "final_answer" },
+      { text: "Checking the build.", phase: "commentary" },
+      { text: "done", phase: "final_answer" },
+    ],
+    "A message that holds only a thinking block at the steer does not hide the answer that comes after a tool step.",
+  );
+  report.steerAfterThoughtOnly = steerAfterThoughtOnly;
 
   const twice = await open("two-steers", { FAKE_REPLY_IDS: "1", FAKE_STEERS_PER_TURN: "2" });
   const twiceThread = await startThread(twice.client, { cwd: root });
