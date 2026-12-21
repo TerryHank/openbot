@@ -292,6 +292,8 @@ export const messages = {
   "error.backend.agentWaitOwnChatOnly":
     "Otwieraj oczekiwanie we własnym czacie lub w wątku bocznym. Rozmowa kanału lub komunikatora nie może czekać.",
   "error.backend.agentWaitNoteRequired": "Podaj krótką notatkę, na co jest to oczekiwanie.",
+  "error.backend.agentWaitUnknownFields":
+    "{fields}: to nie jest pole openbot.await_event. Podaj tylko note i w razie potrzeby routineId. OpenBot tworzy waitId i zwraca go w wyniku.",
   "error.backend.agentWaitRoutineGone": "Ten agent nie ma rutyny o tym identyfikatorze.",
   "error.backend.agentWaitNoRoutine":
     "Oczekiwanie budzi tylko uruchomienie jednej z twoich rutyn, a nie masz żadnej rutyny. Utwórz ją za pomocą openbot.create_routine, a potem otwórz oczekiwanie.",

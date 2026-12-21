@@ -284,6 +284,8 @@ export const messages = {
   "error.backend.agentWaitOwnChatOnly":
     "Beklemeyi kendi sohbetinizde veya bir yan ileti dizisinde açın. Bir kanal veya mesajlaşma konuşması bekleyemez.",
   "error.backend.agentWaitNoteRequired": "Beklemenin ne için olduğunu belirten kısa bir not yazın.",
+  "error.backend.agentWaitUnknownFields":
+    "{fields}: openbot.await_event için bir alan değil. Yalnızca note ve gerekirse routineId verin. OpenBot waitId değerini oluşturur ve sonuçta döndürür.",
   "error.backend.agentWaitRoutineGone": "Bu ajanın bu kimliğe sahip bir rutini yok.",
   "error.backend.agentWaitNoRoutine":
     "Bir beklemeyi yalnızca rutinlerinizden birinin çalıştırılması uyandırır ve hiç rutininiz yok. openbot.create_routine ile bir rutin oluşturun, ardından beklemeyi açın.",

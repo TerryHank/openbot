@@ -224,6 +224,8 @@ export const messages = {
     "このコンピューターでは Claude がサンドボックスを使えないため、「ワークスペースのみ」は使えません。エージェントの設定で「フルアクセス」か別のプロバイダーを選んでください。",
   "error.agent.claudeSandboxBlocked":
     "「ワークスペースのみ」には Claude のサンドボックスが必要ですが、このコンピューターでは Claude がサンドボックスを開始できないため、エージェントのコマンドが失敗します。エージェントの設定で「フルアクセス」か別のプロバイダーを選んでください。",
+  "error.agent.claudeModelRestricted":
+    "組織で {requested} が許可されていないため、Claude は {effective} を使用します。",
   "error.agent.screenCaptureOff":
     "このエージェントでは画面キャプチャがオフです。ユーザーはエージェントの設定で Computer Use をオンにできます。",
   "error.agent.screenCaptureUnavailable": "このコンピューターでは画面キャプチャを利用できません。",

@@ -4,7 +4,7 @@ import { Button, Typography } from "heroui-native";
 import { useThemeColor } from "heroui-native/hooks";
 import { View } from "react-native";
 import { useChatCardSurface } from "@/features/chat/components/chat-bubble-fill";
-import { ChatHealthRequest } from "@/features/chat/components/chat-health-request";
+import { ChatHealthRequest, ChatHealthRequestLoading } from "@/features/chat/components/chat-health-request";
 import { ChatLocationRequest } from "@/features/chat/components/chat-location-request";
 import {
   answeredSelect,
@@ -20,9 +20,13 @@ import {
 } from "@/features/chat/components/chat-ui-block-cards";
 import { ChatVaultRequest } from "@/features/chat/components/chat-vault-request";
 import type { QuestionPromptController } from "@/features/chat/components/use-question-prompt";
-import { healthRequestOf } from "@/features/chat/model/health-request";
+import { healthRequestOf, waitsForHealthRequest } from "@/features/chat/model/health-request";
 import { isLocationRequest } from "@/features/chat/model/location-request";
-import { answeredPromptResolution, promptAnswerLabel } from "@/features/chat/model/question-prompt";
+import {
+  answeredPromptResolution,
+  promptAnswerLabel,
+  secretQuestionsLast,
+} from "@/features/chat/model/question-prompt";
 import { vaultRequestOf } from "@/features/chat/model/vault-request";
 import { useRemoteChatContent } from "@/features/servers/model/use-remote-chat-content";
 import { useMobileWorkspaceSelector } from "@/features/workspace/context/mobile-workspace-context";
@@ -38,6 +42,7 @@ export function ChatQuestionPrompt({
   controller,
   canSend,
   onActivate,
+  onLoadPrompt,
 }: {
   serverId: string;
   prompt: ConversationQuestionPrompt;
@@ -45,6 +50,7 @@ export function ChatQuestionPrompt({
   controller?: QuestionPromptController;
   canSend: boolean;
   onActivate?: () => void;
+  onLoadPrompt?: ((byUser: boolean) => Promise<void>) | undefined;
 }) {
   const { t } = useText();
   const card = useChatCardSurface();
@@ -75,6 +81,16 @@ export function ChatQuestionPrompt({
         controller={controller}
         canSend={canSend}
         onActivate={onActivate}
+      />
+    );
+  if (!prompt.resolution && waitsForHealthRequest(prompt, uiBlock))
+    return (
+      <ChatHealthRequestLoading
+        prompt={prompt}
+        controller={controller}
+        canSend={canSend}
+        onActivate={onActivate}
+        onLoad={onLoadPrompt}
       />
     );
   if (uiBlock && isLocationRequest(uiBlock))
@@ -144,7 +160,7 @@ export function ChatQuestionPrompt({
         {confirm ? (
           <ConfirmBody spec={confirm} closed selectValue={answeredSelect(prompt, resolution, t)} />
         ) : (
-          prompt.questions.map((item) => (
+          secretQuestionsLast(prompt.questions).map((item) => (
             <View key={item.id} className="gap-1">
               <QuestionText
                 question={item.question}
@@ -182,9 +198,11 @@ export function ChatQuestionPrompt({
   if (choice)
     return <ChatChoicePrompt spec={choice} controller={controller} canSend={canSend} remoteContent={remoteContent} />;
   const {
+    questions,
     question,
     index,
     answers,
+    opens,
     disabled,
     setIndex,
     answer,
@@ -197,8 +215,8 @@ export function ChatQuestionPrompt({
 
   const described = question.options?.filter((option) => option.description) ?? [];
   const pageTitle = formTitleOf(uiBlock, question.question);
-  const givenResolution = answeredPromptResolution(prompt.questions, answers);
-  const givenQuestions = prompt.questions.slice(0, index).filter((item) => Object.hasOwn(answers, item.id));
+  const givenResolution = answeredPromptResolution(questions, answers);
+  const givenQuestions = questions.slice(0, index).filter((item) => Object.hasOwn(answers, item.id));
 
   return (
     <View className="w-full gap-2.5" accessibilityLabel={t("mobile.chat.question.form")}>
@@ -244,13 +262,13 @@ export function ChatQuestionPrompt({
           </Typography>
         ) : null}
         <View className="flex-row items-center gap-1 pt-1">
-          {prompt.questions.length > 1 ? (
+          {questions.length > 1 ? (
             <Typography type="body-xs" className="min-w-0 shrink text-text-secondary">
-              {t("mobile.chat.question.position", { current: index + 1, total: prompt.questions.length })}
+              {t("mobile.chat.question.position", { current: index + 1, total: questions.length })}
             </Typography>
           ) : null}
           <View className="ms-auto flex-row items-center">
-            {prompt.questions.length > 1 ? (
+            {questions.length > 1 ? (
               <>
                 <Button
                   variant="ghost"
@@ -267,7 +285,7 @@ export function ChatQuestionPrompt({
                   size="sm"
                   isIconOnly
                   accessibilityLabel={t("mobile.chat.question.next")}
-                  isDisabled={disabled || index === prompt.questions.length - 1}
+                  isDisabled={disabled || !opens(index + 1)}
                   onPress={() => setIndex(index + 1)}
                 >
                   <ChevronRight color={String(muted)} size={18} style={MIRROR_IN_RTL} />

@@ -228,6 +228,7 @@ export function isPlanLimitDiagnostic(message: string): boolean {
     /\b(?:GoUsageLimitError|Go usage limit exceeded)\b/u.test(message) ||
     /\busage limit reached for \d+ ?hours?\b/iu.test(message) ||
     /\b(?:daily|weekly|monthly) limit exhausted\b/iu.test(message) ||
+    /\breached your monthly (?:[\w-]+ ){0,6}allowance in third-party apps\b/iu.test(message) ||
     /\bsubscription:free-usage-exhausted\b/u.test(message)
   );
 }
@@ -337,8 +338,11 @@ const INPUT_TOKEN_CAP_ZH = /输入[^\n]{0,30}超过[^\n]{0,30}token ?上限/iu;
 
 const TOKEN_QUOTA_ZH = /每(?:秒|分钟|小时|天|日|月)|(?:今|本|当)(?:日|天|月)|分钟内|额度|配额|余额|\b[TR]PM\b/iu;
 
+export const GEMINI_MEDIA_BUDGET_EXCEEDED = /\brequest inline media budget exceeded\b/iu;
+
 export function isRequestBodyLimitDiagnostic(message: string): boolean {
   return (
+    GEMINI_MEDIA_BUDGET_EXCEEDED.test(message) ||
     /\brequest body exceeds \d+ bytes\b|\bmessage size exceeds [\d.,]+ ?MB limit\b|\b(?:payload|request entity) too large\b|\b(?:status(?: code)?|HTTP(?:\/[\d.]+)?)\W{0,4}413\b/iu.test(
       message,
     ) ||

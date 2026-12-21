@@ -54,6 +54,7 @@ import { enforceMarketplaceIngress, MarketplaceRateLimitError } from "./marketpl
 import { mediaGatewayFromBinding } from "./media-gateway";
 import { flushMembershipTruthCounts } from "./membership-truth";
 import { d1OverloadedRecently, observedD1 } from "./observed-d1";
+import { observedObjectBindings, takeObjectCallFailures } from "./observed-objects";
 import {
   deliverDueRemoteAuthEvents,
   deliverRolledBackHostEvents,
@@ -173,6 +174,20 @@ function withOverloadRetryAfter(response: Response): Response {
   return delayed;
 }
 
+function reportObjectCallFailures(
+  bindings: Pick<WorkerFetchBindings, "OPENPANEL_CLIENT_ID" | "OPENPANEL_CLIENT_SECRET">,
+  context: WorkerExecutionContext,
+) {
+  const events = takeObjectCallFailures();
+  if (events.length === 0) return;
+  const deliver = createAccountEventDelivery({
+    clientId: bindings.OPENPANEL_CLIENT_ID,
+    clientSecret: bindings.OPENPANEL_CLIENT_SECRET,
+    fetch: (input, init) => fetch(input, init),
+  });
+  context.waitUntil(runApiEffect(Effect.forEach(events, deliver, { concurrency: 4, discard: true })));
+}
+
 export function createWorkerHandler(
   fetchHandler: WorkerFetch,
   prune: AuthDataPruner = pruneExpiredAuthData,
@@ -184,9 +199,11 @@ export function createWorkerHandler(
     workerBindings: WorkerFetchBindings,
     context: WorkerExecutionContext | undefined,
   ): Promise<Response> {
-    const bindings = workerBindings.DB
-      ? { ...workerBindings, DB: hostD1Main({ ...workerBindings, DB: observedD1(workerBindings.DB) }) }
-      : workerBindings;
+    const bindings = observedObjectBindings(
+      workerBindings.DB
+        ? { ...workerBindings, DB: hostD1Main({ ...workerBindings, DB: observedD1(workerBindings.DB) }) }
+        : workerBindings,
+    );
     const hostRedirect = canonicalHostRedirect(request) ?? passkeyWalletHostResponse(request, OPENBOT_SITE_URL);
     if (hostRedirect) return hostRedirect;
     if (isAccountLiveRequest(request)) {
@@ -247,6 +264,7 @@ export function createWorkerHandler(
 
   return {
     async fetch(request: Request, workerBindings: WorkerFetchBindings, context?: WorkerExecutionContext) {
+      if (context) reportObjectCallFailures(workerBindings, context);
       const runAttempt = (attemptRequest: Request) =>
         withRequestContinent(attemptRequest, () =>
           withRequestAuthEventLeases(() =>
@@ -666,7 +684,15 @@ const tickContaboPool = Effect.fn("ContaboPool.tick")(function* (bindings: Conta
       }),
     ),
   );
-  if (result && (result.adopted || result.ordered || result.prepared || result.failed || result.dead.length > 0)) {
+  if (
+    result &&
+    (result.adopted ||
+      result.ordered ||
+      result.prepared ||
+      result.failed ||
+      result.dead.length > 0 ||
+      result.waitingForOwner.length > 0)
+  ) {
     console.info("Contabo pool refill completed.", result);
   }
 });

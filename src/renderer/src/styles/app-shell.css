@@ -923,7 +923,6 @@ textarea {
 
 .sidebar {
   --sidebar-row-selected: color-mix(in srgb, var(--openbot-text-primary) 10%, var(--openbot-bg-sidebar));
-  --sidebar-folder-background: color-mix(in srgb, var(--openbot-bg-sidebar) 32%, var(--openbot-bg-surface));
 
   display: flex;
   min-width: 0;
@@ -1988,23 +1987,10 @@ textarea {
   min-height: 36px;
 }
 
-.sidebar:not(.sidebar-compact) .sidebar-folder[data-depth="0"] {
-  --openbot-bg-sidebar: var(--sidebar-folder-background);
-  --agent-avatar-outline: var(--openbot-bg-sidebar);
-
-  border-radius: var(--openbot-radius-lg);
-  padding: var(--openbot-space-0-5);
-}
-
-.sidebar:not(.sidebar-compact) .sidebar-folder[data-depth="0"]:not(.sidebar-section-agent-drop-target) {
-  background: var(--openbot-bg-sidebar);
-}
-
 .sidebar:not(.sidebar-compact) .sidebar-folder > header {
   position: sticky;
   top: -4px;
   z-index: 2;
-  border-radius: var(--openbot-radius-md);
   background: var(--openbot-bg-sidebar);
 }
 
@@ -2061,14 +2047,13 @@ textarea {
 }
 
 .sidebar-folder > header .sidebar-section-toggle {
-  justify-content: flex-start;
-  padding-inline: var(--openbot-space-2);
-  color: var(--openbot-text-secondary);
+  padding-inline: calc(var(--openbot-space-2) - 1px);
+  color: var(--openbot-text-primary);
 }
 
 .sidebar-folder > header .sidebar-section-toggle:hover,
 .sidebar-folder > header .sidebar-section-toggle:focus-visible {
-  background: var(--openbot-hover);
+  background: var(--openbot-bg-control);
   color: var(--openbot-text-primary);
 }
 
@@ -2077,8 +2062,11 @@ textarea {
 }
 
 .sidebar-folder > header .sidebar-section-name {
-  font-size: var(--openbot-text-md);
-  font-weight: var(--openbot-weight-medium);
+  font-weight: 600;
+}
+
+.sidebar-folder:not([data-depth="0"]) > header .sidebar-section-name {
+  font-weight: 500;
 }
 
 .sidebar-folder-parent {
@@ -2093,27 +2081,13 @@ textarea {
   gap: var(--openbot-space-2);
 }
 
-.sidebar-folder > header .sidebar-folder-end {
-  margin-inline-start: auto;
-}
-
 .sidebar-folder-icon {
   flex: 0 0 auto;
-  color: var(--openbot-file-teal);
-  fill: color-mix(in srgb, currentcolor 30%, transparent);
-}
-
-.sidebar-folder[data-depth="1"] > header .sidebar-folder-icon {
-  color: var(--openbot-file-blue);
-}
-
-.sidebar-folder[data-depth="2"] > header .sidebar-folder-icon {
   color: var(--openbot-text-muted);
 }
 
-.sidebar-folder > header .sidebar-section-chevron {
-  opacity: 1;
-  color: var(--openbot-text-muted);
+.sidebar-folder > header .sidebar-section-toggle:hover .sidebar-folder-icon {
+  color: var(--openbot-text-secondary);
 }
 
 .sidebar-folder-unread {

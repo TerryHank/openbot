@@ -19,6 +19,7 @@ export const messages = {
   "mobile.app.route.deletedChannels": "ช่องที่ลบแล้ว",
   "mobile.app.route.cropPhoto": "ย้ายและปรับขนาด",
   "mobile.app.route.queuedMessages": "ข้อความในคิว",
+  "mobile.app.route.channelWaits": "กำลังรอ",
   "mobile.app.route.pinnedMessages": "ข้อความที่ปักหมุด",
   "mobile.app.route.thinking": "การคิด",
   "mobile.app.route.subagents": "เอเจนต์ย่อย",

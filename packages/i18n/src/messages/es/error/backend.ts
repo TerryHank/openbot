@@ -303,6 +303,8 @@ export const messages = {
   "error.backend.agentWaitOwnChatOnly":
     "Abre una espera en tu propio chat o en un hilo lateral. Una conversación de canal o de mensajería no puede esperar.",
   "error.backend.agentWaitNoteRequired": "Escribe una nota breve que diga para qué es la espera.",
+  "error.backend.agentWaitUnknownFields":
+    "{fields}: no es un campo de openbot.await_event. Indica solo note y, si hace falta, routineId. OpenBot crea el waitId y lo devuelve en el resultado.",
   "error.backend.agentWaitRoutineGone": "Este agente no tiene ninguna rutina con este id.",
   "error.backend.agentWaitNoRoutine":
     "Solo una ejecución de una de tus rutinas despierta una espera, y no tienes ninguna rutina. Crea una con openbot.create_routine y luego abre la espera.",

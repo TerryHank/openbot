@@ -100,6 +100,7 @@
         "knip": "6.42.1",
         "node-datachannel": "0.33.6",
         "opencc-js": "1.4.2",
+        "oxc-parser": "0.157.0",
         "playwright-core": "1.64.1",
         "solid-recharts": "catalog:",
         "solid-sonner": "catalog:",
@@ -176,7 +177,7 @@
     },
     "apps/mobile": {
       "name": "@openbot/mobile",
-      "version": "1.4.17",
+      "version": "1.4.18",
       "dependencies": {
         "@bacons/apple-targets": "5.0.0",
         "@config-plugins/react-native-webrtc": "15.0.2",

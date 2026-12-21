@@ -32,12 +32,21 @@ export interface ModelRequest {
   reasoningEffort?: AgentReasoningEffort | undefined;
 }
 
-function providerDefault(provider: AgentProvider, models: AgentModelOption[]): AgentModelOption | null {
-  return (
-    models.find((model) => model.provider === provider && model.id === defaultProviderModel(provider)) ??
-    models.find((model) => model.provider === provider) ??
-    null
-  );
+export type HiddenModels = (provider: AgentProvider) => ReadonlySet<string> | undefined;
+
+function providerDefault(
+  provider: AgentProvider,
+  models: AgentModelOption[],
+  hiddenModels?: HiddenModels,
+): AgentModelOption | null {
+  const own = models.filter((model) => model.provider === provider);
+  const hidden = hiddenModels?.(provider);
+  const shown = hidden ? own.filter((model) => !hidden.has(model.id)) : own;
+  return preferredDefault(provider, shown) ?? preferredDefault(provider, own);
+}
+
+function preferredDefault(provider: AgentProvider, own: AgentModelOption[]): AgentModelOption | null {
+  return own.find((model) => model.id === defaultProviderModel(provider)) ?? own[0] ?? null;
 }
 
 export type ProviderAccountRows = (provider: AgentProvider) => ProviderAccountStatus[] | undefined;
@@ -162,7 +171,7 @@ export interface ListModelsRequest {
   query?: string | undefined;
   inUse?: readonly Pick<AgentModelChoice, "provider" | "model">[];
   customEndpoints?: readonly ListedCustomEndpoint[];
-  hiddenModels?: (provider: AgentProvider) => ReadonlySet<string> | undefined;
+  hiddenModels?: HiddenModels;
 }
 
 interface TurnedOffModels {
@@ -283,7 +292,7 @@ export function listModelsPayload(
     !inUseKeys.has(`${model.provider}\u0000${model.id}`);
   const providers = AGENT_PROVIDERS.filter((id) => request.provider === undefined || id === request.provider).flatMap(
     (id) => {
-      const fallback = providerDefault(id, models);
+      const fallback = providerDefault(id, models, request.hiddenModels);
       if (!fallback || !providerCanRun(id, statuses)) return [];
       const inUse = (request.inUse ?? []).filter((choice) => choice.provider === id).map((choice) => choice.model);
       const own = models.filter((model) => model.provider === id && !turnedOff(model));
@@ -457,10 +466,10 @@ export function requestedBackupModels(
   return request.automatic || order.length > 0 ? { automatic: request.automatic, order } : null;
 }
 
-export function modelList(models: AgentModelOption[], provider?: AgentProvider): string {
+export function modelList(models: AgentModelOption[], provider?: AgentProvider, hiddenModels?: HiddenModels): string {
   const ids = (id: AgentProvider) => {
     const own = models.filter((model) => model.provider === id);
-    const fallback = providerDefault(id, models);
+    const fallback = providerDefault(id, models, hiddenModels);
     const listed = shortList(own, new Set(fallback ? [fallback.id] : [])).map((model) => model.id);
     return [...listed, ...(listed.length < own.length ? ["…"] : [])].join(", ");
   };
@@ -474,6 +483,7 @@ export function requestedToolModel(
   request: ModelRequest,
   models: AgentModelOption[],
   statuses: readonly ProviderStatusRow[],
+  hiddenModels?: HiddenModels,
 ): AgentModelOption | null {
   const { provider, model } = request;
   if (provider !== undefined && !models.some((candidate) => candidate.provider === provider)) {
@@ -506,11 +516,11 @@ export function requestedToolModel(
               provider: providerLabel(first.provider),
               models: variants.map((candidate) => candidate.id).join(", "),
             })
-          : sourceText("error.agent.modelNotListed", { model, models: modelList(models, provider) }),
+          : sourceText("error.agent.modelNotListed", { model, models: modelList(models, provider, hiddenModels) }),
       );
     }
   } else if (provider !== undefined) {
-    chosen = providerDefault(provider, models);
+    chosen = providerDefault(provider, models, hiddenModels);
   }
   if (chosen && request.reasoningEffort !== undefined) requireReasoningEffort(chosen, request.reasoningEffort);
   return chosen;
@@ -578,6 +588,7 @@ export function requestedRuntime(
   request: ModelRequest,
   models: AgentModelOption[],
   statuses: readonly ProviderStatusRow[],
+  hiddenModels?: HiddenModels,
 ): Pick<UpdateAgentInput, "provider" | "model" | "reasoningEffort"> {
   if (request.provider === undefined && request.model === undefined && request.reasoningEffort === undefined) {
     return {};
@@ -586,6 +597,7 @@ export function requestedRuntime(
     request,
     request.provider === undefined ? ownProviderFirst(models, target.provider) : models,
     statuses,
+    hiddenModels,
   );
   if (requested) {
     const nextEffort =
@@ -605,7 +617,10 @@ export function requestedRuntime(
   const current = models.find((model) => model.provider === target.provider && model.id === target.model);
   if (!current) {
     throw new AgentSettingsRefused(
-      sourceText("error.agent.modelNotListed", { model: target.model, models: modelList(models, target.provider) }),
+      sourceText("error.agent.modelNotListed", {
+        model: target.model,
+        models: modelList(models, target.provider, hiddenModels),
+      }),
     );
   }
   requireReasoningEffort(current, request.reasoningEffort);

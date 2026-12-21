@@ -154,4 +154,23 @@ export const messages = {
   "mcp.signIn.relaySend": "送信",
   "mcp.panel.callbackUrlRelayed":
     "サインインページはお使いのブラウザーで開き、このコンピューターの OpenBot がサインインを {host} に送信します。この URL をそのまま、アプリで許可するリダイレクト URL に追加してください。",
+  "mcp.installLink.title": "リンクから MCP サーバーを追加",
+  "mcp.installLink.refusedTitle": "OpenBot はこの MCP リンクを使えません",
+  "mcp.installLink.description":
+    "OpenBot 以外のアプリがこのリンクを送りました。OpenBot がフォームに入力します。値を確認して「保存」を選ぶまで何も保存されません。",
+  "mcp.installLink.noServer":
+    "あなたの OpenBot サーバーでは MCP サーバーを追加できません。サーバーの管理者にアクセスを依頼してください。",
+  "mcp.installLink.server": "追加先のサーバー",
+  "mcp.installLink.noticeTitle": "これらの値はリンクから来ました",
+  "mcp.installLink.notice":
+    "OpenBot 以外のアプリがこの名前とアドレスを送りました。保存する前に確認してください。信頼できるサーバーだけを追加してください。",
+  "mcp.installLink.refused.config": "リンクが壊れているか、不完全です。",
+  "mcp.installLink.refused.name": "リンクの名前がないか、長すぎるか、OpenBot がすでに使っています。",
+  "mcp.installLink.refused.stdio":
+    "このリンクは OpenBot にコマンドの実行を求めています。OpenBot がリンクから追加できるのは HTTP MCP サーバーだけです。",
+  "mcp.installLink.refused.transport":
+    "このサーバーは SSE を使っています。OpenBot は Streamable HTTP の MCP サーバーにのみ接続します。",
+  "mcp.installLink.refused.credentials":
+    "リンクにヘッダーまたは環境変数が含まれています。OpenBot はリンクからキーを受け取りません。サーバーはサインインを使う必要があります。",
+  "mcp.installLink.refused.url": "リンク内のサーバーアドレスは有効な http または https アドレスではありません。",
 } as const satisfies PartialTranslation<typeof source>;

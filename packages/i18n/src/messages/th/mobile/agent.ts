@@ -497,7 +497,8 @@ export const messages = {
   "mobile.agent.newChat.failedBody": "โฮสต์เริ่มแชทใหม่ไม่สำเร็จ",
   "mobile.agent.newChat.unsupported": "โฮสต์นี้เริ่มแชทใหม่จากอุปกรณ์ระยะไกลไม่ได้",
   "mobile.agent.agentNewChat.title": "เอเจนต์เริ่มแชทใหม่เอง",
-  "mobile.agent.agentNewChat.footer": "ให้เอเจนต์เริ่มแชทใหม่เมื่อแชทยาวเกินไป เอเจนต์จะบันทึกโน้ตก่อน",
+  "mobile.agent.agentNewChat.footer":
+    "ให้เอเจนต์เริ่มแชทใหม่เมื่อแชทยาวเกินไป เอเจนต์จะบันทึกโน้ตก่อน เอเจนต์อื่นก็เริ่มแชทใหม่ให้เอเจนต์นี้ได้เช่นกัน",
   "mobile.agent.tables.title": "ตาราง",
   "mobile.agent.tables.loading": "กำลังโหลดตาราง…",
   "mobile.agent.tables.failed": "โหลดตารางไม่สำเร็จ",
