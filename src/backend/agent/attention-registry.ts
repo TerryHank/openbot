@@ -3111,16 +3111,16 @@ export class AttentionRegistry {
         !privileged &&
         waitsForPrivilegedAnswer(pending) &&
         this.#detachForLateAnswer(requestId, pending, OWNER_DECISION_PROMPT_NOTE);
+      const keptForVault =
+        !keptForOwner &&
+        staysOpenForMessage(pending) &&
+        this.#detachForLateAnswer(requestId, pending, VAULT_FORM_OPEN_NOTE);
       const keptForSpeech =
         !keptForOwner &&
+        !keptForVault &&
         spoken &&
         staysOpenForSpeech(pending) &&
         this.#detachForLateAnswer(requestId, pending, SPOKEN_TURN_PROMPT_NOTE);
-      const keptForVault =
-        !keptForOwner &&
-        !keptForSpeech &&
-        staysOpenForMessage(pending) &&
-        this.#detachForLateAnswer(requestId, pending, VAULT_FORM_OPEN_NOTE);
       if (keptForOwner) pending.heldForOwner = true;
       else if (!keptForSpeech && !keptForVault) this.#closeForUserMessage(requestId, pending);
       changed = true;

@@ -1220,6 +1220,11 @@ try {
     assert.match(lateAnswers[0] ?? "", /^> Example sign-in/);
     assert.ok(!lateAnswers[0]?.includes("e2e-late-password"), "the password is in the late answer");
 
+    const spoken = await askLogin("turn-spoken");
+    messageRegistry.releaseForUserMessage(AGENT, THREAD, "turn-spoken", true, true);
+    assert.match(agentAnswer(await messageClient.answered(spoken.id)).next ?? "", /also after a new message/);
+    assert.equal(cardState(spoken.card.blockId)?.status, "pending");
+
     const first = await askLogin("turn-first");
     messageRegistry.releaseForUserMessage(AGENT, THREAD, "turn-first");
     const second = await askLogin("turn-second");
