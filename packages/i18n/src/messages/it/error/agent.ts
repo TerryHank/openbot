@@ -227,6 +227,7 @@ export const messages = {
     "Claude non può usare una sandbox su questo computer, quindi Solo workspace non funziona con Claude. Scegli Accesso completo o un altro provider nelle impostazioni dell'agente.",
   "error.agent.claudeSandboxBlocked":
     "Solo workspace richiede la sandbox di Claude, che Claude non riesce ad avviare su questo computer, quindi i comandi dell'agente non riescono. Scegli Accesso completo o un altro provider nelle impostazioni dell'agente.",
+  "error.agent.claudeModelRestricted": "La tua organizzazione non consente {requested}, quindi Claude usa {effective}.",
   "error.agent.screenCaptureOff":
     "L'acquisizione dello schermo è disattivata per questo agente. L'utente può attivare il Controllo del computer nelle impostazioni dell'agente.",
   "error.agent.screenCaptureUnavailable": "L'acquisizione dello schermo non è disponibile su questo computer.",

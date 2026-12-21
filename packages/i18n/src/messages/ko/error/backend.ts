@@ -279,6 +279,8 @@ export const messages = {
   "error.backend.agentWaitOwnChatOnly":
     "대기는 자신의 채팅이나 사이드 스레드에서 열 수 있어요. 채널이나 메시징 대화에서는 대기할 수 없어요.",
   "error.backend.agentWaitNoteRequired": "대기 목적을 알려 주는 짧은 메모를 입력하세요.",
+  "error.backend.agentWaitUnknownFields":
+    "{fields}은(는) openbot.await_event의 필드가 아니에요. note와 필요하면 routineId만 입력하세요. waitId는 OpenBot이 만들어 결과로 돌려줘요.",
   "error.backend.agentWaitRoutineGone": "이 에이전트에는 이 ID의 루틴이 없어요.",
   "error.backend.agentWaitNoRoutine":
     "대기를 깨우는 것은 내 루틴의 실행뿐인데, 루틴이 없어요. openbot.create_routine으로 루틴을 만든 후 대기를 여세요.",

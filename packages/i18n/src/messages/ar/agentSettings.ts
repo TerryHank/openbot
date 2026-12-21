@@ -223,11 +223,12 @@ export const messages = {
     "هذا الاختيار لك وحدك ويُطبَّق على كل أجهزتك. عندما يكون الخادم مكتومًا أو مضبوطًا على «لا شيء»، يبقى هذا الوكيل صامتًا أيضًا.",
 
   "agentSettings.newChat.title": "دردشة جديدة",
-  "agentSettings.newChat.description": "يبدأ الوكيل من جديد، ويمكنه البحث في هذه الدردشة عند الحاجة. ويبقى إعداده.",
+  "agentSettings.newChat.description":
+    "يبدأ الوكيل من جديد في الدردشة الرئيسية، ويمكنه البحث في رسائلها السابقة عند الحاجة. وتبقى المحادثات الجانبية وإعداده.",
   "agentSettings.newChat.button": "بدء",
   "agentSettings.newChat.confirmTitle": "هل تريد بدء دردشة جديدة مع {name}؟",
   "agentSettings.newChat.confirmDescription":
-    "يبدأ الوكيل من جديد، ويمكنه البحث في هذه الدردشة عند الحاجة. تبقى الرسائل ظاهرة فوق فاصل. ولا تتغير التعليمات والنموذج والأدوات والذكريات ومساحة العمل والمتصفح.",
+    "يبدأ الوكيل من جديد في الدردشة الرئيسية، ويمكنه البحث في رسائلها السابقة عند الحاجة. تبقى الرسائل ظاهرة فوق فاصل. ولا تتغير المحادثات الجانبية والتعليمات والنموذج والأدوات والذكريات ومساحة العمل والمتصفح.",
   "agentSettings.newChat.confirm": "بدء دردشة جديدة",
   "agentSettings.newChat.failed": "تعذّر بدء دردشة جديدة.",
   "agentSettings.newChat.busy": "الوكيل يعمل الآن. لبدء دردشة جديدة، انتظر حتى ينتهي أو أوقفه.",
@@ -308,7 +309,8 @@ export const messages = {
   "agentSettings.automation.description":
     "السماح للبرامج النصية على المضيف بإرسال الرسائل وتشغيل المهام الدورية والإجابة عن الأسئلة وقبول الموافقات أو رفضها",
   "agentSettings.agentNewChat.title": "الوكيل يبدأ دردشات جديدة",
-  "agentSettings.agentNewChat.description": "السماح للوكيل ببدء دردشة جديدة عندما تطول دردشته. يحفظ ملاحظات أولًا.",
+  "agentSettings.agentNewChat.description":
+    "السماح للوكيل ببدء دردشة جديدة عندما تطول دردشته. يحفظ ملاحظات أولًا. يمكن للوكلاء الآخرين أيضًا بدء دردشة جديدة له.",
   "agentSettings.quickAcknowledgement.title": "عرض الخطة قبل المهام الطويلة",
   "agentSettings.quickAcknowledgement.description": "قبل مهمة طويلة، يعرض الوكيل خطته.",
   "agentSettings.emailSendWithoutAsking.title": "إرسال البريد دون سؤال",

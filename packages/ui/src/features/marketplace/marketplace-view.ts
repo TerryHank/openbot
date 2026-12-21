@@ -8,6 +8,7 @@ import {
   type SkillCategory,
 } from "@openbot/contracts/ipc";
 import type { MarketplaceListingKind } from "@openbot/contracts/marketplace-links";
+import type { McpInstallServer } from "@openbot/contracts/mcp-install-links";
 import { errorReference } from "@openbot/user-errors";
 import { createStore, onCleanup, onSettled, untrack } from "solid-js";
 import type { MarketplaceListing } from "./marketplace-listing";
@@ -22,7 +23,7 @@ export type MarketplaceView =
   | { kind: "appGroup"; category: SkillCategory }
   | { kind: "skillGroup"; group: SkillGroup }
   | { kind: "localSkill"; skillId: string }
-  | { kind: "server"; id: string | null };
+  | { kind: "server"; id: string | null; draft?: McpInstallServer | undefined };
 
 export type SkillGroup = "yours" | SkillCategory;
 

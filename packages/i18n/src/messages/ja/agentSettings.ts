@@ -191,11 +191,11 @@ export const messages = {
 
   "agentSettings.newChat.title": "新しいチャット",
   "agentSettings.newChat.description":
-    "エージェントは新しく始めますが、必要なときはこのチャットを検索できます。設定はそのままです。",
+    "エージェントはメインチャットで新しく始めますが、必要なときは以前のメッセージを検索できます。サイドスレッドと設定はそのままです。",
   "agentSettings.newChat.button": "開始",
   "agentSettings.newChat.confirmTitle": "{name} と新しいチャットを始めますか？",
   "agentSettings.newChat.confirmDescription":
-    "エージェントは新しく始めますが、必要なときはこのチャットを検索できます。メッセージは区切り線の上に表示されたままです。指示、モデル、ツール、メモリー、ワークスペース、ブラウザーは変わりません。",
+    "エージェントはメインチャットで新しく始めますが、必要なときは以前のメッセージを検索できます。メッセージは区切り線の上に表示されたままです。サイドスレッド、指示、モデル、ツール、メモリー、ワークスペース、ブラウザーは変わりません。",
   "agentSettings.newChat.confirm": "新しいチャットを開始",
   "agentSettings.newChat.failed": "新しいチャットを始められませんでした。",
   "agentSettings.newChat.busy":
@@ -252,7 +252,7 @@ export const messages = {
     "ホスト上のスクリプトが、メッセージの送信、ルーティンの実行、質問への回答、承認の許可や拒否を行えるようにします",
   "agentSettings.agentNewChat.title": "エージェントが新しいチャットを開始",
   "agentSettings.agentNewChat.description":
-    "チャットが長くなったときに、エージェントが新しいチャットを開始できます。開始前にメモを保存します。",
+    "チャットが長くなったときに、エージェントが新しいチャットを開始できます。開始前にメモを保存します。 他のエージェントも、このエージェントの新しいチャットを開始できます。",
   "agentSettings.quickAcknowledgement.title": "長いタスクの前に計画を表示",
   "agentSettings.quickAcknowledgement.description": "長いタスクの前に、エージェントが計画を表示します。",
   "agentSettings.emailSendWithoutAsking.title": "確認せずにメールを送信",

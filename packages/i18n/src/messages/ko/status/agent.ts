@@ -196,4 +196,5 @@ export const messages = {
   "status.agent.gmailSend.cancel": "보내지 않음",
   "status.agent.gmailSend.sendAlways": "보내고 다시 묻지 않기",
   "status.agent.gmailSend.automaticTitle": "이 이메일을 보내는 중",
+  "status.agent.questionLateSkipped": "이 질문은 건너뛰었어요.",
 } as const satisfies PartialTranslation<typeof source>;

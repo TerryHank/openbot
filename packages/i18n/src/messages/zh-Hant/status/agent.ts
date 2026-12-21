@@ -211,4 +211,5 @@ export const messages = {
   "status.agent.gmailSend.cancel": "不傳送",
   "status.agent.gmailSend.sendAlways": "傳送，不再詢問",
   "status.agent.gmailSend.automaticTitle": "正在傳送此郵件",
+  "status.agent.questionLateSkipped": "我跳過了這個問題。",
 } as const satisfies PartialTranslation<typeof source>;

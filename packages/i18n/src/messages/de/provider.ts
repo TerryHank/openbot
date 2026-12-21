@@ -226,6 +226,11 @@ export const messages = {
   "provider.cursorKey.descriptionHost":
     "Jedes Cursor-Konto nach dem ersten verwendet einen API-Schlüssel. Erstelle einen Schlüssel im Cursor-Dashboard unter Integrations und füge ihn hier ein. Der Schlüssel wird auf dem Host gespeichert.",
   "provider.cursorKey.label": "Cursor-API-Schlüssel",
+  "provider.openCodeAccountKey.title": "OpenCode-Go-Konto hinzufügen",
+  "provider.openCodeAccountKey.description":
+    "Jedes OpenCode-Konto nach dem ersten nutzt einen OpenCode-Go-Schlüssel. Erstelle einen Schlüssel in der OpenCode-Konsole und füge ihn hier ein. Der Schlüssel wird auf diesem Computer gespeichert.",
+  "provider.openCodeAccountKey.descriptionHost":
+    "Jedes OpenCode-Konto nach dem ersten nutzt einen OpenCode-Go-Schlüssel. Erstelle einen Schlüssel in der OpenCode-Konsole und füge ihn hier ein. Der Schlüssel wird auf dem Host gespeichert.",
   "provider.inceptionKey.title": "Inception-API-Schlüssel",
   "provider.inceptionKey.description":
     "Speichere einen Inception-API-Schlüssel auf diesem Computer, um die Mercury-Modelle zu verwenden. OpenBot führt sie in der Pi-CLI aus, die es herunterlädt.",

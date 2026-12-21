@@ -111,8 +111,12 @@ calls of Claude and Codex.
 Pi adds its own system prompt, tools, and skill listing to each request of the Pi-based providers
 (`pi`, `inception`, `deepseek`, `openrouter`). The MCP extension of `pi-mcp.ts` removes Pi's `<docs>`
 section, which gives the paths of Pi's own documentation, from the copy of the messages that each
-request gets (`context_with_system`). A prompt returned from `before_agent_start` would also drop the
-`<mcp_servers>` section that names the user's deferred servers. The OpenBot bridge hides
+request gets (`context_with_system`). It also adds a note to each result of Pi's own `tool_search`
+(`tool_result`): the note sends the agent to OpenBot's `tool_search` for OpenBot and browser tools. On
+an empty result, the note also says that the tools that an earlier search loaded stay loaded and are
+called by name, because Pi's search does not show them again. A prompt returned from
+`before_agent_start` would also drop the `<mcp_servers>` section that names the user's deferred
+servers. The OpenBot bridge hides
 `request_api_key` and `suggest_marketplace_app` from Pi (`PI_SEARCH_ONLY_OPENBOT_TOOLS`). The agent
 finds and runs these two tools through OpenBot's `tool_search` and `tool_call`. They are `hidden`, not
 `deferred`: a deferred tool adds Pi's own `tool_search` and an `<mcp_servers>` line. `ask_ui` stays
@@ -1207,6 +1211,23 @@ used its own other key, and `opencode auth logout opencode-go` removes it (#1598
 row, or an `auth.json` entry alone keeps `error.provider.opencodeKeyRefused`; OpenCode 2.2.5 uses
 the config key before an `auth.json` entry.
 
+OpenCode has no sign-in that OpenBot can run for each account, so an OpenCode account after the
+first is one OpenCode Go key (`ProviderKeyAccountSupport` in `provider-drivers.ts`,
+`accountSignIn: "key"` and `keyAccountsHavePlan: true` in the descriptor), as for Cursor.
+`ProviderCredentialStore` keeps the key encrypted under `opencode:<account id>`, and
+`checkOpenCodeGoKey` (`opencode-usage.ts`) sends it to the Go usage endpoint before the account is
+added: 401 or 403 is a refused key, other errors are a failed check. The account environment holds the
+key in `OPENBOT_OPENCODE_GO_KEY`, which the driver does not pass to the process: `openCodeGoKey` puts
+it in the config (`provider["opencode-go"].options.apiKey`) instead of the saved key, and adds it to
+`redactValues`. All accounts use the same OpenCode data folder, so a session stays the same when an
+agent moves to another account. Unlike a Cursor key, an OpenCode Go key has a plan: the driver's
+`readPlanUsage` reads the Go usage with the key, without a process, so a key account gets a usage
+reading and is a member of the account pool. When an account reaches a Go limit, the pool moves the
+agent to the next account. A `credential` row for `opencode-go` in OpenCode's own store wins over
+each account key too, and the same `error.provider.opencodeOwnGoKeyRefused` applies. A client
+before this change shows these accounts but offers the browser sign-in to add one, which the host
+refuses with `error.provider.accountNeedsKey`.
+
 #### Turns of a background subagent or shell command
 
 OpenCode 2.2.0 sends session updates only for the execution that a `session/prompt` starts. When a
@@ -1589,7 +1610,7 @@ account gets `CURSOR_API_KEY`, an empty `CURSOR_AUTH_TOKEN` and `AGENT_CLI_CREDE
 With the memory store the CLI (checked on 2026.10.01) does not read the sign-in of the computer user
 and does not replace it with the tokens of the key; without it, the key's tokens overwrite that
 sign-in. The variable is not in Cursor's documentation. So a CLI before 2026.10.01 offers no account
-after the first (`supports` of the driver). A key account has no browser sign-in, no CLI
+after the first (`supports` of the driver). A Cursor key account has no browser sign-in, no CLI
 sign-out and no usage reading, and it is not in an account pool. A joined server adds one through
 `provider-account-keys-v1`; the released sign-in routes of `provider-accounts-v1` refuse it.
 
@@ -2264,7 +2285,11 @@ limit has no model, so for a provider whose limits depend on the model it resets
 poll reads. These reads, and the reads of a usage reset, are not paced. A credential change, another
 login, a sign-out, turning the provider off or a new key resets the gate and forgets the kept reading and
 reset credits, so the next poll reads at once and no view shows the old login's reading; a read that
-started before the reset does not set the next read time. An account check or a usage reset of an
+started before the reset does not set the next read time. For Gemini (`retriesUsageAfterRecovery` in
+`src/backend/provider-drivers.ts`), a start of its own CLI and a wake of the computer, after the network
+check, also end the wait after a failed read, so the next poll reads again; the kept reading stays, and a
+read that started before does not set the wait again. Claude and Codex keep the wait, which protects their
+per-login usage endpoint. An account check or a usage reset of an
 account after the first also counts as a read.
 
 The values follow t3code (one refresh in five minutes for each host, one at a time) and openusage (5

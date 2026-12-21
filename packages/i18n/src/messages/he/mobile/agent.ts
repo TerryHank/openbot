@@ -509,7 +509,8 @@ export const messages = {
   "mobile.agent.newChat.failedBody": "המארח לא הצליח להתחיל צ'אט חדש.",
   "mobile.agent.newChat.unsupported": "המארח הזה לא יכול להתחיל צ'אט חדש מהתקן מרוחק.",
   "mobile.agent.agentNewChat.title": "הסוכן מתחיל צ'אטים חדשים",
-  "mobile.agent.agentNewChat.footer": "מאפשר לסוכן להתחיל צ'אט חדש כשהצ'אט שלו ארוך. הוא שומר הערות קודם.",
+  "mobile.agent.agentNewChat.footer":
+    "מאפשר לסוכן להתחיל צ'אט חדש כשהצ'אט שלו ארוך. הוא שומר הערות קודם. גם סוכנים אחרים יכולים להתחיל לו צ'אט חדש.",
   "mobile.agent.tables.title": "טבלאות",
   "mobile.agent.tables.loading": "טוען טבלאות…",
   "mobile.agent.tables.failed": "לא ניתן לטעון את הטבלאות.",

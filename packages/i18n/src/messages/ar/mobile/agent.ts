@@ -546,7 +546,8 @@ export const messages = {
   "mobile.agent.newChat.failedBody": "تعذّر على المضيف بدء دردشة جديدة.",
   "mobile.agent.newChat.unsupported": "لا يستطيع هذا المضيف بدء دردشة جديدة من جهاز بعيد.",
   "mobile.agent.agentNewChat.title": "الوكيل يبدأ دردشات جديدة",
-  "mobile.agent.agentNewChat.footer": "اسمح للوكيل ببدء دردشة جديدة عندما تطول دردشته. يحفظ ملاحظات أولًا.",
+  "mobile.agent.agentNewChat.footer":
+    "اسمح للوكيل ببدء دردشة جديدة عندما تطول دردشته. يحفظ ملاحظات أولًا. يمكن للوكلاء الآخرين أيضًا بدء دردشة جديدة له.",
   "mobile.agent.tables.title": "الجداول",
   "mobile.agent.tables.loading": "جارٍ تحميل الجداول…",
   "mobile.agent.tables.failed": "تعذّر تحميل الجداول.",

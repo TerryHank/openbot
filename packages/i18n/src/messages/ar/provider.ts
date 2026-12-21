@@ -241,6 +241,11 @@ export const messages = {
   "provider.cursorKey.descriptionHost":
     "كل حساب Cursor بعد الأول يستخدم مفتاح API. أنشئ مفتاحًا في لوحة تحكم Cursor ضمن Integrations، ثم الصقه هنا. يُحفظ المفتاح على المضيف.",
   "provider.cursorKey.label": "مفتاح Cursor API",
+  "provider.openCodeAccountKey.title": "إضافة حساب OpenCode Go",
+  "provider.openCodeAccountKey.description":
+    "يستخدم كل حساب OpenCode بعد الأول مفتاح OpenCode Go. أنشئ مفتاحًا في وحدة تحكم OpenCode والصقه هنا. يُحفظ المفتاح على هذا الكمبيوتر.",
+  "provider.openCodeAccountKey.descriptionHost":
+    "يستخدم كل حساب OpenCode بعد الأول مفتاح OpenCode Go. أنشئ مفتاحًا في وحدة تحكم OpenCode والصقه هنا. يُحفظ المفتاح على المضيف.",
   "provider.inceptionKey.title": "مفتاح Inception API",
   "provider.inceptionKey.description":
     "احفظ مفتاح Inception API على هذا الحاسوب لاستخدام نماذج Mercury. يشغّلها OpenBot في Pi CLI الذي ينزّله.",

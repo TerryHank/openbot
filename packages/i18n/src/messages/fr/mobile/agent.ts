@@ -533,7 +533,7 @@ export const messages = {
     "Cet hôte ne peut pas commencer une nouvelle discussion depuis un appareil distant.",
   "mobile.agent.agentNewChat.title": "L’agent démarre de nouvelles discussions",
   "mobile.agent.agentNewChat.footer":
-    "L’agent peut démarrer une nouvelle discussion quand la sienne devient longue. Il enregistre d’abord des notes.",
+    "L’agent peut démarrer une nouvelle discussion quand la sienne devient longue. Il enregistre d’abord des notes. D’autres agents peuvent aussi en démarrer une pour lui.",
   "mobile.agent.tables.title": "Tables",
   "mobile.agent.tables.loading": "Chargement des tables…",
   "mobile.agent.tables.failed": "Impossible de charger les tables.",

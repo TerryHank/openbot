@@ -251,6 +251,22 @@ export async function withD1ReplicaReads<T>(
   return { value, bookmark: bookmarks[0] ?? null };
 }
 
+export interface D1ReplicaRead {
+  readonly source: D1Database;
+  readonly bookmark: D1SessionBookmark | null;
+  readonly unbookmarked: D1SessionConstraint;
+}
+
+export function withD1ReplicaReadsOn<T>(
+  databases: readonly D1ReplicaRead[],
+  handle: () => Promise<T>,
+): Promise<{ readonly value: T; readonly bookmarks: readonly (D1SessionBookmark | null)[] }> {
+  return replicaReads(
+    databases.map((database) => ({ ...database, header: ACCOUNT_BOOKMARK_HEADER })),
+    handle,
+  );
+}
+
 async function replicaReads<T>(
   databases: readonly RequestDatabase[],
   handle: () => Promise<T>,
