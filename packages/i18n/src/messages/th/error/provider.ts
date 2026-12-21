@@ -189,6 +189,7 @@ export const messages = {
   "error.provider.codeLoginNotWaiting": "ไม่มีการลงชื่อเข้าใช้ที่รอรหัสอยู่ เริ่มลงชื่อเข้าใช้อีกครั้ง",
   "error.provider.codeLoginBadCode": "วางรหัสที่หน้าลงชื่อเข้าใช้แสดง",
   "error.provider.codeLoginRefused": "ผู้ให้บริการไม่ยอมรับรหัส เริ่มลงชื่อเข้าใช้อีกครั้ง",
+  "error.provider.codeLoginNotFinished": "การลงชื่อเข้าใช้ไม่เสร็จสมบูรณ์ เริ่มลงชื่อเข้าใช้อีกครั้ง",
   "error.provider.codeLoginUnsupported":
     "เซิร์ฟเวอร์นี้ลงชื่อเข้าใช้ด้วยรหัสที่วางไม่ได้ ลงชื่อเข้าใช้บนคอมพิวเตอร์เซิร์ฟเวอร์ในเบราว์เซอร์ของเครื่องนั้น",
   "error.provider.claudeLoginNotSaved":

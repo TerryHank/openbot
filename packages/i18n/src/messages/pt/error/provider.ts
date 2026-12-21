@@ -219,6 +219,7 @@ export const messages = {
   "error.provider.codeLoginNotWaiting": "Nenhum login está aguardando um código. Inicie o login novamente.",
   "error.provider.codeLoginBadCode": "Cole o código mostrado na página de login.",
   "error.provider.codeLoginRefused": "O provedor não aceitou o código. Inicie o login novamente.",
+  "error.provider.codeLoginNotFinished": "O login não foi concluído. Inicie o login novamente.",
   "error.provider.codeLoginUnsupported":
     "Este servidor não pode entrar com um código colado. Entre no computador do servidor, no navegador dele.",
   "error.provider.claudeLoginNotSaved":

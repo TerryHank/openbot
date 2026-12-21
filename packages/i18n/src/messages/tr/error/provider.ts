@@ -214,6 +214,7 @@ export const messages = {
   "error.provider.codeLoginNotWaiting": "Kod bekleyen bir oturum açma işlemi yok. Oturum açmayı yeniden başlatın.",
   "error.provider.codeLoginBadCode": "Giriş sayfasında görünen kodu yapıştırın.",
   "error.provider.codeLoginRefused": "Sağlayıcı kodu kabul etmedi. Oturum açmayı yeniden başlatın.",
+  "error.provider.codeLoginNotFinished": "Oturum açma tamamlanmadı. Oturum açmayı yeniden başlatın.",
   "error.provider.codeLoginUnsupported":
     "Bu sunucu yapıştırılan kodla oturum açamıyor. Sunucu bilgisayarında, onun tarayıcısında oturum açın.",
   "error.provider.claudeLoginNotSaved":

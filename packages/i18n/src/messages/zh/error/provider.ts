@@ -184,6 +184,7 @@ export const messages = {
   "error.provider.codeLoginNotWaiting": "没有正在等待验证码的登录。请重新开始登录。",
   "error.provider.codeLoginBadCode": "请粘贴登录页面显示的验证码。",
   "error.provider.codeLoginRefused": "该服务商不接受此验证码。请重新开始登录。",
+  "error.provider.codeLoginNotFinished": "登录未完成。请重新开始登录。",
   "error.provider.codeLoginUnsupported": "该服务器无法通过粘贴的验证码登录。请在服务器电脑上用它的浏览器登录。",
   "error.provider.claudeLoginNotSaved":
     "Claude 无法在 Mac 上保存登录信息。请重启运行 OpenBot 的 Mac，然后重新连接 Claude。",

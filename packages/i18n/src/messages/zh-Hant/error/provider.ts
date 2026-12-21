@@ -185,6 +185,7 @@ export const messages = {
   "error.provider.codeLoginNotWaiting": "沒有正在等待驗證碼的登入。請重新開始登入。",
   "error.provider.codeLoginBadCode": "請貼上登入頁面顯示的驗證碼。",
   "error.provider.codeLoginRefused": "該供應商不接受此驗證碼。請重新開始登入。",
+  "error.provider.codeLoginNotFinished": "登入未完成。請重新開始登入。",
   "error.provider.codeLoginUnsupported": "該伺服器無法透過貼上的驗證碼登入。請在伺服器電腦上用它的瀏覽器登入。",
   "error.provider.claudeLoginNotSaved":
     "Claude 無法在 Mac 上儲存登入資訊。請重新啟動執行 OpenBot 的 Mac，然後重新連線 Claude。",

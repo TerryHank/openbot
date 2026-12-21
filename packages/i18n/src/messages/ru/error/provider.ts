@@ -211,6 +211,7 @@ export const messages = {
   "error.provider.codeLoginNotWaiting": "Ни один вход не ждёт код. Начните вход заново.",
   "error.provider.codeLoginBadCode": "Вставьте код, который показала страница входа.",
   "error.provider.codeLoginRefused": "Провайдер отверг код. Начните вход с самого начала.",
+  "error.provider.codeLoginNotFinished": "Вход не завершён. Начните вход с самого начала.",
   "error.provider.codeLoginUnsupported":
     "Этот сервер не поддерживает вход со вставленным кодом. Выполните вход на компьютере сервера, в его браузере.",
   "error.provider.claudeLoginNotSaved":

@@ -233,6 +233,7 @@ export const messages = {
   "error.provider.codeLoginNotWaiting": "Aucune connexion n’attend de code. Relancez la connexion.",
   "error.provider.codeLoginBadCode": "Collez le code affiché par la page de connexion.",
   "error.provider.codeLoginRefused": "Le fournisseur n’a pas accepté le code. Relancez la connexion.",
+  "error.provider.codeLoginNotFinished": "La connexion n’a pas abouti. Relancez la connexion.",
   "error.provider.codeLoginUnsupported":
     "Ce serveur ne peut pas se connecter avec un code collé. Connectez-vous sur l’ordinateur du serveur, dans son navigateur.",
   "error.provider.claudeLoginNotSaved":
