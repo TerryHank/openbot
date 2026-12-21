@@ -623,7 +623,7 @@ export function createWebWorkspace(
             draft.contextStates = {};
             draft.backgroundWork = {};
             draft.threadContextStates = {};
-            draft.prompts = [];
+            if (update.code) draft.prompts = [];
             draft.progress = {};
             draft.takeovers = [];
             draft.browserControlState = { sessions: [] };
@@ -1529,10 +1529,10 @@ export function createWebWorkspace(
       draft.contextStates = {};
       draft.backgroundWork = {};
       draft.threadContextStates = {};
-      draft.prompts = [];
       draft.takeovers = [];
       draft.browserControlState = { sessions: [] };
       if (!keepWorkspace) {
+        draft.prompts = [];
         draft.progress = {};
         draft.browserTabs = [];
         draft.activeBrowserTabId = null;
@@ -2810,6 +2810,7 @@ export function createWebWorkspace(
       }
     },
     async answer(input: RespondToPromptInput) {
+      if (state.status !== "online") throw new Error(currentText().t("uiBlock.error.answerFailed"));
       const current = generation;
       await runtime.answer(input);
       if (disposed || current !== generation) return;
