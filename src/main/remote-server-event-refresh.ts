@@ -531,6 +531,7 @@ export class RemoteEventRefresh {
         request.wake = wake;
         yield* Effect.race(Effect.sleep(Duration.millis(delay)), Deferred.await(wake));
         request.wake = undefined;
+        if (request.sequence !== requestedSequence || request.revision !== requestedRevision) retries = 0;
       }
     }).pipe(
       Effect.ensuring(

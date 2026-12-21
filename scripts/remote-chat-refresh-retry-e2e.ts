@@ -35,7 +35,12 @@ function hostPage(revision: number): ConversationPage & { references: Record<str
 
 async function runScenario(
   answers: readonly HostAnswer[],
-  options: { removeServerAfterReads?: number; syncedAfterReads?: number; noteAfterFirstRead?: number } = {},
+  options: {
+    removeServerAfterReads?: number;
+    syncedAfterReads?: number;
+    noteAfterFirstRead?: number;
+    noteAfterEachOfFirstReads?: number;
+  } = {},
 ): Promise<ScenarioResult> {
   let reads = 0;
   const pages: number[] = [];
@@ -54,8 +59,10 @@ async function runScenario(
   const refresh: RemoteEventRefresh = new RemoteEventRefresh({
     request: (serverId, path, decoder, init) => {
       const answer = request(serverId, path, decoder, init);
-      const note = options.noteAfterFirstRead;
-      if (reads === 1 && note !== undefined)
+      const burst = options.noteAfterEachOfFirstReads;
+      const note =
+        burst !== undefined && reads <= burst ? 7 + reads : reads === 1 ? options.noteAfterFirstRead : undefined;
+      if (note !== undefined)
         setTimeout(() => {
           void Effect.runPromise(
             refresh.forward(SERVER_ID, { type: "conversation-invalidated", agentId: AGENT_ID, revision: note }),
@@ -148,6 +155,26 @@ await step(
   (result) => {
     assert.equal(result.reads, 1);
     assert.deepEqual(result.pages, []);
+  },
+);
+
+await step(
+  "chat changes during an outage do not use up the retries",
+  () =>
+    runScenario(
+      [
+        { kind: "timeout" },
+        { kind: "timeout" },
+        { kind: "timeout" },
+        { kind: "timeout" },
+        { kind: "timeout" },
+        { kind: "page", revision: 11 },
+      ],
+      { noteAfterEachOfFirstReads: 4 },
+    ),
+  (result) => {
+    assert.equal(result.reads, 6);
+    assert.deepEqual(result.pages, [11]);
   },
 );
 

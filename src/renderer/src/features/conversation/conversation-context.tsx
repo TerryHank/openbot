@@ -286,12 +286,15 @@ const Conversation = createSimpleContext({
       if (now - (lastRemoteReturnRefreshAt.get(trackingKey) ?? 0) < REMOTE_RETURN_REFRESH_INTERVAL_MS) return;
       lastRemoteReturnRefreshAt.set(trackingKey, now);
       const pageRequest = conversationPageRequests.get(agentId) ?? 0;
+      const readAtStart = conversations[agentId]?.read;
       const limit = latestPageSize(agentId, true);
       void conversationPort()
         .agent.readConversationPage({ agentId, anchor: { type: "latest" }, limit }, serverId)
         .then((page) => {
           if (!scopeIsCurrent() || conversationPageRequests.get(agentId) !== pageRequest) return;
-          applyConversationPage(page, "latest");
+          const { readState, ...pageWithoutReadState } = page;
+          const readUnchanged = conversations[agentId]?.read === readAtStart;
+          applyConversationPage(readState && readUnchanged ? page : pageWithoutReadState, "latest");
         })
         .catch(() => undefined);
     }
