@@ -82,6 +82,7 @@ const skillFoldersEffect = Effect.fn("SkillFolder.skillFolders")(function* (
       continue;
     }
     const names = entries
+      .filter((entry) => entry.isDirectory() || entry.isSymbolicLink())
       .map((entry) => entry.name)
       .filter((name) => !name.startsWith(".") && !name.includes(".openbot-") && !exclude.has(name))
       .sort()
