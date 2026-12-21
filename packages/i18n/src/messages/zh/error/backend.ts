@@ -303,6 +303,8 @@ export const messages = {
   "error.backend.mcpSignInNotWebPage": "登录地址指向的不是网页。",
   "error.backend.mcpSignInRequired": "该服务器要求你登录。选择“登录”，在浏览器中继续。",
   "error.backend.mcpSignInOnHost": "此服务器要求登录。请在主机电脑上的 OpenBot 中登录。",
+  "error.backend.mcpSignInRenewalUnreached":
+    "OpenBot 暂时无法续期此服务器的登录，因为它的登录服务没有响应。你仍处于登录状态。请过几分钟再试。",
   "error.backend.mcpSignInNeedsHttps": "该服务器要求登录，而 OpenBot 只通过 https 登录。请把 URL 改为 {url}。",
   "error.backend.mcpSignInOtherAddress": "此服务器只能在 {url} 登录。请将 URL 改为此地址，然后重新登录。",
   "error.backend.mcpSignInCancelled": "已取消登录。",
@@ -348,6 +350,8 @@ export const messages = {
     "{provider} 无法启动 Computer Use，所以智能体现在无法使用其他应用。请开始新的聊天再试一次。如果再次失败，请重启 OpenBot，并在 设置、Computer Use 中检查设置。",
   "error.backend.mcpOAuthProxyUnavailable": "OpenBot 无法为该服务器启动本地登录连接。请重启 OpenBot 后重试。",
   "error.backend.mcpOAuthSignInNeeded": "该 MCP 服务器的登录已结束。用户必须在 OpenBot 中重新登录。",
+  "error.backend.mcpOAuthRenewalFailed":
+    "OpenBot 暂时无法续期此 MCP 服务器的登录。登录信息已保留，下一次请求会重试。如果此错误持续出现，用户可以在 OpenBot 中退出该服务器的登录，然后重新登录。",
   "error.backend.mcpServerUnreachable": "OpenBot 无法连接该服务器。请检查 URL 和你的网络。",
   "error.backend.mcpServerCertificateUntrusted":
     "OpenBot 不信任该服务器的安全证书。请确认运行 OpenBot 的电脑信任此证书。如果你是在 OpenBot 启动后才信任它的，请在那台电脑上退出 OpenBot，然后重新打开。",

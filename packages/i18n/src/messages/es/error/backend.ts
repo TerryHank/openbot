@@ -367,6 +367,8 @@ export const messages = {
     "Este servidor pide que inicies sesión. Elige Iniciar sesión para continuar en tu navegador.",
   "error.backend.mcpSignInOnHost":
     "Este servidor pide un inicio de sesión. Inicia sesión en él desde OpenBot en el equipo host.",
+  "error.backend.mcpSignInRenewalUnreached":
+    "OpenBot no pudo renovar ahora el inicio de sesión en este servidor porque su servicio de inicio de sesión no respondió. Sigues con la sesión iniciada. Vuelve a intentarlo en unos minutos.",
   "error.backend.mcpSignInNeedsHttps":
     "Este servidor pide un inicio de sesión, y OpenBot solo inicia sesión por https. Cambia la URL a {url}.",
   "error.backend.mcpSignInOtherAddress":
@@ -420,6 +422,8 @@ export const messages = {
     "OpenBot no pudo iniciar su conexión local de inicio de sesión para este servidor. Reinicia OpenBot y vuelve a intentarlo.",
   "error.backend.mcpOAuthSignInNeeded":
     "El inicio de sesión en este servidor MCP ha terminado. El usuario debe volver a iniciar sesión en OpenBot.",
+  "error.backend.mcpOAuthRenewalFailed":
+    "OpenBot no pudo renovar ahora el inicio de sesión en este servidor MCP. El inicio de sesión se conserva y la próxima solicitud lo intentará de nuevo. Si el error continúa, el usuario puede cerrar sesión en el servidor en OpenBot e iniciarla de nuevo.",
   "error.backend.mcpServerUnreachable": "OpenBot no pudo conectar con el servidor. Revisa la URL y tu red.",
   "error.backend.mcpServerCertificateUntrusted":
     "OpenBot no confía en el certificado de seguridad de este servidor. Asegúrate de que el ordenador que ejecuta OpenBot confíe en él. Si lo marcaste como de confianza después de abrir OpenBot, cierra OpenBot en ese ordenador y vuelve a abrirlo.",

@@ -326,6 +326,8 @@ export const messages = {
   "error.backend.mcpSignInNotWebPage": "כתובת ההתחברות אינה דף אינטרנט.",
   "error.backend.mcpSignInRequired": "השרת הזה דורש התחברות. יש לבחור Sign in כדי להמשיך בדפדפן.",
   "error.backend.mcpSignInOnHost": "השרת הזה דורש התחברות. יש להתחבר אליו ב-OpenBot במחשב המארח.",
+  "error.backend.mcpSignInRenewalUnreached":
+    "OpenBot לא הצליח לחדש עכשיו את הכניסה לשרת הזה, כי שירות הכניסה שלו לא ענה. הכניסה שלך עדיין פעילה. נסה שוב בעוד כמה דקות.",
   "error.backend.mcpSignInNeedsHttps":
     "השרת הזה דורש התחברות, ו-OpenBot מתחבר רק דרך https. יש לשנות את הכתובת ל-{url}.",
   "error.backend.mcpSignInOtherAddress": "השרת הזה מתחבר רק בכתובת {url}. יש לשנות את הכתובת לכתובת הזו ולהתחבר שוב.",
@@ -375,6 +377,8 @@ export const messages = {
   "error.backend.mcpOAuthProxyUnavailable":
     "OpenBot לא הצליח להפעיל את חיבור ההתחברות המקומי שלו עבור השרת הזה. יש להפעיל מחדש את OpenBot ולנסות שוב.",
   "error.backend.mcpOAuthSignInNeeded": "ההתחברות לשרת ה-MCP הזה הסתיימה. המשתמש צריך להתחבר אליו שוב ב-OpenBot.",
+  "error.backend.mcpOAuthRenewalFailed":
+    "OpenBot לא הצליח לחדש עכשיו את ההתחברות לשרת ה-MCP הזה. ההתחברות נשמרת, והבקשה הבאה תנסה שוב. אם השגיאה נמשכת, המשתמש יכול להתנתק מהשרת ב-OpenBot ולהתחבר שוב.",
   "error.backend.mcpServerUnreachable": "OpenBot לא הצליח להגיע אל השרת. יש לבדוק את ה-URL ואת הרשת.",
   "error.backend.mcpServerCertificateUntrusted":
     "OpenBot לא סומך על אישור האבטחה של השרת הזה. יש לוודא שהמחשב שמריץ את OpenBot סומך עליו. אם סימנת אותו כמהימן אחרי ש-OpenBot נפתח, יש לצאת מ-OpenBot במחשב הזה ולפתוח אותו שוב.",

@@ -700,6 +700,7 @@ async function runSignInChecks() {
       refresh: (url, rejected) => oauth.refreshAccessToken(url, rejected),
       scopeRefused: () => Effect.void,
       signInEnded: (url) => !oauth.signedIn(url),
+      signInNeeded: (url) => oauth.needsSignIn(url),
     });
 
     try {

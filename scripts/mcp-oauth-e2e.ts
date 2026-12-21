@@ -396,7 +396,7 @@ async function main() {
     async (oauth, records, written) => {
       const release = auth.holdToken();
       assert.equal(await runCauseEffect(oauth.refreshAccessToken(mcpUrl, "access-on-file")), null);
-      assert.equal(oauth.needsSignIn(mcpUrl), true);
+      assert.equal(oauth.needsSignIn(mcpUrl), false);
       const saved = written(() => records.get(mcpUrl)?.tokens?.access_token === "access-rotated");
       release();
       await saved;
@@ -404,10 +404,44 @@ async function main() {
       assert.equal(records.get(mcpUrl)?.renewalFailedAt, undefined);
       assert.equal(oauth.needsSignIn(mcpUrl), false);
       assert.equal(auth.hits.filter((hit) => hit.path === "/token").length, 1);
-      return { lateTokensSaved: true, needsSignIn: false, tokenRequests: 1 };
+      return { lateTokensSaved: true, needsSignInWhileWaiting: false, needsSignIn: false, tokenRequests: 1 };
     },
     200,
   );
+
+  auth.setTokenMode("rotate");
+  const lateRefusal = await withOAuth(
+    expiredRecord(auth.base),
+    async (oauth, records, written) => {
+      const release = auth.holdToken();
+      assert.equal(await runCauseEffect(oauth.refreshAccessToken(mcpUrl, "access-on-file")), null);
+      assert.equal(oauth.needsSignIn(mcpUrl), false);
+      auth.setTokenMode("server_error");
+      const marked = written(() => typeof records.get(mcpUrl)?.renewalFailedAt === "number");
+      release();
+      await marked;
+      auth.setTokenMode("rotate");
+      assert.equal(records.get(mcpUrl)?.tokens?.refresh_token, "refresh-on-file");
+      assert.equal(oauth.signedIn(mcpUrl), true);
+      assert.equal(oauth.needsSignIn(mcpUrl), true);
+      return { needsSignInWhileWaiting: false, needsSignInAfterServerError: true };
+    },
+    200,
+  );
+
+  const closedBase = await closedOrigin();
+  const unreached = await withOAuth(expiredRecord(closedBase), async (oauth, records) => {
+    const token = await runCauseEffect(oauth.refreshAccessToken(mcpUrl, "access-on-file"));
+    const stored = records.get(mcpUrl);
+    assert.equal(token, null);
+    assert.equal(stored?.tokens?.refresh_token, "refresh-on-file");
+    assert.equal(stored?.renewalFailedAt, undefined);
+    assert.equal(stored?.lostAt, undefined);
+    assert.equal(oauth.signedIn(mcpUrl), true);
+    assert.equal(oauth.needsSignIn(mcpUrl), false);
+    assert.ok(logLines.some((line) => line.includes("An MCP token was not renewed.") && line.includes("unreached")));
+    return { token, tokensKept: true, needsSignIn: false, outcomeLogged: "unreached" };
+  });
 
   auth.setTokenMode("rotate");
   const signInDuringSlowRenewal = await withOAuth(
@@ -489,6 +523,8 @@ async function main() {
     refusedForGood,
     unavailable,
     lateRenewal,
+    lateRefusal,
+    unreached,
     signInDuringSlowRenewal,
     signInDuringRenewal,
     signOut,
@@ -612,6 +648,15 @@ function mcpServer() {
     return { content: [{ type: "text", text: String(request.params.arguments?.text ?? "") }] };
   });
   return server;
+}
+
+async function closedOrigin(): Promise<string> {
+  const server = createServer();
+  await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
+  const address = server.address();
+  assert.ok(address && typeof address === "object");
+  await new Promise<void>((done) => server.close(() => done()));
+  return `http://127.0.0.1:${address.port}`;
 }
 
 function freshRecord(base: string, url: string): McpOAuthRecord {
@@ -942,12 +987,37 @@ async function proxyCases(auth: Awaited<ReturnType<typeof startAuthorizationServ
     assert.equal(textOf(await client.callTool({ name: "echo", arguments: { text: "again" } })), "again");
     assert.equal(records.get(direct.url)?.renewalFailedAt, undefined);
     assert.equal(oauth.needsSignIn(direct.url), false);
+    staleToken();
+    const onFile = records.get(direct.url);
+    assert.ok(onFile);
+    const unreachedBase = await closedOrigin();
+    records.set(
+      direct.url,
+      mcpOAuthRecordSchema.parse(JSON.parse(JSON.stringify(onFile).replaceAll(auth.base, unreachedBase))),
+    );
+    resource.setRefusing(true);
+    const unreachedCall = await refusedCall("unreached");
+    resource.setRefusing(false);
+    assert.ok(unreachedCall instanceof McpError, "The unreached call did not fail with a JSON-RPC error.");
+    assert.ok(unreachedCall.message.includes(sourceText("error.backend.mcpOAuthRenewalFailed")), unreachedCall.message);
+    assert.equal(records.get(direct.url)?.renewalFailedAt, undefined);
+    assert.equal(oauth.signedIn(direct.url), true);
+    assert.equal(oauth.needsSignIn(direct.url), false);
+    const unreachedTest = await runCauseEffect(
+      gateway.test({ config: { ...direct, headers: [] } }, { storedCredentials: true }),
+    );
+    assert.equal(unreachedTest.error, sourceText("error.backend.mcpSignInRenewalUnreached"));
+    assert.equal(oauth.needsSignIn(direct.url), false);
+    records.set(direct.url, onFile);
+    assert.equal(textOf(await client.callTool({ name: "echo", arguments: { text: "back" } })), "back");
     const refusedWithSignIn = {
       code: refusal.code,
       signInKept: true,
       unrenewedKeepsRefreshToken: true,
       unrenewedNeedsSignIn: true,
       recoveredAfterRenewal: true,
+      unreachedSignInServerKeepsSignIn: true,
+      unreachedTestSaysTryAgain: true,
     };
 
     const beforeUnusable = records.get(direct.url);

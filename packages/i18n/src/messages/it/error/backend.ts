@@ -365,6 +365,8 @@ export const messages = {
   "error.backend.mcpSignInNotWebPage": "L’indirizzo di accesso non è una pagina web.",
   "error.backend.mcpSignInRequired": "Questo server richiede l'accesso. Scegli «Accedi» per continuare nel browser.",
   "error.backend.mcpSignInOnHost": "Questo server richiede un accesso. Accedi nell’OpenBot sul computer host.",
+  "error.backend.mcpSignInRenewalUnreached":
+    "OpenBot non è riuscito a rinnovare ora l’accesso a questo server, perché il suo servizio di accesso non ha risposto. Sei ancora connesso. Riprova tra qualche minuto.",
   "error.backend.mcpSignInNeedsHttps":
     "Questo server richiede un accesso e OpenBot accede solo tramite https. Cambia l’URL in {url}.",
   "error.backend.mcpSignInOtherAddress":
@@ -418,6 +420,8 @@ export const messages = {
     "OpenBot non è riuscito ad avviare la connessione di accesso locale per questo server. Riavvia OpenBot e riprova.",
   "error.backend.mcpOAuthSignInNeeded":
     "L'accesso a questo server MCP è terminato. L'utente deve accedere di nuovo in OpenBot.",
+  "error.backend.mcpOAuthRenewalFailed":
+    "OpenBot non è riuscito a rinnovare ora l'accesso a questo server MCP. L'accesso resta salvato e la prossima richiesta riproverà. Se l'errore continua, l'utente può disconnettersi dal server in OpenBot e accedere di nuovo.",
   "error.backend.mcpServerUnreachable":
     "OpenBot non è riuscito a raggiungere il server. Controlla l’URL e la tua rete.",
   "error.backend.mcpServerCertificateUntrusted":

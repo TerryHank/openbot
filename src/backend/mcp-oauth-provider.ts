@@ -55,7 +55,7 @@ import {
 } from "./microsoft-mcp-sign-in";
 import {
   type AddressLookup,
-  type AddressLookupError,
+  AddressLookupError,
   hostAddresses,
   isPublicAddress,
   systemAddressLookup,
@@ -132,8 +132,10 @@ export const mcpOAuthRecordSchema = z.object({
 
 export type McpOAuthRecord = z.infer<typeof mcpOAuthRecordSchema>;
 type McpOAuthApp = NonNullable<McpOAuthRecord["app"]>;
-type McpRefreshOutcome = "refreshed" | "lost" | "kept" | "unusable";
+type McpRefreshOutcome = "refreshed" | "lost" | "kept" | "unusable" | "unreached" | "pending";
 const KEPT: McpRefreshOutcome = "kept";
+const UNREACHED: McpRefreshOutcome = "unreached";
+const PENDING: McpRefreshOutcome = "pending";
 
 export interface McpOAuthAppSummary {
   clientId: string;
@@ -279,12 +281,30 @@ export class McpOAuth implements McpOAuthAuthority {
     if (stored.tokens.access_token !== rejected) return stored.tokens.access_token;
     if (!stored.tokens.refresh_token || !credentialIssuer(stored.tokens, stored))
       return yield* this.#end(key, rejected);
-    if ((yield* this.#refresh(key)) === "unusable") return yield* this.#end(key, rejected);
+    const outcome = yield* this.#refresh(key);
+    if (outcome === "unusable") return yield* this.#end(key, rejected);
     const next = yield* mcpSync(() => this.#options.storage.read(key)?.tokens?.access_token ?? null);
     if (next !== rejected) return next;
-    yield* this.#recordRenewalFailure(key, rejected);
+    this.#options.logger?.warn("An MCP token was not renewed.", {
+      origin: URL.parse(mcpOAuthServerUrl(key))?.origin ?? "unknown",
+      outcome,
+    });
+    if (outcome === "unreached") return null;
+    const running = outcome === "pending" ? this.#refreshing.get(key)?.exchange : undefined;
+    if (running) yield* Effect.forkIn(this.#recordUnlessUnreached(key, rejected, running), this.#scope);
+    else yield* this.#recordRenewalFailure(key, rejected);
     return null;
   }).bind(this);
+
+  readonly #recordUnlessUnreached = Effect.fn("McpOAuth.recordUnlessUnreached")(function* (
+    this: McpOAuth,
+    key: string,
+    rejected: string,
+    exchange: Fiber.Fiber<McpRefreshOutcome>,
+  ) {
+    if ((yield* Fiber.join(exchange)) === "unreached") return;
+    yield* this.#recordRenewalFailure(key, rejected).pipe(Effect.catch(() => Effect.void));
+  });
 
   readonly #recordRenewalFailure = Effect.fn("McpOAuth.recordRenewalFailure")(function* (
     this: McpOAuth,
@@ -337,7 +357,7 @@ export class McpOAuth implements McpOAuthAuthority {
       .refresh(this.#fetch(key, controller.signal))
       .pipe(
         Effect.timeoutOrElse({ duration: MCP_TOKEN_RENEWAL_TIMEOUT_MS, orElse: () => Effect.succeed(KEPT) }),
-        Effect.catch(() => Effect.succeed(KEPT)),
+        Effect.catch((error) => Effect.succeed(signInServerUnreached(error) ? UNREACHED : KEPT)),
         Effect.ensuring(Effect.sync(() => controller.abort())),
       );
     const exchange = yield* Effect.forkIn(operation, this.#scope, { startImmediately: true });
@@ -362,7 +382,7 @@ export class McpOAuth implements McpOAuthAuthority {
     Fiber.join(exchange).pipe(
       Effect.timeoutOrElse({
         duration: this.#options.refreshTimeoutMs ?? MCP_TOKEN_TIMEOUT_MS,
-        orElse: () => Effect.succeed(KEPT),
+        orElse: () => Effect.succeed(PENDING),
       }),
     ),
   );
@@ -1297,7 +1317,8 @@ class McpOAuthClientProvider implements OAuthClientProvider {
     }
     const cause = result.failure.cause;
     const clientRefused = cause instanceof InvalidClientError || cause instanceof UnauthorizedClientError;
-    if (!clientRefused && !(cause instanceof InvalidGrantError)) return refreshCanPass(cause) ? "kept" : "unusable";
+    if (!clientRefused && !(cause instanceof InvalidGrantError))
+      return signInServerUnreached(cause) ? "unreached" : refreshCanPass(cause) ? "kept" : "unusable";
     const current = this.#record();
     if (current.tokens?.refresh_token !== refreshToken) return "kept";
     const {
@@ -1602,6 +1623,28 @@ function refreshCanPass(cause: unknown): boolean {
     cause instanceof TemporarilyUnavailableError ||
     cause instanceof TooManyRequestsError
   );
+}
+
+const UNREACHED_CODES = new Set([
+  "ENOTFOUND",
+  "EAI_AGAIN",
+  "ECONNREFUSED",
+  "ENETUNREACH",
+  "ENETDOWN",
+  "EHOSTUNREACH",
+  "EHOSTDOWN",
+  "UND_ERR_CONNECT_TIMEOUT",
+  "ConnectionRefused",
+  "FailedToOpenSocket",
+]);
+
+function signInServerUnreached(error: unknown): boolean {
+  for (let current = error, depth = 0; current instanceof Error && depth < 6; current = current.cause, depth++) {
+    if (current instanceof AddressLookupError) return true;
+    const code = "code" in current ? current.code : undefined;
+    if (typeof code === "string" && UNREACHED_CODES.has(code)) return true;
+  }
+  return false;
 }
 
 function issuersMatch(left: string, right: string): boolean {
