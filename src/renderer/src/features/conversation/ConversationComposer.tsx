@@ -73,6 +73,7 @@ import { deviceSendShortcut, sendShortcutAriaKey, sendShortcutHintKey } from "..
 import { readableAgentError } from "../agents/agent-error-text";
 import { customProviderRestartMessage } from "../custom-providers/custom-provider-restart";
 import { screenAskForChat } from "../screen-ask/screen-ask-preference";
+import { marketplacePluginsForServer } from "../settings/marketplace-plugin-source";
 import { speechReading } from "../speech/speech-playback";
 import { stopSpokenReply } from "../speech/speech-replies";
 import { copyComposerSelection, pasteComposerCopy } from "./composer-clipboard";
@@ -80,6 +81,7 @@ import { createComposerResize } from "./composer-resize";
 import { useConversationController } from "./conversation-controller-context";
 import { composerDraftKey } from "./conversation-keys";
 import { useConversationViewScope } from "./conversation-scope";
+import { appsToConnect } from "./marketplace-app-state";
 import { suggestionForLatestTurn } from "./prompt-suggestions";
 import { conversationOwnerId, currentConversationTarget } from "./stores/composer-store";
 import { voiceStopNoticeText } from "./voice-status";
@@ -187,6 +189,17 @@ export function ConversationComposer() {
     selectAndConfirmModel,
   } = useConversationViewScope();
   const { t, format, errorMessage, sourceText: localizeSourceText } = useText();
+  const connectableApps = createMemo(() =>
+    props.onOpenMarketplaceApp
+      ? appsToConnect({
+          connectors: props.connectors,
+          plugins: marketplacePluginsForServer(props.server),
+          mcpServers: mcpServers(),
+          t,
+        })
+      : [],
+  );
+  const connectApp = (appId: string) => props.onOpenMarketplaceApp?.({ appId, connect: true });
   const voicePhase = () => (voiceThreadKey() === undefined ? sharedVoicePhase() : "idle");
   const threadVoiceBusy = () => voiceThreadKey() !== undefined && sharedVoicePhase() !== "idle";
   const messageLabel = () =>
@@ -993,6 +1006,8 @@ export function ConversationComposer() {
               skills={installedSkills()}
               skillsLoadFailed={installedSkillsLoadFailed()}
               mcpServers={mcpServers()}
+              apps={connectableApps()}
+              onConnectApp={props.onOpenMarketplaceApp ? connectApp : undefined}
               attachments={currentDraft().attachments}
               value={currentDraft().text}
               disabled={submitting() || voicePhase() === "transcribing" || editorLocked() || savePending()}

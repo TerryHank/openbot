@@ -524,7 +524,7 @@ export const messages = {
   "mobile.agent.newChat.unsupported": "このホストでは、リモートデバイスから新しいチャットを始められません。",
   "mobile.agent.agentNewChat.title": "エージェントが新しいチャットを開始",
   "mobile.agent.agentNewChat.footer":
-    "チャットが長くなったときに、エージェントが新しいチャットを開始できます。開始前にメモを保存します。",
+    "チャットが長くなったときに、エージェントが新しいチャットを開始できます。開始前にメモを保存します。 他のエージェントも、このエージェントの新しいチャットを開始できます。",
   "mobile.agent.tables.title": "テーブル",
   "mobile.agent.tables.loading": "テーブルを読み込んでいます…",
   "mobile.agent.tables.failed": "テーブルを読み込めませんでした。",

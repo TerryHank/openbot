@@ -663,12 +663,31 @@ const CHAT_PLACES: readonly SettingLinkEntry[] = [
   },
 ];
 
-export function searchChatPlaces(query: string, limit = 1): ServerPlace[] {
-  return rank(CHAT_PLACES, (entry) => entry, terms(query), limit, false).map(({ title, place, about }) => ({
+const PHONE_PLACES: readonly SettingLinkEntry[] = [
+  {
+    title: "Shortcuts",
+    place:
+      "Only on the iPhone app with iOS 26 or later: Settings > Shortcuts, then tap the agent picture at the top (or None) to choose the agent that the shortcuts use. On an older iOS and on Android, the phone app has no Shortcuts row.",
+    about:
+      "The OpenBot actions of the Apple Shortcuts app, Siri and the Action Button: Send Message sends a message without opening the app, Talk to Agent starts a voice conversation, and Open Agent opens the chat. They use the agent chosen in Settings > Shortcuts, and so does the Ask your agent widget.",
+    words: "shortcut shortcuts siri",
+  },
+];
+
+function rankPlaces(entries: readonly SettingLinkEntry[], queryTerms: readonly string[], limit: number): ServerPlace[] {
+  return rank(entries, (entry) => entry, queryTerms, limit, false).map(({ title, place, about }) => ({
     title,
     place,
     about,
   }));
+}
+
+export function searchPhonePlaces(query: string, limit = 1): ServerPlace[] {
+  return rankPlaces(PHONE_PLACES, terms(query), limit);
+}
+
+export function searchChatPlaces(query: string, limit = 1): ServerPlace[] {
+  return rankPlaces(CHAT_PLACES, terms(query), limit);
 }
 
 const SERVER_TERMS = ["server", "computer", "machine", "device", "laptop", "macbook", "imac", "mac", "pc", "vps"];
@@ -688,9 +707,5 @@ export function searchServerPlaces(query: string, limit = 2): ServerPlace[] {
   });
   if (places.length === 0) return [];
   const scored = queryTerms.filter((term) => !hits(term, SERVER_TERMS));
-  return rank(places, (entry) => entry, scored, limit, false).map(({ title, place, about }) => ({
-    title,
-    place,
-    about,
-  }));
+  return rankPlaces(places, scored, limit);
 }

@@ -252,7 +252,7 @@ export const messages = {
     "ホスト上のスクリプトが、メッセージの送信、ルーティンの実行、質問への回答、承認の許可や拒否を行えるようにします",
   "agentSettings.agentNewChat.title": "エージェントが新しいチャットを開始",
   "agentSettings.agentNewChat.description":
-    "チャットが長くなったときに、エージェントが新しいチャットを開始できます。開始前にメモを保存します。",
+    "チャットが長くなったときに、エージェントが新しいチャットを開始できます。開始前にメモを保存します。 他のエージェントも、このエージェントの新しいチャットを開始できます。",
   "agentSettings.quickAcknowledgement.title": "長いタスクの前に計画を表示",
   "agentSettings.quickAcknowledgement.description": "長いタスクの前に、エージェントが計画を表示します。",
   "agentSettings.emailSendWithoutAsking.title": "確認せずにメールを送信",

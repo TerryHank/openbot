@@ -59,7 +59,10 @@ import { ANTIGRAVITY_ACCOUNT_CODE_SIGN_IN_CAPABILITY } from "@openbot/contracts/
 import { ANTIGRAVITY_CODE_SIGN_IN_CAPABILITY } from "@openbot/contracts/team-protocol/antigravity-code-sign-in-v1";
 import { BACKGROUND_COMPACTION_CAPABILITY } from "@openbot/contracts/team-protocol/background-compaction-v1";
 import { CACHE_EXPIRY_COMPACTION_CAPABILITY } from "@openbot/contracts/team-protocol/cache-expiry-compaction-v1";
-import { CLAUDE_API_KEY_CAPABILITY } from "@openbot/contracts/team-protocol/claude-api-key-v1";
+import {
+  CLAUDE_API_KEY_ACCOUNT_ID,
+  CLAUDE_API_KEY_CAPABILITY,
+} from "@openbot/contracts/team-protocol/claude-api-key-v1";
 import { CLAUDE_COMPACT_WINDOW_CAPABILITY } from "@openbot/contracts/team-protocol/claude-compact-window-v1";
 import { CODEX_API_KEY_CAPABILITY } from "@openbot/contracts/team-protocol/codex-api-key-v1";
 import { CONTEXT_COMPACTION_SIZES_CAPABILITY } from "@openbot/contracts/team-protocol/context-compaction-sizes-v1";
@@ -261,6 +264,16 @@ export function providerAccountsAreKeys(provider: AgentProviderId): boolean {
 
 export function isProviderKeyAccount(provider: AgentProviderId, accountId: string): boolean {
   return providerAccountsAreKeys(provider) && accountId !== DEFAULT_PROVIDER_ACCOUNT_ID;
+}
+
+export function isPlanlessAccount(
+  provider: AgentProviderId,
+  account: { readonly id: string; readonly usesApiKey?: boolean | undefined },
+): boolean {
+  return (
+    account.id === CLAUDE_API_KEY_ACCOUNT_ID ||
+    (usesAccountKey(provider, account) && agentProviderDescriptor(provider).keyAccountsHavePlan !== true)
+  );
 }
 
 export function usesAccountKey(

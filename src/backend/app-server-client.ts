@@ -303,11 +303,11 @@ export class CodexAppServerClient extends EventEmitter<ClientEvents> {
 
     child.once("error", (error) => this.#fail(error, child));
     child.once("exit", (code, signal) => {
-      if (signal) return this.#fail(new Error(`Codex App Server exited with signal ${signal}.`), child);
-      if (code === 0) return this.#fail(new Error("Codex App Server exited with code 0."), child);
+      if (!signal && code === 0) return this.#fail(new Error("Codex App Server exited with code 0."), child);
+      const ending = signal ? `signal ${signal}` : `code ${code ?? "unknown"}`;
       const fail = () => {
         const detail = (lastCrash ?? lastRecord)?.replace(LOG_TIMESTAMP_PREFIX, "") ?? null;
-        this.#fail(new AgentProcessExitError(`Codex App Server exited with code ${code ?? "unknown"}.`, detail), child);
+        this.#fail(new AgentProcessExitError(`Codex App Server exited with ${ending}.`, detail), child);
       };
       if (child.stderr.readableEnded) return fail();
       const wait = setTimeout(fail, STDERR_END_WAIT_MS);

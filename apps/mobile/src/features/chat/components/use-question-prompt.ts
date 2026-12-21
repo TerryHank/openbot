@@ -1,8 +1,13 @@
 import type { AgentPromptResolution, RespondToPromptInput } from "@openbot/contracts/ipc";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ChatMessage } from "@/features/chat/model/chat-messages";
-import { healthRequestOf } from "@/features/chat/model/health-request";
-import { answeredPromptResolution, nextUnansweredQuestion } from "@/features/chat/model/question-prompt";
+import { healthRequestOf, waitsForHealthRequest } from "@/features/chat/model/health-request";
+import {
+  answeredPromptResolution,
+  nextUnansweredQuestion,
+  questionOpens,
+  secretQuestionsLast,
+} from "@/features/chat/model/question-prompt";
 import { haptics } from "@/shared/lib/haptics";
 import { currentText } from "@/shared/lib/text";
 
@@ -57,12 +62,14 @@ export function useQuestionPrompt(
     onUnsentPreview?.(unsent.text);
   }, [scope, onUnsentPreview]);
   const prompt = message?.prompt;
+  const questions = useMemo(() => secretQuestionsLast(prompt?.questions ?? []), [prompt]);
   const resolution = prompt?.resolution ?? state.resolution;
-  const question = resolution ? undefined : prompt?.questions[state.index];
+  const question = resolution ? undefined : questions[state.index];
   const locked = state.pending || Boolean(resolution) || !prompt;
   const disabled = !canSend || locked;
   const messageId = message?.id;
-  const buttonsOnly = healthRequestOf(message?.uiBlock) !== null;
+  const buttonsOnly =
+    healthRequestOf(message?.uiBlock) !== null || waitsForHealthRequest(message?.prompt, message?.uiBlock);
 
   return useMemo(() => {
     const picked = question?.multiSelect
@@ -113,7 +120,7 @@ export function useQuestionPrompt(
     async function answer(values: string[]): Promise<boolean> {
       if (disabled || !question || !prompt || submitting.current.has(scope)) return false;
       const answers = { ...state.answers, [question.id]: values };
-      const next = nextUnansweredQuestion(prompt.questions, answers, state.index);
+      const next = nextUnansweredQuestion(questions, answers, state.index);
       update({
         answers,
         drafts: { ...state.drafts, [question.id]: "" },
@@ -140,8 +147,10 @@ export function useQuestionPrompt(
       agentId,
       messageId,
       index: state.index,
+      questions,
       question,
       answers: state.answers,
+      opens: (index: number) => questionOpens(questions, state.answers, index),
       resolution,
       disabled,
       pending: state.pending,
@@ -160,7 +169,7 @@ export function useQuestionPrompt(
         update({ replyInChat });
       },
       setIndex: (index: number) => {
-        if (disabled || !prompt?.questions[index]) return;
+        if (disabled || !questionOpens(questions, state.answers, index)) return;
         void haptics.selection();
         update({ index, replyInChat: false });
       },
@@ -177,6 +186,7 @@ export function useQuestionPrompt(
     scope,
     messageId,
     state,
+    questions,
     question,
     resolution,
     disabled,

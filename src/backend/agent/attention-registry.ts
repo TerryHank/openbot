@@ -124,6 +124,7 @@ import {
   browserTakeoverReleasedResult,
   browserTakeoverResult,
   browserTakeoverWaitingResult,
+  type ClearedSecretCode,
   type ConfirmedActionOutput,
   closedQuestionTitle,
   commandText,
@@ -665,6 +666,7 @@ interface PendingBrowserTakeover {
   vaultNotSaved?: true;
   secureInputFailed?: string;
   pageReloaded?: true;
+  clearedCode?: ClearedSecretCode;
   params: DynamicToolCallParams;
   request: BrowserTakeoverRequest;
   resolve: (result: DynamicToolResult) => void;
@@ -1600,7 +1602,15 @@ export class AttentionRegistry {
         ),
       );
       if (this.#takeovers.get(input.requestId) !== pending) return;
-      if (outcome === "submitted") {
+      if (outcome !== "takeover") {
+        if (outcome !== "submitted") {
+          const method = getString(pending.params.arguments, "method");
+          pending.clearedCode = {
+            submission: getString(pending.params.arguments, "submission"),
+            password: method !== "password" ? null : outcome === "page-stayed-password-kept" ? "kept" : "removed",
+            saved: pending.vaultLoginId !== undefined,
+          };
+        }
         const vault = pending.vaultLoginId
           ? `OpenBot filled saved login ${pending.vaultLoginId}; the user did not type it.`
           : input.saveToVault && secret.request.method === "password"
@@ -3217,6 +3227,14 @@ export class AttentionRegistry {
     }
   }
 
+  speakableQuestions(agentId: string, turnId: string, requestId: RequestId): readonly AgentPromptQuestion[] | null {
+    const pending = this.#prompts.get(requestId);
+    if (!pending || pending.agentId !== agentId || pending.turnId !== turnId) return null;
+    if (pending.uiBlock || pending.detached || pending.saving) return null;
+    if (pending.responseKind === "mcp-elicitation" || pending.responseKind === "ui-block") return null;
+    return pending.questions.some((question) => question.isSecret) ? null : pending.questions;
+  }
+
   takeClosedQuestions(agentId: string, publicThreadId: string): string[] {
     const key = closedQuestionKey(agentId, publicThreadId);
     const closed = this.#closedQuestions.get(key) ?? [];
@@ -3602,6 +3620,7 @@ export class AttentionRegistry {
         pending.secureInputFailed,
         pending.pageReloaded === true,
         signInUnchecked,
+        pending.clearedCode,
       );
       this.#sendLateAnswer(
         pending.request.agentId,
@@ -3620,6 +3639,7 @@ export class AttentionRegistry {
         pending.secureInputFailed,
         pending.pageReloaded === true,
         signInUnchecked,
+        pending.clearedCode,
       ),
     );
   }

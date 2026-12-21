@@ -272,7 +272,7 @@ export const messages = {
     "Consenti agli script sull’host di inviare messaggi, eseguire routine, rispondere alle domande e accettare o rifiutare le approvazioni",
   "agentSettings.agentNewChat.title": "L'agente avvia nuove chat",
   "agentSettings.agentNewChat.description":
-    "L'agente può avviare una nuova chat quando la sua diventa lunga. Prima salva delle note.",
+    "L'agente può avviare una nuova chat quando la sua diventa lunga. Prima salva delle note. Anche altri agenti possono avviarla per lui.",
   "agentSettings.quickAcknowledgement.title": "Mostra il piano prima delle attività lunghe",
   "agentSettings.quickAcknowledgement.description": "Prima di un'attività lunga, l'agente mostra il suo piano.",
   "agentSettings.emailSendWithoutAsking.title": "Invia email senza chiedere",

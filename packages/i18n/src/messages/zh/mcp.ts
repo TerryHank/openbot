@@ -143,4 +143,18 @@ export const messages = {
   "mcp.signIn.relaySend": "发出",
   "mcp.panel.callbackUrlRelayed":
     "登录页面会在你的浏览器中打开，你电脑上的 OpenBot 会把登录信息发送到{host}。请将此 URL 原样添加到应用允许的重定向 URL 中。",
+  "mcp.installLink.title": "通过链接添加 MCP 服务器",
+  "mcp.installLink.refusedTitle": "OpenBot 无法使用此 MCP 链接",
+  "mcp.installLink.description":
+    "此链接由 OpenBot 之外的应用发送。OpenBot 会填写表单。在你检查这些值并选择“保存”之前，不会保存任何内容。",
+  "mcp.installLink.noServer": "你无法在你的 OpenBot 服务器上添加 MCP 服务器。请向服务器管理员申请权限。",
+  "mcp.installLink.server": "要添加到的服务器",
+  "mcp.installLink.noticeTitle": "这些值来自一个链接",
+  "mcp.installLink.notice": "此名称和地址由 OpenBot 之外的应用发送。保存前请检查。只添加你信任的服务器。",
+  "mcp.installLink.refused.config": "链接已损坏或不完整。",
+  "mcp.installLink.refused.name": "链接中的名称缺失、过长，或已被 OpenBot 使用。",
+  "mcp.installLink.refused.stdio": "此链接要求 OpenBot 运行命令。OpenBot 只能通过链接添加 HTTP MCP 服务器。",
+  "mcp.installLink.refused.transport": "该服务器使用 SSE。OpenBot 只连接 Streamable HTTP MCP 服务器。",
+  "mcp.installLink.refused.credentials": "链接包含请求头或环境变量。OpenBot 不接受来自链接的密钥。服务器必须使用登录。",
+  "mcp.installLink.refused.url": "链接中的服务器地址不是有效的 http 或 https 地址。",
 } as const satisfies PartialTranslation<typeof source>;

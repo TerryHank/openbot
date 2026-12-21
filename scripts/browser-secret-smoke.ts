@@ -377,6 +377,62 @@ async function runLiveViewScenario(browser: BrowserHost): Promise<void> {
   }
 }
 
+async function runStayedCodeScenario(browser: BrowserHost): Promise<void> {
+  const tab = await runCauseEffect(
+    browser.open("https://authentication.openbot.test/wrong-code", "secret-thread", "secret-agent"),
+  );
+  try {
+    const contents = webContents.getAllWebContents().find((candidate) => candidate.getURL() === tab.url);
+    if (!contents) throw new Error("Missing wrong code fixture.");
+    await waitForPresentedFrame(contents);
+    const handoff = await runCauseEffect(
+      browser.prepareSecret({
+        namespace: "openbot_browser",
+        tool: "submit_secret",
+        threadId: "secret-thread",
+        ownerAgentId: "secret-agent",
+        turnId: "secret-turn",
+        callId: "secret-wrong-code",
+        arguments: {
+          tabId: tab.id,
+          method: "otp",
+          digits: 6,
+          targets: [{ kind: "css", selector: "#sms-code" }],
+          submission: "click",
+          submitTarget: { kind: "css", selector: "#sms-continue" },
+        },
+      }),
+    );
+    const code = "318204";
+    const outcome = await runCauseEffect(handoff.submit(code, false));
+    const page = z
+      .object({ field: z.string(), answer: z.string() })
+      .parse(
+        await contents.executeJavaScript(
+          "({ field: document.querySelector('#sms-code').value, answer: document.querySelector('#sms-answer').textContent })",
+          true,
+        ),
+      );
+    const snapshot = await runCauseEffect(browser.snapshot(tab.id));
+    const report = {
+      outcome,
+      fieldCleared: page.field === "",
+      pageAnswered: page.answer === "Wrong code",
+      snapshotHasCode: JSON.stringify(snapshot).includes(code),
+    };
+    const passed =
+      report.outcome === "page-stayed" && report.fieldCleared && report.pageAnswered && !report.snapshotHasCode;
+    await mkdir(".openbot-build", { recursive: true });
+    await writeFile(
+      ".openbot-build/browser-secret-stayed-code.json",
+      JSON.stringify({ status: passed ? "passed" : "issues_found", ...report }, null, 2),
+    );
+    if (!passed) throw new Error(`A code on a page that stayed was not reported: ${JSON.stringify(report)}`);
+  } finally {
+    await runCauseEffect(browser.close(tab.id));
+  }
+}
+
 export async function runSecretHandoffScenario(browser: BrowserHost, localOrigin: string): Promise<void> {
   const seed = await runCauseEffect(browser.open(localOrigin, "secret-thread", "secret-agent"));
   const seedContents = webContents.getAllWebContents().find((contents) => contents.getURL() === seed.url);
@@ -399,6 +455,14 @@ export async function runSecretHandoffScenario(browser: BrowserHost, localOrigin
         { headers: { "Content-Type": "text/html" } },
       );
     if (url.hostname !== "authentication.openbot.test") return new Response("Not found", { status: 404 });
+    if (url.pathname === "/wrong-code")
+      return new Response(
+        `<!doctype html><body>
+        <label>SMS code<input id="sms-code" autocomplete="one-time-code" inputmode="numeric"></label>
+        <button id="sms-continue" onclick="document.querySelector('#sms-answer').textContent = 'Wrong code'">Continue</button>
+        <p id="sms-answer"></p></body>`,
+        { headers: { "Content-Type": "text/html" } },
+      );
     if (url.pathname === "/framed" || url.pathname === "/framed-other")
       return new Response(
         `<!doctype html><body>
@@ -538,6 +602,7 @@ export async function runSecretHandoffScenario(browser: BrowserHost, localOrigin
   });
   await runCauseEffect(browser.close(seed.id));
   try {
+    await runStayedCodeScenario(browser);
     await runBitwardenBrowserSmoke(browser);
     for (const [method, path] of [
       ["password", "login"],

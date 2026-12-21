@@ -582,6 +582,19 @@ export function createScrollStore(deps: ScrollStoreDeps) {
     }
   }
 
+  function storedUnreadMessageId(boundary: string): string {
+    if (deps.props.messages.some((message) => message.id === boundary)) return boundary;
+    return visitUnread().messageId ?? boundary;
+  }
+
+  let unreadJumpMessageId: string | undefined;
+
+  function takeUnreadJump(messageId: string): boolean {
+    if (unreadJumpMessageId !== messageId) return false;
+    unreadJumpMessageId = undefined;
+    return true;
+  }
+
   async function jumpToUnreadMessages(): Promise<void> {
     const scrollElement = deps.elements.scrollElement();
     const unreadMessagesDivider = deps.elements.unreadMessagesDivider();
@@ -591,11 +604,18 @@ export function createScrollStore(deps: ScrollStoreDeps) {
       if (deps.props.firstUnreadMessageId) await markUnreadMessages();
       return;
     }
-    if (!unreadMessagesDivider && deps.props.onOpenSearchMessage) {
-      await deps.props.onOpenSearchMessage(unreadBoundary);
-      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+    if (!unreadMessagesDivider) {
+      if (!deps.props.onOpenSearchMessage) return;
+      unreadJumpMessageId = storedUnreadMessageId(unreadBoundary);
+      try {
+        await deps.props.onOpenSearchMessage(unreadJumpMessageId);
+        await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+      } finally {
+        unreadJumpMessageId = undefined;
+      }
+      await markUnreadMessages();
+      return;
     }
-    if (!unreadMessagesDivider) return;
     const divider = unreadMessagesDivider;
     const firstUnreadMessage = divider.nextElementSibling instanceof HTMLElement ? divider.nextElementSibling : divider;
     deps.sticky.setStickToLatest(false);
@@ -647,6 +667,7 @@ export function createScrollStore(deps: ScrollStoreDeps) {
     scheduleUnreadDividerVisibilityUpdate,
     markUnreadMessages,
     jumpToUnreadMessages,
+    takeUnreadJump,
     jumpToLatestMessage,
   };
 }
@@ -684,7 +705,19 @@ export function withQuestionContext(
   const turnText = narration(waitingThinking);
   const since = questionContextStart(messages, waitingTurnId);
   const recent = turnText.filter((row) => !since || !row.createdAt || row.createdAt > since);
-  const context = (recent.length > 0 ? recent : turnText.slice(-1)).filter(
+  const answered = messages.filter(
+    (message) => message.turnId === waitingTurnId && Boolean(message.questionPrompt?.resolution),
+  );
+  const answeredAt = answered.reduce<string | undefined>(
+    (latest, message) => (message.createdAt && (!latest || message.createdAt > latest) ? message.createdAt : latest),
+    undefined,
+  );
+  const afterAnswer =
+    answered.length > 0
+      ? turnText.filter((row) => answeredAt && row.createdAt && row.createdAt > answeredAt)
+      : turnText;
+  const fallback = afterAnswer.slice(-1);
+  const context = (recent.length > 0 ? recent : fallback).filter(
     (row, index, all) => !placed.has(row.id) && (index === all.length - 1 || !row.streaming),
   );
   return context.reduce((placedRows, row) => placeInTurn(placedRows, row, waitingTurnId), rows);

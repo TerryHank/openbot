@@ -519,7 +519,7 @@ export const messages = {
   "mobile.agent.newChat.unsupported": "Este host no puede iniciar un nuevo chat desde un dispositivo remoto.",
   "mobile.agent.agentNewChat.title": "El agente inicia chats nuevos",
   "mobile.agent.agentNewChat.footer":
-    "Permite que el agente inicie un chat nuevo cuando su chat sea largo. Antes guarda notas.",
+    "Permite que el agente inicie un chat nuevo cuando su chat sea largo. Antes guarda notas. Otros agentes también pueden iniciar uno para él.",
   "mobile.agent.tables.title": "Tablas",
   "mobile.agent.tables.loading": "Cargando tablas…",
   "mobile.agent.tables.failed": "No se pudieron cargar las tablas.",
