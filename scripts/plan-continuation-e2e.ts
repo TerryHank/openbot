@@ -1834,6 +1834,34 @@ try {
     return { turns: turnsSince(mark).length };
   });
 
+  await check("a side thread continues on a next step while the agent's own chat has an open wait", async () => {
+    const agent = await createAgent("Sider");
+    const first = await send(agent.id, `Run the job. ${await openJobWait(agent.id)}`);
+    assert.equal(await settled(first), "completed");
+    const mark = loggedTurns().length;
+    const task = await runCauseEffect(
+      current.service.startTask({
+        agentId: agent.id,
+        text: `Check the links. ${plan(
+          { steps: [], commands: ["collect links"], answer: "Collected the links. Next, I'll check each link." },
+          { steps: [], commands: ["check links"], answer: "All links work." },
+        )}`,
+      }),
+    );
+    await waitFor("the side thread to finish", () =>
+      current.service.readTask(agent.id, task.id).messages.some((message) => message.text === "All links work."),
+    );
+    assert.deepEqual(
+      turnsSince(mark)
+        .slice(0, 2)
+        .map((turn) => turn.note),
+      [false, true],
+      "The side thread continues on its next step.",
+    );
+    assert.equal(current.service.listWaits(agent.id).waits.length, 1, "The wait stays open.");
+    return { taskId: task.id };
+  });
+
   await check("Stop during a continuation ends the chain, and the next message works", async () => {
     const agent = await createAgent("Stopped");
     const mark = loggedTurns().length;
