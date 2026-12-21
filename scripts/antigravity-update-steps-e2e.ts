@@ -60,7 +60,7 @@ try {
         ["Check result", "completed"],
       ],
     ],
-    "Each accepted update_steps list becomes the plan; a failed call, a malformed list and another tool send none.",
+    "Each accepted update_steps list becomes the plan; a failed call, a malformed list or entry and another tool send none.",
   );
 
   const continuation = new PlanContinuation({ limit: 30 });

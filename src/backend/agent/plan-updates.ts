@@ -48,20 +48,23 @@ export function acpPlanSteps(entries: unknown): PlanUpdateStep[] {
   );
 }
 
-const CLOSED_STEP_STATUSES: ReadonlySet<unknown> = new Set(["done", "skipped", "failed"]);
+const STEP_LIST_STATUSES: ReadonlyMap<unknown, ConversationPlanStepStatus> = new Map([
+  ["pending", "pending"],
+  ["in_progress", "inProgress"],
+  ["done", "completed"],
+  ["skipped", "completed"],
+  ["failed", "completed"],
+]);
 
 export function stepListPlan(rawInput: unknown): PlanUpdateStep[] | null {
   if (!isRecord(rawInput) || !Array.isArray(rawInput.steps)) return null;
-  return rawInput.steps.flatMap((entry) =>
-    isRecord(entry) && isString(entry.title)
-      ? [
-          {
-            step: entry.title,
-            status: CLOSED_STEP_STATUSES.has(entry.status) ? "completed" : planStepStatus(entry.status),
-          },
-        ]
-      : [],
-  );
+  const steps: PlanUpdateStep[] = [];
+  for (const entry of rawInput.steps) {
+    const status = isRecord(entry) ? STEP_LIST_STATUSES.get(entry.status) : undefined;
+    if (!isRecord(entry) || !isString(entry.title) || status === undefined) return null;
+    steps.push({ step: entry.title, status });
+  }
+  return steps;
 }
 
 export function acpToolPlanSteps(rawOutput: unknown): PlanUpdateStep[] | null {
