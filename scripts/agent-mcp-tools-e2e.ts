@@ -515,6 +515,7 @@ try {
   assert.match(signedInApp.result.next ?? "", /^The app answers\./);
   assert.match(signedInApp.result.next ?? "", /Marketplace, Apps/);
   assert.match(signedInApp.result.next ?? "", /Sign in again/);
+  assert.match(signedInApp.result.next ?? "", /When the page shows Add account/);
   assert.match(signedInApp.result.next ?? "", /server owner or admin/);
 
   const unknown = await call("an unknown name", "test_mcp_server", { name: "nothing" });
