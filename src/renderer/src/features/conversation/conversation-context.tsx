@@ -14,7 +14,7 @@ import { cleanAgentMessageText } from "@openbot/team-client/agent-message-text";
 import { createVisibleMessageSearch } from "@openbot/team-client/conversation-visibility";
 import type { AgentMessage, ComposerThreadMessageMatch } from "@openbot/ui/data";
 import { currentText } from "@openbot/ui/text";
-import { createEffect, createMemo, createSignal, createStore, onCleanup, untrack } from "solid-js";
+import { createEffect, createMemo, createStore, onCleanup, untrack } from "solid-js";
 import { noteAgentRequest } from "../../agent-requests";
 import { desktopAnalytics } from "../../analytics";
 import {
@@ -273,18 +273,27 @@ const Conversation = createSimpleContext({
       return [...messages, ...(uiErrors()[agentConversationKey(activeServerId(), agent.id)] ?? [])];
     });
 
-    const [remoteReturnRevision, setRemoteReturnRevision] = createSignal(0);
-    let lastRemoteReturnRefreshAt = 0;
+    const lastRemoteReturnRefreshAt = new Map<string, number>();
 
     function refreshOpenRemoteChatOnReturn(): void {
       const server = activeServer();
       const agentId = activeAgentId();
       if (server?.kind !== "remote" || server.state !== "online" || !agentId || !isAgentChatOpen(agentId)) return;
-      if (document.visibilityState !== "visible") return;
+      if (document.visibilityState !== "visible" || conversations[agentId]?.loaded !== true) return;
+      const serverId = activeServerId();
+      const trackingKey = agentConversationKey(serverId, agentId);
       const now = Date.now();
-      if (now - lastRemoteReturnRefreshAt < REMOTE_RETURN_REFRESH_INTERVAL_MS) return;
-      lastRemoteReturnRefreshAt = now;
-      setRemoteReturnRevision((current) => current + 1);
+      if (now - (lastRemoteReturnRefreshAt.get(trackingKey) ?? 0) < REMOTE_RETURN_REFRESH_INTERVAL_MS) return;
+      lastRemoteReturnRefreshAt.set(trackingKey, now);
+      const pageRequest = conversationPageRequests.get(agentId) ?? 0;
+      const limit = latestPageSize(agentId, true);
+      void conversationPort()
+        .agent.readConversationPage({ agentId, anchor: { type: "latest" }, limit }, serverId)
+        .then((page) => {
+          if (!scopeIsCurrent() || conversationPageRequests.get(agentId) !== pageRequest) return;
+          applyConversationPage(page, "latest");
+        })
+        .catch(() => undefined);
     }
 
     function refreshOpenRemoteChatWhenVisible(): void {
@@ -300,7 +309,6 @@ const Conversation = createSimpleContext({
         agentId: activeAgentId(),
         agentPhase: agentStatus().phase,
         openRevision: agentChatOpenRevision(),
-        returnRevision: remoteReturnRevision(),
         serverState: activeServer()?.state,
         sequence: activeServer()?.connectionSequence,
       }),
@@ -310,7 +318,6 @@ const Conversation = createSimpleContext({
           next.agentId === previous.agentId &&
           next.agentPhase === previous.agentPhase &&
           next.openRevision === previous.openRevision &&
-          next.returnRevision === previous.returnRevision &&
           next.serverState === previous.serverState &&
           next.sequence === previous.sequence
         ) {

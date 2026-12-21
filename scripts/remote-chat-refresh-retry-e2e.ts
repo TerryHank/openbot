@@ -35,7 +35,7 @@ function hostPage(revision: number): ConversationPage & { references: Record<str
 
 async function runScenario(
   answers: readonly HostAnswer[],
-  options: { removeServerAfterReads?: number } = {},
+  options: { removeServerAfterReads?: number; syncedAfterReads?: number; noteAfterFirstRead?: number } = {},
 ): Promise<ScenarioResult> {
   let reads = 0;
   const pages: number[] = [];
@@ -51,9 +51,20 @@ async function runScenario(
       catch: (cause) => new RemoteWorkflowError({ cause }),
     });
   };
-  const refresh = new RemoteEventRefresh({
-    request,
+  const refresh: RemoteEventRefresh = new RemoteEventRefresh({
+    request: (serverId, path, decoder, init) => {
+      const answer = request(serverId, path, decoder, init);
+      const note = options.noteAfterFirstRead;
+      if (reads === 1 && note !== undefined)
+        setTimeout(() => {
+          void Effect.runPromise(
+            refresh.forward(SERVER_ID, { type: "conversation-invalidated", agentId: AGENT_ID, revision: note }),
+          );
+        });
+      return answer;
+    },
     hasServer: () => options.removeServerAfterReads === undefined || reads < options.removeServerAfterReads,
+    hasSyncedConversation: () => options.syncedAfterReads !== undefined && reads >= options.syncedAfterReads,
     emit: (_serverId: string, event: AgentEvent) => {
       if (event.type === "conversation-page") pages.push(event.page.revision);
     },
@@ -115,6 +126,25 @@ await step(
 await step(
   "a removed server gets no more reads",
   () => runScenario([{ kind: "timeout" }], { removeServerAfterReads: 1 }),
+  (result) => {
+    assert.equal(result.reads, 1);
+    assert.deepEqual(result.pages, []);
+  },
+);
+
+await step(
+  "a new chat change ends the wait before the next read",
+  () => runScenario([{ kind: "timeout" }, { kind: "page", revision: 8 }], { noteAfterFirstRead: 8 }),
+  (result) => {
+    assert.equal(result.reads, 2);
+    assert.deepEqual(result.pages, [8]);
+    assert.ok(result.elapsedMs < 900, `The second read waited ${result.elapsedMs} ms.`);
+  },
+);
+
+await step(
+  "a chat that sync keeps current gets no more reads",
+  () => runScenario([{ kind: "timeout" }], { syncedAfterReads: 1 }),
   (result) => {
     assert.equal(result.reads, 1);
     assert.deepEqual(result.pages, []);

@@ -33,6 +33,7 @@ import type { RemoteWorkflowError } from "./remote-service-effects";
 interface ConversationRefresh {
   revision: number;
   sequence: number;
+  wake?: Deferred.Deferred<void> | undefined;
 }
 
 interface QueueRefresh {
@@ -497,13 +498,18 @@ export class RemoteEventRefresh {
     if (pending) {
       if (pending.revision === revision) pending.sequence += 1;
       pending.revision = Math.max(pending.revision, revision);
+      if (pending.wake) yield* Deferred.succeed(pending.wake, undefined);
       return;
     }
-    const request = { revision, sequence: 0 };
+    const request: ConversationRefresh = { revision, sequence: 0 };
     this.#conversations.set(key, request);
+    const current = () =>
+      this.#hasServer(serverId) &&
+      this.#conversations.get(key) === request &&
+      !this.#hasSyncedConversation(serverId, agentId);
     yield* Effect.gen({ self: this }, function* () {
       let retries = 0;
-      while (this.#hasServer(serverId) && this.#conversations.get(key) === request) {
+      while (current()) {
         const requestedRevision = request.revision;
         const requestedSequence = request.sequence;
         const result = yield* this.#conversationPageEffect(serverId, agentId, INVALIDATED_CONVERSATION_LIMIT).pipe(
@@ -514,14 +520,17 @@ export class RemoteEventRefresh {
           request.sequence === requestedSequence &&
           result.success.revision >= request.revision
         ) {
-          this.#emit(serverId, { type: "conversation-page", page: result.success });
+          if (current()) this.#emit(serverId, { type: "conversation-page", page: result.success });
           return;
         }
         if (request.sequence !== requestedSequence || request.revision !== requestedRevision) continue;
         const delay = INVALIDATED_CONVERSATION_RETRY_DELAYS_MS[retries];
         if (delay === undefined) return;
         retries += 1;
-        yield* Effect.sleep(Duration.millis(delay));
+        const wake = Deferred.makeUnsafe<void>();
+        request.wake = wake;
+        yield* Effect.race(Effect.sleep(Duration.millis(delay)), Deferred.await(wake));
+        request.wake = undefined;
       }
     }).pipe(
       Effect.ensuring(
