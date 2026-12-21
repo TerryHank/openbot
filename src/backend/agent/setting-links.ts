@@ -649,10 +649,7 @@ const SERVER_PLACES: readonly ServerPlaceEntry[] = [
       "Each member, for their own computer. On: the agents of that server can use this computer for the member who turned it on (run commands, read and write files, open links, take screenshots, and Computer Use when it is ready), with Approval set to Ask each time or Full access. The server of this computer does not show it: its agents already run on this computer.",
     words: "share sharing shared own user_computer let agents use control access files commands remote connected",
     matchesQuery: (query) =>
-      query.some((term) => hits(term, SERVER_TERMS)) &&
-      query.some((term) =>
-        hits(term, ["computer", "computers", "laptop", "machine", "desktop", "pc", "mac", "macbook", "imac"]),
-      ),
+      query.some((term) => hits(term, ["computer", "laptop", "machine", "pc", "mac", "macbook", "imac"])),
   },
 ];
 
