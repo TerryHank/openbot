@@ -1035,7 +1035,12 @@ const TAKEOVER_PAGE_CLEARED =
 const TAKEOVER_PAGE_CLEARED_NEXT =
   "Tell the user in one short sentence that the page closed and that this step must be done again. Then open the site again in this tab and repeat the step.";
 
-export type TakeoverPageChange = "reloaded" | "cleared" | undefined;
+const TAKEOVER_PAGE_LOADING = "OpenBot is still loading the page again after the takeover.";
+
+const TAKEOVER_PAGE_LOADING_NEXT =
+  "Wait a few seconds, then take a fresh snapshot. While the page loads, a snapshot can say that the page is protected; then wait and try again. Do not call request_takeover again for this step.";
+
+export type TakeoverPageChange = "reloaded" | "cleared" | "loading" | undefined;
 
 export interface ClearedSecretCode {
   submission: string | null;
@@ -1073,6 +1078,7 @@ function browserTakeoverNotes(
   return {
     ...(page === "reloaded" ? { page: TAKEOVER_PAGE_RELOADED } : {}),
     ...(page === "cleared" ? { page: TAKEOVER_PAGE_CLEARED } : {}),
+    ...(page === "loading" ? { page: TAKEOVER_PAGE_LOADING } : {}),
     ...(clearedCode ? { code: clearedCodeNote(clearedCode) } : {}),
     ...(vault ? { vault } : {}),
     ...(vaultSkipped ? { vaultSkipped } : {}),
@@ -1096,7 +1102,7 @@ export function browserTakeoverLateNotes(
 ): string {
   const notes = browserTakeoverNotes(vault, vaultSkipped, signInMissing, secureInputFailed, page, clearedCode);
   const next =
-    signInMissing || signInUnchecked || clearedCode || page === "cleared"
+    signInMissing || signInUnchecked || clearedCode || page === "cleared" || page === "loading"
       ? completedTakeoverNext(signInMissing, signInUnchecked, clearedCode, page)
       : undefined;
   if (Object.keys(notes).length === 0 && next === undefined) return "";
@@ -1111,6 +1117,7 @@ function completedTakeoverNext(
 ) {
   if (signInMissing) return TAKEOVER_SIGN_IN_MISSING_NEXT;
   if (page === "cleared") return TAKEOVER_PAGE_CLEARED_NEXT;
+  if (page === "loading") return TAKEOVER_PAGE_LOADING_NEXT;
   if (signInUnchecked) return TAKEOVER_SIGN_IN_UNCHECKED_NEXT;
   return clearedCode ? clearedCodeNext(clearedCode) : "Take a fresh snapshot and continue the task.";
 }

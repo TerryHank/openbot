@@ -90,6 +90,8 @@ const submitted: string[] = [];
 let fillFailure: Error | undefined;
 let submitOutcome: BrowserSecretOutcome = "submitted";
 let pageRecovery: Deferred.Deferred<boolean> | undefined;
+const recoveryLateAnswers: string[] = [];
+const RECOVERY_LIMIT_MS = 1_000;
 
 function preparedSecret(): PreparedBrowserSecret {
   return {
@@ -149,6 +151,8 @@ const registryOptions: AttentionRegistryOptions = {
   emitError: () => {},
   emitRuntimeSnapshot: () => {},
   lateAnswerTarget: () => ({}),
+  sendLateAnswer: (_agentId, _target, text) => recoveryLateAnswers.push(text),
+  takeoverRecoveryLimitMs: RECOVERY_LIMIT_MS,
 };
 const registry = new AttentionRegistry(registryOptions);
 
@@ -423,6 +427,91 @@ try {
       const result = answerOf(await again);
       assert.equal(result.status, "completed");
       assert(result.page?.includes("blank page"), "the result does not say that the page was cleared");
+      assert.equal(openCards().length, 0);
+      return result;
+    } finally {
+      pageRecovery = undefined;
+    }
+  });
+
+  await step("a page recovery past its limit says that the page still loads", async () => {
+    const recovery = Deferred.makeUnsafe<boolean>();
+    pageRecovery = recovery;
+    try {
+      const shown = count("browser-takeover-requested");
+      const answer = call("request_takeover", "turn-recovery-limit");
+      await cardShown(shown);
+      const requestId = openCards()[0]?.requestId;
+      assert(requestId !== undefined);
+      await runCauseEffect(registry.respondToBrowserTakeover({ requestId, decision: "complete" }));
+      const result = answerOf(await answer);
+      assert.equal(result.status, "completed");
+      assert(result.page?.includes("still loading"), "the result does not say that the page still loads");
+      assert(result.next?.includes("Wait a few seconds"), "the result asks for a snapshot at once");
+      return result;
+    } finally {
+      Effect.runSync(Deferred.succeed(recovery, false));
+      pageRecovery = undefined;
+    }
+  });
+
+  await step("a provider that stops waiting during the page recovery gets a late answer", async () => {
+    const recovery = Deferred.makeUnsafe<boolean>();
+    pageRecovery = recovery;
+    try {
+      const before = recoveryLateAnswers.length;
+      const shown = count("browser-takeover-requested");
+      void call("request_takeover", "turn-recovery-stop");
+      const providerRequestId = nextRequest - 1;
+      await cardShown(shown);
+      const requestId = openCards()[0]?.requestId;
+      assert(requestId !== undefined);
+      await runCauseEffect(registry.respondToBrowserTakeover({ requestId, decision: "complete" }));
+      registry.cancelRequest(client, providerRequestId, true);
+      Effect.runSync(Deferred.succeed(recovery, false));
+      const deadline = Date.now() + 5_000;
+      while (recoveryLateAnswers.length === before && Date.now() < deadline)
+        await new Promise((done) => setTimeout(done, 10));
+      assert.equal(recoveryLateAnswers.length, before + 1, "the agent got no late answer");
+      return recoveryLateAnswers.at(-1);
+    } finally {
+      pageRecovery = undefined;
+    }
+  });
+
+  await step("a call whose turn stops during the page recovery shows no new card", async () => {
+    const recovery = Deferred.makeUnsafe<boolean>();
+    pageRecovery = recovery;
+    try {
+      const shown = count("browser-takeover-requested");
+      const first = answerOf(await call("request_takeover", "turn-recovery-abort", DEADLINE_MS));
+      assert.equal(first.status, "waiting");
+      const requestId = openCards()[0]?.requestId;
+      assert(requestId !== undefined);
+      await runCauseEffect(registry.respondToBrowserTakeover({ requestId, decision: "complete" }));
+      const stop = new AbortController();
+      const id = nextRequest++;
+      const again = runCauseEffect(
+        registry.surfaceBrowserTakeover(client, {
+          id,
+          method: "item/tool/call",
+          params: {
+            threadId: THREAD,
+            turnId: "turn-recovery-abort",
+            callId: `call-${id}`,
+            namespace: "openbot_browser",
+            tool: "request_takeover",
+            arguments: { tabId: TAB },
+          },
+          signal: stop.signal,
+          answerBeforeMs: 60_000,
+        }),
+      );
+      stop.abort();
+      Effect.runSync(Deferred.succeed(recovery, false));
+      const result = answerOf(await again);
+      assert.equal(result.status, "expired");
+      assert.equal(count("browser-takeover-requested"), shown + 1, "the stopped call showed a new card");
       assert.equal(openCards().length, 0);
       return result;
     } finally {
