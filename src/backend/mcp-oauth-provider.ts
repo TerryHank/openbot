@@ -281,7 +281,7 @@ export class McpOAuth implements McpOAuthAuthority {
     if (stored.tokens.access_token !== rejected) return stored.tokens.access_token;
     if (!stored.tokens.refresh_token || !credentialIssuer(stored.tokens, stored))
       return yield* this.#end(key, rejected);
-    const outcome = yield* this.#refresh(key);
+    const { outcome, exchange } = yield* this.#refresh(key);
     if (outcome === "unusable") return yield* this.#end(key, rejected);
     const next = yield* mcpSync(() => this.#options.storage.read(key)?.tokens?.access_token ?? null);
     if (next !== rejected) return next;
@@ -290,8 +290,7 @@ export class McpOAuth implements McpOAuthAuthority {
       outcome,
     });
     if (outcome === "unreached") return null;
-    const running = outcome === "pending" ? this.#refreshing.get(key)?.exchange : undefined;
-    if (running) yield* Effect.forkIn(this.#recordUnlessUnreached(key, rejected, running), this.#scope);
+    if (outcome === "pending") yield* Effect.forkIn(this.#recordUnlessUnreached(key, rejected, exchange), this.#scope);
     else yield* this.#recordRenewalFailure(key, rejected);
     return null;
   }).bind(this);
@@ -303,7 +302,13 @@ export class McpOAuth implements McpOAuthAuthority {
     exchange: Fiber.Fiber<McpRefreshOutcome>,
   ) {
     if ((yield* Fiber.join(exchange)) === "unreached") return;
-    yield* this.#recordRenewalFailure(key, rejected).pipe(Effect.catch(() => Effect.void));
+    yield* this.#recordRenewalFailure(key, rejected).pipe(
+      Effect.catch((error) =>
+        Effect.sync(() =>
+          this.#options.logger?.warn("A failed MCP token renewal was not saved.", { status: errorKind(error) }),
+        ),
+      ),
+    );
   });
 
   readonly #recordRenewalFailure = Effect.fn("McpOAuth.recordRenewalFailure")(function* (
@@ -384,6 +389,7 @@ export class McpOAuth implements McpOAuthAuthority {
         duration: this.#options.refreshTimeoutMs ?? MCP_TOKEN_TIMEOUT_MS,
         orElse: () => Effect.succeed(PENDING),
       }),
+      Effect.map((outcome) => ({ outcome, exchange })),
     ),
   );
 
@@ -1629,6 +1635,7 @@ const UNREACHED_CODES = new Set([
   "ENOTFOUND",
   "EAI_AGAIN",
   "ECONNREFUSED",
+  "ETIMEDOUT",
   "ENETUNREACH",
   "ENETDOWN",
   "EHOSTUNREACH",
