@@ -149,6 +149,7 @@ import {
   decodeProviderUsageResets,
   decodeRoutineResultConnectionOptions,
   decodeRoutineResultDestinationAnswer,
+  decodeSaveSkillSuggestionResult,
   decodeServerAuditLog,
   decodeSignInRelayFlow,
   decodeSignInRelayStatus,
@@ -263,6 +264,8 @@ import {
   type SaveCustomProviderInput,
   type SaveMcpServerInput,
   type SaveMcpSignInAppInput,
+  type SaveSkillSuggestionInput,
+  type SaveSkillSuggestionResult,
   type ServerAuditLog,
   type SetAgentChatColorInput,
   type SetAgentColorInput,
@@ -1204,6 +1207,18 @@ export function setHostSkillLearning(
   mode: string,
 ): Effect.Effect<HostSkillLearning, TeamAdminRequestError> {
   return adminCall(() => request("POST", SKILL_LEARNING_ROUTES.update, decodeHostSkillLearning, { mode }));
+}
+
+export function saveSkillSuggestion(
+  request: TeamApiRequest,
+  input: SaveSkillSuggestionInput,
+): Effect.Effect<SaveSkillSuggestionResult, TeamAdminRequestError> {
+  return adminCall(() =>
+    request("POST", SKILL_LEARNING_ROUTES.save, decodeSaveSkillSuggestionResult, {
+      agentId: input.agentId,
+      messageId: input.messageId,
+    }),
+  );
 }
 
 export function getHostBrowsingMemory(

@@ -262,7 +262,7 @@ export const messages = {
     "Skripten auf dem Host erlauben, Nachrichten zu senden, Routinen auszuführen, Fragen zu beantworten und Anfragen zu genehmigen oder abzulehnen",
   "agentSettings.agentNewChat.title": "Agent startet neue Chats",
   "agentSettings.agentNewChat.description":
-    "Der Agent darf einen neuen Chat starten, wenn sein Chat lang wird. Er speichert vorher Notizen.",
+    "Der Agent darf einen neuen Chat starten, wenn sein Chat lang wird. Er speichert vorher Notizen. Andere Agenten können auch einen für ihn starten.",
   "agentSettings.quickAcknowledgement.title": "Plan vor langen Aufgaben zeigen",
   "agentSettings.quickAcknowledgement.description": "Vor einer langen Aufgabe zeigt der Agent seinen Plan.",
   "agentSettings.emailSendWithoutAsking.title": "E-Mails ohne Nachfrage senden",

@@ -189,6 +189,10 @@ export const messages = {
   "mobile.settings.appearance.fullVisuals": "시각 자료 미리보기 전체 표시",
   "mobile.settings.appearance.fullVisualsFooter":
     "에이전트의 시각 자료를 채팅에 전체 높이로 표시합니다. 끄면 긴 시각 자료가 잘리며, 탭하면 전체를 볼 수 있습니다.",
+  "mobile.settings.gestures.title": "제스처",
+  "mobile.settings.gestures.drawerSwipe": "뒤로 스와이프하여 사이드바 열기",
+  "mobile.settings.gestures.drawerSwipeFooter":
+    "이 옵션을 끄면 기본 탭에서 뒤로 스와이프할 때 에이전트 목록으로 돌아갑니다.",
   "mobile.settings.animations.title": "애니메이션",
   "mobile.settings.animations.fullMotion": "전체 동작",
   "mobile.settings.animations.reduced": "줄임",

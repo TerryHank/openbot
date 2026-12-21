@@ -1512,6 +1512,8 @@ export const messages = {
   "mobile.server.mcp.gone": "Ce serveur MCP n’est plus sur ce serveur.",
   "mobile.server.mcp.addTitle": "Ajouter un serveur MCP",
   "mobile.server.mcp.addConfirm": "Ajouter",
+  "mobile.server.mcp.fromLink":
+    "Ces valeurs viennent d’un lien externe. Vérifiez le nom et l’adresse avant d’ajouter le serveur.",
   "mobile.server.mcp.name": "Nom",
   "mobile.server.mcp.namePlaceholder": "Nom du serveur MCP",
   "mobile.server.mcp.nameReserved": "OpenBot utilise déjà le nom {name}.",
@@ -2045,6 +2047,20 @@ export const messages = {
   "mobile.server.dashboard.autoUpdate": "Se met à jour automatiquement",
   "mobile.server.dashboard.autoUpdateFailed": "La dernière mise à jour automatique a échoué",
   "mobile.server.dashboard.source": "{agent} · « {request} »",
+  "mobile.server.dashboard.updatedNow": "Mis à jour à l’instant",
+  "mobile.server.dashboard.updatedMinutes": {
+    one: "Mis à jour il y a {count} minute",
+    other: "Mis à jour il y a {count} minutes",
+  },
+  "mobile.server.dashboard.updatedHours": {
+    one: "Mis à jour il y a {count} heure",
+    other: "Mis à jour il y a {count} heures",
+  },
+  "mobile.server.dashboard.updatedDays": {
+    one: "Mis à jour il y a {count} jour",
+    other: "Mis à jour il y a {count} jours",
+  },
+  "mobile.server.dashboard.updatedOn": "Mis à jour le {date}",
   "mobile.server.dashboard.askUpdatePrompt":
     "Mets à jour la carte du tableau de bord « {title} » (ID {id}) avec des données actuelles.",
   "mobile.server.dashboard.changeFailed": "La modification du tableau de bord n’a pas été enregistrée.",

@@ -261,7 +261,7 @@ export const messages = {
     "Permitir que los scripts del equipo host envíen mensajes, ejecuten rutinas, respondan preguntas y acepten o rechacen solicitudes de aprobación",
   "agentSettings.agentNewChat.title": "El agente inicia chats nuevos",
   "agentSettings.agentNewChat.description":
-    "Permite que el agente inicie un chat nuevo cuando su chat sea largo. Antes guarda notas.",
+    "Permite que el agente inicie un chat nuevo cuando su chat sea largo. Antes guarda notas. Otros agentes también pueden iniciar uno para él.",
   "agentSettings.quickAcknowledgement.title": "Mostrar el plan antes de tareas largas",
   "agentSettings.quickAcknowledgement.description": "Antes de una tarea larga, el agente muestra su plan.",
   "agentSettings.emailSendWithoutAsking.title": "Enviar correos sin preguntar",

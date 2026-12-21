@@ -450,13 +450,15 @@ export interface AgentScriptTab {
   ownerAgentId: string | null;
 }
 
+export type BrowserSecretOutcome = "submitted" | "takeover" | "page-stayed" | "page-stayed-password-kept";
+
 export interface PreparedBrowserSecret {
   request: BrowserSecretRequest;
   agentScriptedOrigin: boolean;
   agentScriptTabs: AgentScriptTab[];
   vaultFillable: boolean;
   withCode: boolean;
-  submit(secret: string, vault: boolean, code?: string): Effect.Effect<"submitted" | "takeover", BrowserOperationError>;
+  submit(secret: string, vault: boolean, code?: string): Effect.Effect<BrowserSecretOutcome, BrowserOperationError>;
   cancel(): void;
 }
 
@@ -2151,7 +2153,7 @@ export class BrowserHost {
           }
         },
         submit: (secret: string, vault: boolean, code?: string) =>
-          Effect.gen({ self: this }, function* (): Effect.fn.Return<"submitted" | "takeover", BrowserOperationError> {
+          Effect.gen({ self: this }, function* (): Effect.fn.Return<BrowserSecretOutcome, BrowserOperationError> {
             if (tab.secret !== protection || protection.submitted)
               return yield* browserFailure(new Error(sourceText("error.backend.authExpired")));
             yield* browserSync(requireIsolated);
@@ -2179,6 +2181,8 @@ export class BrowserHost {
             let kept = false;
             let shown = false;
             let leaked = false;
+            let stayed = false;
+            let codeCleared = false;
             let stopWaiting = () => {};
             let submitSent = false;
             const contents = tab.contents;
@@ -2222,7 +2226,10 @@ export class BrowserHost {
                           cleanup();
                           resume(Effect.void);
                         };
-                        const timer = setTimeout(finish, 5_000);
+                        const timer = setTimeout(() => {
+                          stayed = true;
+                          finish();
+                        }, 5_000);
                         stopWaiting = finish;
                         contents.once("did-navigate", finish);
                         contents.once("destroyed", finish);
@@ -2241,6 +2248,7 @@ export class BrowserHost {
                         for (const value of secrets) entry.hide(value, !cleared || (keepPassword && value === secret));
                         kept = true;
                         shown = !cleared;
+                        codeCleared = cleared && (args.method !== "password" || withCode);
                       }
                     }
                     if (!protection.replaced && !kept) {
@@ -2277,7 +2285,9 @@ export class BrowserHost {
                 }),
               ),
             );
-            return !leaked && (protection.replaced || kept) ? "submitted" : "takeover";
+            if (leaked || !(protection.replaced || kept)) return "takeover";
+            if (!stayed || protection.replaced || !codeCleared) return "submitted";
+            return keepPassword ? "page-stayed-password-kept" : "page-stayed";
           }),
       };
     }).pipe(

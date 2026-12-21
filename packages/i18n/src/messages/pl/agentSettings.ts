@@ -289,7 +289,7 @@ export const messages = {
     "Pozwól skryptom na hoście wysyłać wiadomości, uruchamiać rutyny, odpowiadać na pytania oraz akceptować lub odrzucać prośby o zatwierdzenie",
   "agentSettings.agentNewChat.title": "Agent rozpoczyna nowe czaty",
   "agentSettings.agentNewChat.description":
-    "Agent może rozpocząć nowy czat, gdy jego czat staje się długi. Najpierw zapisuje notatki.",
+    "Agent może rozpocząć nowy czat, gdy jego czat staje się długi. Najpierw zapisuje notatki. Inni agenci też mogą rozpocząć nowy czat za niego.",
   "agentSettings.quickAcknowledgement.title": "Pokaż plan przed długimi zadaniami",
   "agentSettings.quickAcknowledgement.description": "Przed długim zadaniem agent pokazuje swój plan.",
   "agentSettings.emailSendWithoutAsking.title": "Wysyłaj e-maile bez pytania",

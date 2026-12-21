@@ -18,7 +18,6 @@ import {
   type ProviderAccountStatus,
   type ProviderApiKeyStatus,
 } from "@openbot/contracts/ipc";
-import { CLAUDE_API_KEY_ACCOUNT_ID } from "@openbot/contracts/team-protocol/claude-api-key-v1";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { Chip, Typography } from "heroui-native";
 import { useRef, useState } from "react";
@@ -34,13 +33,13 @@ import { ServerUnavailablePage } from "@/features/servers/components/server-unav
 import { TrailingValue } from "@/features/servers/components/trailing-value";
 import {
   apiKeyAccountsOffered,
+  isPlanlessAccount,
   type ProviderAdmin,
   type ProviderRow,
   providerAccountStateKey,
   providerAccountsAreKeys,
   providerRuntimeBusy,
   providerSignOutOffered,
-  usesAccountKey,
 } from "@/features/servers/model/provider-admin";
 import { useOpenSignIn } from "@/features/servers/model/use-open-sign-in";
 import { useProviderModels } from "@/features/servers/model/use-provider-models";
@@ -912,9 +911,7 @@ function ProviderAccountsSection({
   const { t } = useText();
   const { theme } = useUniwind();
   const accountName = useProviderAccountName();
-  const planAccounts = accounts.filter(
-    (account) => account.id !== CLAUDE_API_KEY_ACCOUNT_ID && !usesAccountKey(provider, account),
-  );
+  const planAccounts = accounts.filter((account) => !isPlanlessAccount(provider, account));
   const poolOffered =
     onPoolChange !== null && (Boolean(pool) || (poolsProviderAccounts(provider) && planAccounts.length > 1));
   const poolStrategy = pool?.strategy ?? "fillFirst";
@@ -922,7 +919,7 @@ function ProviderAccountsSection({
     <SettingsSection
       title={t("mobile.server.providers.accounts")}
       footer={t(
-        keyAccounts && canAdd
+        keyAccounts && canAdd && !pool
           ? "mobile.server.providers.accountsKeyHint"
           : pool
             ? canAdd || canAddWithCode || canAddWithKey
@@ -971,7 +968,7 @@ function ProviderAccountsSection({
       ) : null}
       {accounts.map((account, index) => {
         const name = accountName(account, index, accounts);
-        const member = account.id !== CLAUDE_API_KEY_ACCOUNT_ID && !usesAccountKey(provider, account);
+        const member = !isPlanlessAccount(provider, account);
         const leftOut = member && pool?.leftOut.includes(account.id) === true;
         const inUse = member && !leftOut && pool?.inUse === account.id;
         return (

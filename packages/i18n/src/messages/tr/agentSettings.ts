@@ -251,7 +251,7 @@ export const messages = {
     "Ana makinedeki betiklerin mesaj göndermesine, rutin çalıştırmasına, soruları yanıtlamasına ve onayları kabul veya reddetmesine izin ver",
   "agentSettings.agentNewChat.title": "Ajan yeni sohbetler başlatır",
   "agentSettings.agentNewChat.description":
-    "Sohbeti uzadığında ajanın yeni bir sohbet başlatmasına izin verir. Önce notlarını kaydeder.",
+    "Sohbeti uzadığında ajanın yeni bir sohbet başlatmasına izin verir. Önce notlarını kaydeder. Diğer ajanlar da onun için yeni bir sohbet başlatabilir.",
   "agentSettings.quickAcknowledgement.title": "Uzun görevlerden önce planı göster",
   "agentSettings.quickAcknowledgement.description": "Uzun bir görevden önce ajan planını gösterir.",
   "agentSettings.emailSendWithoutAsking.title": "E-postaları sormadan gönder",

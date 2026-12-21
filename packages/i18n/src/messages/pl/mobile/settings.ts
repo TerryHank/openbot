@@ -211,6 +211,10 @@ export const messages = {
   "mobile.settings.appearance.fullVisuals": "Pokazuj pełne podglądy wizualne",
   "mobile.settings.appearance.fullVisualsFooter":
     "Wizualizacja od agenta ma w czacie pełną wysokość. Gdy to jest wyłączone, wysoka wizualizacja jest przycięta. Dotknij jej, aby zobaczyć całość.",
+  "mobile.settings.gestures.title": "Gesty",
+  "mobile.settings.gestures.drawerSwipe": "Gest cofania otwiera pasek boczny",
+  "mobile.settings.gestures.drawerSwipeFooter":
+    "Gdy wyłączysz tę opcję, gest cofania na głównej karcie przeniesie Cię do listy agentów.",
   "mobile.settings.animations.title": "Animacje",
   "mobile.settings.animations.fullMotion": "Pełny ruch",
   "mobile.settings.animations.reduced": "Ograniczony",

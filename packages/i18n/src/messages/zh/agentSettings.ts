@@ -243,7 +243,8 @@ export const messages = {
   "agentSettings.automation.title": "本地脚本",
   "agentSettings.automation.description": "允许主机上的脚本发送消息、运行自动化任务、回答问题，以及接受或拒绝批准请求",
   "agentSettings.agentNewChat.title": "助手自行开启新对话",
-  "agentSettings.agentNewChat.description": "当对话变长时，允许助手开启新对话。它会先保存笔记。",
+  "agentSettings.agentNewChat.description":
+    "当对话变长时，允许助手开启新对话。它会先保存笔记。其他助手也可以为它开启新对话。",
   "agentSettings.quickAcknowledgement.title": "长任务开始前先显示计划",
   "agentSettings.quickAcknowledgement.description": "长任务开始前，助手会先显示计划。",
   "agentSettings.emailSendWithoutAsking.title": "无需询问即可发送邮件",

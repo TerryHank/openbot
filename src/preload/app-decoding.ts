@@ -183,6 +183,7 @@ import {
   isMarketplaceSkillSlug,
   type MarketplaceListingLink,
 } from "@openbot/contracts/marketplace-links";
+import { isMcpInstallRequest, type McpInstallRequest } from "@openbot/contracts/mcp-install-links";
 import { decodeOwnerTransfer, type OwnerTransfer } from "@openbot/contracts/owner-transfer";
 import { isPluginSlug } from "@openbot/contracts/plugin-links";
 import { parseReferralState, type ReferralState } from "@openbot/contracts/referral";
@@ -821,6 +822,13 @@ export function decodePendingMarketplaceListing(value: unknown): MarketplaceList
   if (value.kind === "agent" && isMarketplaceAgentId(value.id)) return { kind: "agent", id: value.id };
   if (value.kind === "skill" && isMarketplaceSkillSlug(value.id)) return { kind: "skill", id: value.id };
   return null;
+}
+
+export function decodePendingMcpInstall(value: unknown): McpInstallRequest | null {
+  if (!isMcpInstallRequest(value)) return null;
+  return value.status === "ready"
+    ? { status: "ready", server: { name: value.server.name, url: value.server.url } }
+    : { status: "refused", reason: value.reason, name: value.name };
 }
 
 export function decodeAgentImportSkill(value: unknown): string {

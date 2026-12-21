@@ -308,7 +308,8 @@ export const messages = {
   "agentSettings.automation.description":
     "السماح للبرامج النصية على المضيف بإرسال الرسائل وتشغيل المهام الدورية والإجابة عن الأسئلة وقبول الموافقات أو رفضها",
   "agentSettings.agentNewChat.title": "الوكيل يبدأ دردشات جديدة",
-  "agentSettings.agentNewChat.description": "السماح للوكيل ببدء دردشة جديدة عندما تطول دردشته. يحفظ ملاحظات أولًا.",
+  "agentSettings.agentNewChat.description":
+    "السماح للوكيل ببدء دردشة جديدة عندما تطول دردشته. يحفظ ملاحظات أولًا. يمكن للوكلاء الآخرين أيضًا بدء دردشة جديدة له.",
   "agentSettings.quickAcknowledgement.title": "عرض الخطة قبل المهام الطويلة",
   "agentSettings.quickAcknowledgement.description": "قبل مهمة طويلة، يعرض الوكيل خطته.",
   "agentSettings.emailSendWithoutAsking.title": "إرسال البريد دون سؤال",

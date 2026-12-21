@@ -198,6 +198,10 @@ export const messages = {
   "mobile.settings.appearance.fullVisuals": "Mostrar prévias visuais completas",
   "mobile.settings.appearance.fullVisualsFooter":
     "Um visual de um agente aparece no chat com a altura inteira. Quando isto está desligado, um visual alto é cortado, e você toca nele para ver tudo.",
+  "mobile.settings.gestures.title": "Gestos",
+  "mobile.settings.gestures.drawerSwipe": "Deslize para abrir a barra lateral",
+  "mobile.settings.gestures.drawerSwipeFooter":
+    "Se você desativar esta opção, deslizar para voltar em uma aba principal levará você à lista de agentes.",
   "mobile.settings.animations.title": "Animações",
   "mobile.settings.animations.fullMotion": "Movimento completo",
   "mobile.settings.animations.reduced": "Reduzido",

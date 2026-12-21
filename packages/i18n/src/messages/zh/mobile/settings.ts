@@ -184,6 +184,9 @@ export const messages = {
   "mobile.settings.appearance.fullVisuals": "完整显示可视化预览",
   "mobile.settings.appearance.fullVisualsFooter":
     "智能体的可视化内容在聊天中按完整高度显示。关闭时，较高的内容会被截断，轻点即可查看全部。",
+  "mobile.settings.gestures.title": "手势",
+  "mobile.settings.gestures.drawerSwipe": "侧滑返回时打开侧边栏",
+  "mobile.settings.gestures.drawerSwipeFooter": "关闭后，在主标签页侧滑返回时会回到助手列表。",
   "mobile.settings.animations.title": "动效",
   "mobile.settings.animations.fullMotion": "完整动态",
   "mobile.settings.animations.reduced": "减弱",
