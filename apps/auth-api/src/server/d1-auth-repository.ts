@@ -397,17 +397,14 @@ export class D1AuthRepository implements AuthRepository {
     const mark = lookup?.mark ?? null;
     const truth = this.#sessionTruth;
     if (truth?.source === "object") {
-      truth.count(
-        `answer.auth.${reads === "strict" ? "strict" : !cache ? "uncached" : mark === null ? "unready" : "miss"}`,
-        now,
-      );
+      const path = reads === "strict" ? "strict" : !cache ? "uncached" : mark === null ? "unready" : "miss";
       if ("tokenHash" in locator) {
         const owner = yield* this.#tokenOwner(database, locator.tokenHash, cache, now);
-        return owner ? yield* this.#objectSession(truth, locator, owner, cache, mark, now) : null;
+        return owner ? yield* this.#objectSession(truth, locator, owner, cache, mark, now, path) : null;
       }
       if (userId) {
         const owner = { userId, sessionId: locator.sessionId, createdAt: null };
-        return yield* this.#objectSession(truth, locator, owner, cache, mark, now);
+        return yield* this.#objectSession(truth, locator, owner, cache, mark, now, path);
       }
     }
     const firstReads = reads === "strict" || (reads === "primary" && mark === null) ? "primary" : "replica";
@@ -510,8 +507,10 @@ export class D1AuthRepository implements AuthRepository {
     cache: SessionCache | null,
     mark: number | null,
     now: number,
+    path: string,
   ): Effect.fn.Return<CachedSession | null, AuthStoreError> {
     const { userId, sessionId } = owner;
+    truth.count(`answer.auth.${path}`, now);
     const answered = yield* Effect.result(
       truth.answer({
         userId,
