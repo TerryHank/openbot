@@ -26,6 +26,8 @@ import { useCSSVariable, useUniwind } from "uniwind";
 import { showFailureAlert } from "@/features/analytics/failure-reports";
 import type { MobileSession } from "@/features/auth/api/mobile-auth";
 import { mobileUserName } from "@/features/auth/api/mobile-user-name";
+import { useEmailEntry } from "@/features/email/hooks/use-email-access";
+import { emailInboxUnread, useEmailOverview } from "@/features/email/hooks/use-email-overview";
 import { hostedServerCalls } from "@/features/servers/api/hosted-servers";
 import {
   type DrawerToolId,
@@ -64,6 +66,7 @@ import {
   GalleryVerticalEnd,
   LayoutDashboard,
   ListChecks,
+  Mail,
   Monitor,
   type OpenBotIcon,
   Pin,
@@ -720,7 +723,7 @@ function DrawerServerTools({
   onDragActive: (active: boolean) => void;
   onNavigate: (href: Href) => void;
 }) {
-  const { t } = useText();
+  const { t, format } = useText();
   const values = useDrawerServerValues(server, open);
   const serverId = server.id;
   const workflows = useDrawerWorkflows(serverId, open);
@@ -732,9 +735,13 @@ function DrawerServerTools({
   const workflowsRow = useMobileWorkspaceSelector((current) =>
     serverRowState(current, serverId, (checks) => checks.canUseWorkflows(serverId)),
   );
+  const emailRow = useEmailEntry(serverId);
+  const emailOverview = useEmailOverview(serverId, { enabled: open && emailRow === "enabled" }).data;
+  const emailUnread = emailOverview ? emailInboxUnread(emailOverview) : 0;
   const routes = useMemo(
     (): Record<DrawerToolId, Href> => ({
       tasks: { pathname: "/server-tasks", params: { serverId } },
+      email: { pathname: "/server-email", params: { serverId } },
       routines: { pathname: "/server-routines", params: { serverId } },
       workflows: { pathname: "/server-workflows", params: { serverId } },
       dashboard: { pathname: "/server-dashboard", params: { serverId } },
@@ -754,6 +761,15 @@ function DrawerServerTools({
       value: values.tasks?.value,
       accentValue: values.tasks?.needsYou,
     },
+    email:
+      emailRow === "hidden"
+        ? null
+        : {
+            icon: Mail,
+            label: t("mobile.email.title"),
+            value: emailUnread > 0 ? format.number(emailUnread) : null,
+            disabled: emailRow === "disabled",
+          },
     routines: { icon: CalendarClock, label: t("mobile.app.route.schedule"), value: values.nextRoutine },
     workflows: workflows.supported
       ? {

@@ -2724,14 +2724,15 @@ as a shared team inbox.
   instruction that you write go to the model provider that you chose in the composer gear menu (or to
   the default provider of the computer that runs OpenBot), with a request to write replies. Nothing
   goes before you press the button.
-- **Sender pictures.** When a sender's address is the email of a server member, the mail list shows
+- **Mail pictures.** The mail list uses the sender's address. In Sent, it uses the displayed
+  recipient's address when available. If the address belongs to a server member, the list can show
   that member's OpenBot avatar. While "Load remote content in chats" is on, the device that shows the
-  list also asks the main site of a sender's domain for its icon (`/apple-touch-icon.png`, then
-  `/favicon.ico`), with no referrer, so that site can learn that someone on that network shows mail
-  from it. For `news.example.com` it asks `example.com` only, so a sender cannot give each recipient
+  list can also ask the main site of that domain for its icon (`/apple-touch-icon.png`, then
+  `/favicon.ico`), with no referrer. The site can learn that someone on that network shows mail
+  to or from its domain. For `news.example.com` it asks `example.com` only, so a sender cannot give each recipient
   a different host. The request carries no address and no message. Shared mail domains such as `gmail.com`
   and `outlook.com`, IP addresses and local network names are not asked. While the setting is off,
-  the list shows initials only.
+  the list does not request site icons.
 - **Pictures in HTML mail.** OpenBot shows HTML mail with no scripts and does not load its remote
   pictures, so a sender cannot learn when you read it. Only when you press "Show pictures" on a
   message does the device that shows it load that message's pictures from the sender's servers, over
