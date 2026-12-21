@@ -1821,6 +1821,10 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
     ),
   });
   const [suggestedApp, setSuggestedApp] = createSignal<{ appId: string; connect: boolean } | null>(null);
+  const openSuggestedApp = (request: { appId: string; connect: boolean }) => {
+    setSuggestedApp(request);
+    openMarketplace();
+  };
   const agentTemplateCalls = createWebAgentTemplateCalls(props.accountFetch, hostRequest);
   createEffect(marketplaceOpen, (open) => {
     if (open) connectors.reload();
@@ -4918,10 +4922,7 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
                         channel={channelView.source}
                         notice={<ChannelErrorNotice />}
                         connectors={connectors}
-                        onOpenMarketplaceApp={(request) => {
-                          setSuggestedApp(request);
-                          openMarketplace();
-                        }}
+                        onOpenMarketplaceApp={openSuggestedApp}
                         agentStatus={workspace.state.status === "online" ? providerAdmin.status() : CONNECTING_STATUS}
                         agent={undefined}
                         agents={workspace.profiles()}
@@ -5038,10 +5039,7 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
                   appSettingOpener={webSettingOpener}
                   onOpenMarketplace={openMarketplace}
                   connectors={connectors}
-                  onOpenMarketplaceApp={(request) => {
-                    setSuggestedApp(request);
-                    openMarketplace();
-                  }}
+                  onOpenMarketplaceApp={openSuggestedApp}
                   agentStatus={
                     workspace.state.status === "online" && workspace.conversation()?.page
                       ? providerAdmin.status()
