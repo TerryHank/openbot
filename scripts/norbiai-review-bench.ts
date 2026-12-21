@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { type ReviewCase, reviewCases } from "./norbiai-review-cases";
-import { git, makeAgyStream, readObjectArray, reviewFixture } from "./norbiai-review-e2e";
+import { git, makeClaudeStream, readObjectArray, reviewFixture } from "./norbiai-review-e2e";
 
 const root = resolve(import.meta.dirname, "..");
 const out = join(root, ".openbot-build");
@@ -116,12 +116,12 @@ function control(dir: string, sample: ReviewCase, line: number, variant: Variant
   const control = alternatives[variant === "before" ? index % alternatives.length : (index + 5) % alternatives.length];
   assert(control);
   const { findings } = control;
-  const response = makeAgyStream({ findings, withdrawn: [] }, 0);
+  const response = makeClaudeStream({ findings, withdrawn: [] }, 0);
   writeFileSync(
-    join(dir, "bin", "agy"),
+    join(dir, "bin", "claude"),
     `#!/usr/bin/env bun
 import { readFileSync, writeFileSync } from "node:fs";
-writeFileSync(${JSON.stringify(join(dir, "input"))},JSON.parse(readFileSync(0,"utf8")).message.content);
+writeFileSync(${JSON.stringify(join(dir, "input"))},readFileSync(0,"utf8"));
 process.stdout.write(${JSON.stringify(response)});
 `,
     { mode: 0o755 },

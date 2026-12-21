@@ -436,6 +436,7 @@ import {
   rotateEventRoutineSecret,
   saveEventRoutine,
   saveHostBrowserProxy,
+  saveSkillSuggestion as saveHostSkillSuggestion,
   saveHostVaultItem,
   saveMcpServer,
   setAgentHidden,
@@ -747,6 +748,7 @@ type HostRequestActions = Pick<
   | "setMemoryReview"
   | "loadSkillLearning"
   | "setSkillLearning"
+  | "saveSkillSuggestion"
   | "loadBrowsingMemory"
   | "setBrowsingMemory"
   | "loadRemoteChatContent"
@@ -1294,6 +1296,8 @@ export function createHostRequestActions({
     loadSkillLearning: async (serverId) => runTeamRequest(getHostSkillLearning(skillLearningAdmin(serverId))),
     setSkillLearning: async (mode, serverId) =>
       runTeamRequest(setHostSkillLearning(skillLearningAdmin(serverId), mode)),
+    saveSkillSuggestion: async (input, serverId) =>
+      runTeamRequest(saveHostSkillSuggestion(skillLearningAdmin(serverId), input)),
     loadBrowsingMemory: async (serverId) => runTeamRequest(getHostBrowsingMemory(browsingMemoryAdmin(serverId))),
     setBrowsingMemory: async (enabled, serverId) =>
       runTeamRequest(setHostBrowsingMemory(browsingMemoryAdmin(serverId), enabled)),

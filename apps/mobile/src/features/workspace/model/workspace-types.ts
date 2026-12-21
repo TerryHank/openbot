@@ -164,6 +164,8 @@ import type {
   RoutineResultRoutineInput,
   SaveAgentInstructionsInput,
   SaveBrowserProxyInput,
+  SaveSkillSuggestionInput,
+  SaveSkillSuggestionResult,
   SaveWorkflowGraphInput,
   ServerAuditLog,
   ServerNotificationLevel,
@@ -550,6 +552,7 @@ export interface MobileWorkspaceContextValue {
   canManageSkillLearning: (serverId: string) => boolean;
   loadSkillLearning: (serverId: string) => Promise<HostSkillLearning>;
   setSkillLearning: (mode: string, serverId: string) => Promise<HostSkillLearning>;
+  saveSkillSuggestion: (input: SaveSkillSuggestionInput, serverId: string) => Promise<SaveSkillSuggestionResult>;
   canManageBrowsingMemory: (serverId: string) => boolean;
   loadBrowsingMemory: (serverId: string) => Promise<HostBrowsingMemory>;
   setBrowsingMemory: (enabled: boolean, serverId: string) => Promise<HostBrowsingMemory>;

@@ -49,11 +49,11 @@ import {
   type BillingCopySync,
 } from "./billing-copy-store";
 import { D1AuthRepository } from "./d1-auth-repository";
-import { withD1ReplicaReads } from "./d1-request-session";
 import { runApiEffect } from "./effect-runtime";
 import { hostCopySinkName } from "./host-copy-sink-shard";
 import { hostD1WriteTruth, withHostD1Truth } from "./host-d1";
 import { HostListCopy, type HostListCopyReply } from "./host-list-copy";
+import { HostListReads } from "./host-list-reads";
 import { outboxRetriesSpent, outboxRetryAt } from "./host-truth-outbox";
 import { OBJECT_RESTORE_RESTART, type ObjectRestorePoint, objectRestorePoint } from "./object-restore-point";
 import { observedD1 } from "./observed-d1";
@@ -223,10 +223,11 @@ export class AccountLive extends DurableObject<WorkerBindings> {
   #copiedAt: number | null = null;
   #copying: Promise<void> | null = null;
   readonly #madeAt = Date.now();
+  readonly #hostListReads = new HostListReads();
   readonly #hostListCopy = new HostListCopy({
     read: (user, bookmark) =>
       withHostD1Truth(this.env, () =>
-        withD1ReplicaReads(this.env.DB, newerAccountBookmark(this.#bookmark, bookmark), () =>
+        this.#hostListReads.read(this.env.DB, newerAccountBookmark(this.#bookmark, bookmark), this.env.HOST_DB, () =>
           runApiEffect(this.#remoteControlPlane().listHostsWithTransfers(user)),
         ),
       ).then((listed) => ({ body: listed.value, bookmark: listed.bookmark })),
@@ -326,8 +327,11 @@ export class AccountLive extends DurableObject<WorkerBindings> {
     this.#hostsInFlight += 1;
     try {
       const listed = await withHostD1Truth(this.env, () =>
-        withD1ReplicaReads(this.env.DB, newerAccountBookmark(this.#bookmark, request.bookmark), () =>
-          runApiEffect(this.#listHosts(account)),
+        this.#hostListReads.read(
+          this.env.DB,
+          newerAccountBookmark(this.#bookmark, request.bookmark),
+          this.env.HOST_DB,
+          () => runApiEffect(this.#listHosts(account)),
         ),
       );
       if (!listed.value) return hostsError(request.id, 401, "unauthorized");
@@ -408,7 +412,10 @@ export class AccountLive extends DurableObject<WorkerBindings> {
   changed(topics: readonly AccountLiveTopic[], bookmark: string | null): number {
     const previous = this.#currentVersion();
     this.#bookmark = newerAccountBookmark(this.#bookmark, bookmark);
-    if (topics.includes("servers") || topics.includes("profile")) this.#hostListCopy.clear();
+    if (topics.includes("servers") || topics.includes("profile")) {
+      this.#hostListReads.changed();
+      this.#hostListCopy.clear();
+    }
     if (!this.#schema) {
       this.ctx.storage.sql.exec(SCHEMA);
       this.#schema = true;

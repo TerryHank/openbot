@@ -33,6 +33,7 @@ import type {
   RoutineConversationEventAction,
   RoutineRunStatus,
   SkillConversationEvent,
+  SkillSuggestionEvent,
   TurnRetryOffer,
   VideoGenerationInfo,
 } from "@openbot/contracts/ipc";
@@ -66,6 +67,7 @@ import {
   settingLinkEvent,
   signInFailureProvider,
   skillConversationEvent,
+  skillSuggestionEvent,
 } from "@openbot/contracts/ipc";
 import { OUTLOOK_MCP_PLUGINS } from "@openbot/contracts/outlook-mcp";
 import type { ConversationUiBlock } from "@openbot/contracts/ui-blocks";
@@ -137,6 +139,7 @@ export type ChatMessage =
   | { id: string; kind: "app-suggestion"; appId: string }
   | { id: string; kind: "proactivity-setting" }
   | { id: string; kind: "mcp-sign-in"; mcpServerId: string }
+  | { id: string; kind: "skill-suggestion"; suggestion: SkillSuggestionEvent; saved: boolean }
   | { id: string; kind: "custom-widget"; action: CustomWidgetEventAction; widgetId: string; name: string }
   | {
       id: string;
@@ -587,6 +590,42 @@ function projectRoutineMarker(
 const aliasedMessages = new WeakMap<ChatMessage, ChatMessage>();
 
 const projectedEvents = new WeakMap<ConversationMessage, ChatMessage>();
+const projectedSkillSuggestions = new WeakMap<ConversationMessage, SkillSuggestionRow>();
+
+type SkillSuggestionRow = Extract<ChatMessage, { kind: "skill-suggestion" }>;
+
+function sameSkillName(left: string, right: string): boolean {
+  return left.trim().toLowerCase() === right.trim().toLowerCase();
+}
+
+function skillSuggestionSaved(later: readonly ConversationMessage[], suggestion: SkillSuggestionEvent): boolean {
+  let answers = 0;
+  for (const message of later) {
+    if (message.author === "user") answers += 1;
+    const event = skillConversationEvent(message);
+    if (!event) continue;
+    if (
+      suggestion.action === "create"
+        ? event.action === "created" && (answers === 1 || sameSkillName(event.skillName, suggestion.skillName))
+        : event.skillId === suggestion.skillId
+    )
+      return true;
+  }
+  return false;
+}
+
+function projectSkillSuggestion(sorted: readonly ConversationMessage[], index: number): ChatMessage | null {
+  const message = sorted[index];
+  if (message?.author !== "system") return null;
+  const suggestion = skillSuggestionEvent(message);
+  if (!suggestion) return null;
+  const saved = skillSuggestionSaved(sorted.slice(index + 1), suggestion);
+  const cached = projectedSkillSuggestions.get(message);
+  if (cached?.saved === saved) return cached;
+  const row: SkillSuggestionRow = { id: message.id, kind: "skill-suggestion", suggestion, saved };
+  projectedSkillSuggestions.set(message, row);
+  return row;
+}
 const groupedSkillInstalls = new WeakMap<ChatMessage, ChatMessage>();
 
 type SkillRow = Extract<ChatMessage, { kind: "skill" }>;
@@ -816,7 +855,7 @@ export function projectChatMessages(
     })),
   );
   let meeting: MeetTranscript<ConversationMessage> | undefined;
-  for (const message of sorted) {
+  for (const [index, message] of sorted.entries()) {
     if (message.author === "system") {
       const next = appendMeetMessage(meeting, message, message.text);
       if (next) {
@@ -858,6 +897,11 @@ export function projectChatMessages(
         result.push(
           projectedMarker(projectedSuggestions, message, () => ({ id: message.id, kind: "app-suggestion", appId })),
         );
+      continue;
+    }
+    const skillSuggestion = projectSkillSuggestion(sorted, index);
+    if (skillSuggestion) {
+      result.push(skillSuggestion);
       continue;
     }
     const signIn = mcpSignInEvent(message);

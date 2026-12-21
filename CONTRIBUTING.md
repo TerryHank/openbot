@@ -147,7 +147,7 @@ the check fails and the last completed report stays on the PR.
 
 ### The reviewer
 
-NorbiAI uses `claude-opus-5-5` through Antigravity CLI (`agy`) on the runner Mac, always at `high`
+NorbiAI uses `claude-opus-5-5` through Claude Code CLI (`claude`) on the runner Mac, always at `high`
 effort.
 
 The [workflow](.github/workflows/norbiai-review.yml) loads the runner, the
@@ -167,7 +167,7 @@ in a rebuttal. The runner keeps the previous report if it cannot verify a fix.
 The runner skips release notes, lockfiles, generated files, binary assets and changes to text alone
 in existing non-English catalogs. It reviews English text and code changes in all catalogs.
 A changed file with an open finding stays in the review.
-If there are no files to review and no open findings, it posts a pass without starting `agy`.
+If there are no files to review and no open findings, it posts a pass without starting `claude`.
 
 The runner supplies six lines of context on each side of a change and numbers added lines when
 they fit. Each prompt has a limit of 180,000 bytes, including rules, PR details and review history.
@@ -187,11 +187,16 @@ successful tool calls (`toolCalls`). `repeatReads` counts repeated successful re
 commands with the same arguments, excluding tool summaries. It is `null` if tools ran but no read
 had comparable arguments. The report does not include the arguments.
 
-Antigravity CLI runs in a separate workspace without GitHub credentials. The `norbiai` profile
-replaces the general coding instructions and requests only `read_file`, `run_command` and
-`finish` for the structured result. The CLI can also manage a running command. The terminal sandbox
-has read-only access to the checkout. The runner denies file writes, URL access and MCP tools.
-Its own workspace hook blocks web searches, browser tools, subagents and workflows. It does
+Claude Code runs in an empty temporary workspace without GitHub credentials. The review profile
+replaces the default system prompt. Only `Read`, `Grep`, `Glob`, `Bash` and `StructuredOutput` for
+the structured result are available. `Read`, `Grep` and `Glob` can open only the checkout. With
+`--permission-prompts none`, other tools and paths that are not allowed are refused. `Bash` runs in the sandbox. It cannot
+read the home folder except the checkout, cannot write to the checkout, and has no network. Git commands
+in the sandbox do not read the global or system Git configuration. The runner loads no user,
+project or local settings, hooks, MCP servers or slash commands, and saves no session.
+From the `env` of `~/.claude/settings.json` on the runner Mac, it uses only the sign-in values
+(`ANTHROPIC_BASE_URL`, `ANTHROPIC_AUTH_TOKEN`, `ANTHROPIC_API_KEY` and `CLAUDE_CODE_OAUTH_TOKEN`).
+`CLAUDE_CODE_SUBPROCESS_ENV_SCRUB=1` removes the credentials from the `Bash` environment. It does
 not load the pull request's rules, skills, hooks, plugins or MCP servers.
 
 ### Check NorbiAI review quality
@@ -210,7 +215,7 @@ with a neutral title and no original commit messages, prior findings or expected
 - Add `--case=34502` for one pair. By default, the benchmark reads the local runner, profile and
   directory rules once at the start. To compare the same cases across the input reduction,
   run with `--reviewer=bf21c48fad` and then with `--reviewer=937dc880fc`.
-- Add `--live` to use the signed-in local `agy` with `claude-opus-5-5` at high effort. A full
+- Add `--live` to use the signed-in local `claude` with `claude-opus-5-5` at high effort. A full
   benchmark uses 40 reviews in sequence. GitHub stays local to the test. The benchmark does not run in CI.
 - Read `.openbot-build/norbiai-review-bench-*.json`. Only a complete live run gives a score.
   A match needs a blocker in the expected file and line range. Its text must match patterns for
