@@ -664,7 +664,10 @@ export class RemoteEventStream {
                     yield* this.#agents.refreshAgentState(serverId);
                     if (this.#sockets.get(serverId) !== socket) return;
                     agentEventsReady = true;
-                    for (const event of bufferedAgentEvents) yield* this.#agents.forward(serverId, event, true);
+                    for (const event of bufferedAgentEvents)
+                      yield* Effect.forkIn(this.#agents.forward(serverId, event, true), this.#scope, {
+                        startImmediately: true,
+                      });
                     bufferedAgentEvents.length = 0;
                   }).pipe(
                     Effect.catch(() => Effect.sync(() => socket.close(1000, "Initial agent state is unavailable"))),
