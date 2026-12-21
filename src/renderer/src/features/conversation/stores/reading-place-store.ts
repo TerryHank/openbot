@@ -28,6 +28,7 @@ export function createReadingPlaceStore(deps: ReadingPlaceStoreDeps) {
   let shownIdentity: string | undefined;
   let shownCovered = false;
   let placeToRestore: ChatReadingPlace | undefined;
+  let placeBeforeVisit: ChatReadingPlace | undefined;
   let restoreFrame: number | undefined;
 
   function cancelRestore(): void {
@@ -91,10 +92,12 @@ export function createReadingPlaceStore(deps: ReadingPlaceStoreDeps) {
     ({ identity, covered, focusing, ready, unread, indexes }) => {
       const uncovered = shownCovered && !covered;
       shownCovered = covered;
-      if (identity !== shownIdentity || uncovered) {
+      const opened = identity !== shownIdentity;
+      if (opened || uncovered) {
         shownIdentity = identity;
         cancelRestore();
         placeToRestore = chatReadingPlaces.read(identity);
+        if (opened) placeBeforeVisit = placeToRestore;
       }
       if (focusing) {
         cancelRestore();
@@ -105,7 +108,7 @@ export function createReadingPlaceStore(deps: ReadingPlaceStoreDeps) {
       if (!place || covered || !ready || restoreFrame !== undefined) return;
       if (unread || !indexes.has(place.rowId)) {
         placeToRestore = undefined;
-        if (unread) chatReadingPlaces.write(identity, undefined);
+        if (unread && place === placeBeforeVisit) chatReadingPlaces.write(identity, undefined);
         return;
       }
       restore(place, 0, false);
