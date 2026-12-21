@@ -337,7 +337,7 @@ export class RemoteComputerUse {
     clearTimeout(session.idle);
     this.#sessions.delete(tapId);
     this.#driver.turnEnded(tapId, REMOTE_TURN_ID);
-    Effect.runFork(Effect.ignore(session.client.close()));
+    Effect.runFork(Effect.ignore(session.client.close(true)));
     this.#changed();
   }
 

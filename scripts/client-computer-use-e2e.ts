@@ -8,7 +8,7 @@ import {
   decodeClientComputerAnswer,
   decodeClientComputerPresence,
 } from "@openbot/contracts/team-protocol/client-computer-v1";
-import { Effect } from "effect";
+import { Effect, Fiber } from "effect";
 import { runUserComputerTool, userComputerTurnNote } from "../src/backend/agent/client-computer-tools";
 import {
   type ClientComputerApproval,
@@ -18,6 +18,7 @@ import {
 import { ClientComputerHub } from "../src/main/client-computer-hub";
 import { RemoteComputerUse, remoteComputerUseId } from "../src/main/client-computer-use";
 import { computerUseTrayItems } from "../src/main/computer-use-tray-menu";
+import { CuaDriverDaemonClient } from "../src/main/cua-driver-daemon-client";
 import { CuaDriverRuntime } from "../src/main/cua-driver-runtime";
 
 const ROOT = resolve(import.meta.dirname, "..");
@@ -361,6 +362,40 @@ async function main() {
       "turning sharing off ends the Computer Use session of the server, and the agent gets not-shared",
       ended && !offCall.success && text(offCall).includes("does not share a computer"),
       { offCall: summary(offCall), active: bridge.active() },
+    );
+
+    const driverSessions = new CuaDriverDaemonClient(() => runtime.socketPath(), "openbot-e2e-session-count");
+    const driverSessionCount = async () => {
+      const listed = await Effect.runPromise(driverSessions.sessions());
+      return typeof listed === "object" && listed !== null && "count" in listed ? Number(listed.count) : -1;
+    };
+    const countsAfterCancel: number[] = [];
+    let cancelled = 0;
+    try {
+      for (let cycle = 0; cycle < 3; cycle++) {
+        settings.sharing = true;
+        client.reconcile();
+        await until(() => shared()?.computerUse === true);
+        const call = Effect.runFork(
+          runUserComputerTool(hub, [MEMBER_ID], AGENT, { action: "computer_use", tool: "list_windows", arguments: {} }),
+        );
+        const stopOnCall = runtime.onToolCall(() => Effect.runFork(Fiber.interrupt(call)));
+        await Effect.runPromise(Fiber.await(call));
+        stopOnCall();
+        if (events.at(-1) !== undefined && "cancel" in (events.at(-1) ?? {})) cancelled++;
+        settings.sharing = false;
+        client.reconcile();
+        await until(() => !bridge.active() && shared() === null);
+        await until(async () => (await driverSessionCount()) === 0);
+        countsAfterCancel.push(await driverSessionCount());
+      }
+    } finally {
+      await Effect.runPromise(Effect.ignore(driverSessions.close()));
+    }
+    check(
+      "a call that the agent cancels while it runs leaves no driver session after sharing ends, also after several cycles",
+      cancelled === 3 && countsAfterCancel.every((count) => count === 0),
+      { cancelled, countsAfterCancel },
     );
   }
 }
