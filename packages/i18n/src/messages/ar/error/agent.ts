@@ -10,6 +10,8 @@ export const messages = {
   "error.agent.historyArgumentsInvalid":
     "وسائط السجل غير صحيحة: {detail} صحّح الوسائط وحاول مرة أخرى. يعطي openbot.tool_describe المخطط.",
   "error.agent.toolRequestInvalid": "وسائط اكتشاف الأدوات غير صالحة. استخدم المخطط المُعلَن واسم الأداة المؤهَّل الأصلي.",
+  "error.agent.mcpTaskToolsOff":
+    "لم تعمل الأداة. أدوات OpenBot متوقفة في مهمة أرسلها خادم آخر أو تطبيق. يعمل التفويض فقط، عندما يسمح به وصول المرسل. لا تجرّب أدوات OpenBot أخرى في هذه المهمة. قدّم إجابتك نصًا. إذا كانت أداة من الخادم الذي أرسل المهمة تقبل الملفات، فيمكنك إرسال الملفات بها.",
   "error.agent.toolCallArgumentsNotObject":
     "لم تعمل الأداة. في tool_call يجب أن تكون arguments كائن JSON وليست نصًا. أرسل الاستدعاء مرة أخرى مع arguments ككائن.",
   "error.agent.toolCallDiscoveryTool":
@@ -194,6 +196,7 @@ export const messages = {
     "لا يستطيع Claude استخدام بيئة معزولة على هذا الحاسوب، لذا لا يعمل معه خيار «مساحة العمل فقط». اختر الوصول الكامل أو مزوّدًا آخر في إعدادات الوكيل.",
   "error.agent.claudeSandboxBlocked":
     "يحتاج خيار «مساحة العمل فقط» إلى بيئة Claude المعزولة، ولا يستطيع Claude تشغيلها على هذا الحاسوب، لذلك تفشل أوامر الوكيل. اختر الوصول الكامل أو مزوّدًا آخر في إعدادات الوكيل.",
+  "error.agent.claudeModelRestricted": "لا تسمح مؤسستك بـ {requested}، لذلك يستخدم Claude النموذج {effective}.",
   "error.agent.screenCaptureOff":
     "التقاط الشاشة متوقف لهذا الوكيل. يمكن للمستخدم تشغيل التحكم في الحاسوب في إعدادات الوكيل.",
   "error.agent.screenCaptureUnavailable": "التقاط الشاشة غير متاح على هذا الحاسوب.",

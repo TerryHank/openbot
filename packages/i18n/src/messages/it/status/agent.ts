@@ -198,4 +198,5 @@ export const messages = {
   "status.agent.gmailSend.cancel": "Non inviare",
   "status.agent.gmailSend.sendAlways": "Invia, non chiedere più",
   "status.agent.gmailSend.automaticTitle": "Invio di questa email",
+  "status.agent.questionLateSkipped": "Ho ignorato questa domanda.",
 } as const satisfies PartialTranslation<typeof source>;

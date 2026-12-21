@@ -329,4 +329,5 @@ export const messages = defineMessages("status.agent", {
     "I finished the browser takeover in tab {tabId}. Take a fresh snapshot and continue.",
   "status.agent.takeoverLateCancelled":
     "I cancelled the browser takeover in tab {tabId}. Do not try it again until I ask.",
+  "status.agent.questionLateSkipped": "I skipped this question.",
 });

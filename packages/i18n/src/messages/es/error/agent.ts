@@ -11,6 +11,8 @@ export const messages = {
     "Argumentos de historial incorrectos: {detail} Corrige los argumentos y vuelve a intentarlo. openbot.tool_describe da el esquema.",
   "error.agent.toolRequestInvalid":
     "Los argumentos de descubrimiento de herramientas no son válidos. Usa el esquema declarado y un nombre de herramienta cualificado original.",
+  "error.agent.mcpTaskToolsOff":
+    "La herramienta no se ejecutó. Las herramientas de OpenBot están desactivadas en una tarea que envió otro servidor o una app. Solo funciona la delegación, cuando el acceso del remitente la permite. No pruebes otras herramientas de OpenBot en esta tarea. Da tu respuesta como texto. Si una herramienta del servidor que envió la tarea acepta archivos, puedes enviar archivos con ella.",
   "error.agent.toolCallArgumentsNotObject":
     "La herramienta no se ejecutó. En tool_call, arguments debe ser un objeto JSON, no texto. Envía la llamada de nuevo con arguments como objeto.",
   "error.agent.toolCallDiscoveryTool":
@@ -220,6 +222,7 @@ export const messages = {
     "Claude no puede usar un sandbox en este ordenador, así que «Solo espacio de trabajo» no funciona con él. Elige Acceso completo u otro proveedor en los ajustes del agente.",
   "error.agent.claudeSandboxBlocked":
     "«Solo espacio de trabajo» necesita el sandbox de Claude, que Claude no puede iniciar en este ordenador, así que los comandos del agente fallan. Elige Acceso completo u otro proveedor en los ajustes del agente.",
+  "error.agent.claudeModelRestricted": "Tu organización no permite {requested}, así que Claude usa {effective}.",
   "error.agent.screenCaptureOff":
     "La captura de pantalla está desactivada para este agente. El usuario puede activar el uso del equipo en los ajustes del agente.",
   "error.agent.screenCaptureUnavailable": "La captura de pantalla no está disponible en este equipo.",

@@ -284,6 +284,8 @@ export const messages = {
   "error.backend.agentWaitOwnChatOnly":
     "Beklemeyi kendi sohbetinizde veya bir yan ileti dizisinde açın. Bir kanal veya mesajlaşma konuşması bekleyemez.",
   "error.backend.agentWaitNoteRequired": "Beklemenin ne için olduğunu belirten kısa bir not yazın.",
+  "error.backend.agentWaitUnknownFields":
+    "{fields}: openbot.await_event için bir alan değil. Yalnızca note ve gerekirse routineId verin. OpenBot waitId değerini oluşturur ve sonuçta döndürür.",
   "error.backend.agentWaitRoutineGone": "Bu ajanın bu kimliğe sahip bir rutini yok.",
   "error.backend.agentWaitNoRoutine":
     "Bir beklemeyi yalnızca rutinlerinizden birinin çalıştırılması uyandırır ve hiç rutininiz yok. openbot.create_routine ile bir rutin oluşturun, ardından beklemeyi açın.",
@@ -399,6 +401,8 @@ export const messages = {
     "OpenBot bu sunucu için yerel oturum açma bağlantısını başlatamadı. OpenBot'u yeniden başlatın ve tekrar deneyin.",
   "error.backend.mcpOAuthSignInNeeded":
     "Bu MCP sunucusundaki oturum sona erdi. Kullanıcının OpenBot'ta yeniden oturum açması gerekiyor.",
+  "error.backend.mcpOAuthScopeUnavailable":
+    "MCP sunucusu bu istek için OpenBot Google oturum açmasının verebileceğinden daha fazla erişime ihtiyaç duyuyor. Oturum diğer araçlar için korunur ve yeni bir oturum açma bu erişimi veremez. Kullanıcı bu işlemi uygulamanın kendisinde, örneğin web sayfasında yapabilir veya OpenBot'ta bu sunucu için kendi oturum açma uygulamasını kaydedebilir.",
   "error.backend.mcpServerUnreachable": "OpenBot sunucuya ulaşamadı. URL'yi ve ağınızı kontrol edin.",
   "error.backend.mcpServerCertificateUntrusted":
     "OpenBot bu sunucunun güvenlik sertifikasına güvenmiyor. OpenBot'u çalıştıran bilgisayarın bu sertifikaya güvendiğinden emin olun. Sertifikaya OpenBot başladıktan sonra güvendiyseniz, o bilgisayarda OpenBot'tan çıkın ve yeniden açın.",

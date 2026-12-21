@@ -40,6 +40,7 @@ import {
   statelessToolCall,
 } from "./mcp-approval-relay";
 import { McpOperationError, mcpCall, mcpSync } from "./mcp-effects";
+import type { McpScopeRefusal } from "./mcp-oauth-provider";
 import { handleMicrosoftGraphMcpRequest } from "./microsoft-graph-mcp";
 
 const logger = createOpenBotLogger("mcp-oauth-proxy");
@@ -87,7 +88,11 @@ export interface McpOAuthProxyOptions {
   settings: McpOAuthProxySettingsStore | null;
   target: (route: string) => Effect.Effect<McpOAuthProxyTarget | null, McpOperationError>;
   refresh: (url: string, rejected: string) => Effect.Effect<string | null, McpOperationError>;
-  scopeRefused: (url: string, rejected: string, scope: string | null) => Effect.Effect<void, McpOperationError>;
+  scopeRefused: (
+    url: string,
+    rejected: string,
+    scope: string | null,
+  ) => Effect.Effect<McpScopeRefusal, McpOperationError>;
   signInEnded: (url: string) => boolean;
   googleAppsStopped?: (agentKey: string, stop: GoogleAppsStopEvent) => void;
   hidesElicitation?: (agentKey: string) => boolean;
@@ -319,9 +324,13 @@ export class McpOAuthProxy {
       const scope = insufficientScopeChallenge(upstream.headers.get("www-authenticate") ?? "");
       if (scope !== undefined) {
         yield* discard(upstream);
-        yield* this.#options.scopeRefused(target.url, token, scope);
-        logger.warn("The MCP server asked for more access than the sign-in of this computer gives.");
-        return refuseRequests(response, method, body, sourceText("error.backend.mcpOAuthScopeNeeded"));
+        const refusal = yield* this.#options.scopeRefused(target.url, token, scope);
+        logger.warn("The MCP server asked for more access than the sign-in of this computer gives.", { refusal });
+        const message =
+          refusal === "unavailable"
+            ? sourceText("error.backend.mcpOAuthScopeUnavailable")
+            : sourceText("error.backend.mcpOAuthScopeNeeded");
+        return refuseRequests(response, method, body, message);
       }
     }
     if (!(upstream instanceof Response)) {

@@ -30,9 +30,10 @@ import {
 } from "@modelcontextprotocol/sdk/shared/auth.js";
 import { checkResourceAllowed, resourceUrlFromServerUrl } from "@modelcontextprotocol/sdk/shared/auth-utils.js";
 import type { FetchLike } from "@modelcontextprotocol/sdk/shared/transport.js";
+import { GOOGLE_MCP_SCOPES } from "@openbot/contracts/google-mcp";
 import { MCP_SIGN_IN_TIMEOUT_MS, relayCallbackQuery } from "@openbot/contracts/ipc";
 import { mcpAccountFragment } from "@openbot/contracts/mcp-accounts";
-import { isMcpSignInReturnUrl } from "@openbot/contracts/mcp-sign-in-return";
+import { isMcpSignInReturnUrl, META_ADS_MCP_URL } from "@openbot/contracts/mcp-sign-in-return";
 import { isOutlookMcpUrl } from "@openbot/contracts/outlook-mcp";
 import { sourceText } from "@openbot/i18n/source";
 import type { Logger } from "@openbot/logging";
@@ -40,7 +41,7 @@ import { Deferred, Effect, Exit, Fiber, Result, Scope } from "effect";
 import { getDomain } from "tldts";
 import { z } from "zod";
 import { runCauseEffect } from "./effect-boundary";
-import { GOOGLE_MCP_SCOPES, type GoogleSignIn, isGoogleSignInApp, withGoogleTokenBroker } from "./google-mcp-sign-in";
+import { type GoogleSignIn, grantableScope, isGoogleSignInApp, withGoogleTokenBroker } from "./google-mcp-sign-in";
 import type { GoogleMcpUsage } from "./google-mcp-usage";
 import { readLimitedBody } from "./limited-body";
 import { McpOperationError, mcpCall, mcpFailure, mcpSync, toMcpOperationError } from "./mcp-effects";
@@ -76,7 +77,7 @@ interface BuiltInMcpClient {
 
 const BUILT_IN_MCP_CLIENTS: readonly BuiltInMcpClient[] = [
   {
-    resource: "https://mcp.facebook.com/ads",
+    resource: META_ADS_MCP_URL,
     issuer: "https://www.facebook.com/ads",
     clientId: "1139966428441871",
     redirectUrl: MCP_OAUTH_RELAY_URL,
@@ -200,11 +201,17 @@ export type McpSignInOpener = (url: string) => Promise<void>;
 
 export type McpSignInAddressOutcome = "received" | "ended" | "invalid";
 
+export type McpScopeRefusal = "sign-in" | "unavailable";
+
 export interface McpOAuthAuthority {
   accessToken: (url: string) => Effect.Effect<string | null, McpOperationError>;
   refreshAccessToken: (url: string, rejected: string) => Effect.Effect<string | null, McpOperationError>;
   endRefusedSignIn: (url: string, rejected: string) => Effect.Effect<boolean, McpOperationError>;
-  recordScopeRefusal: (url: string, rejected: string, scope: string | null) => Effect.Effect<void, McpOperationError>;
+  recordScopeRefusal: (
+    url: string,
+    rejected: string,
+    scope: string | null,
+  ) => Effect.Effect<McpScopeRefusal, McpOperationError>;
   signIn: (url: string, open?: McpSignInOpener, deepLinkRedirectUrl?: string) => McpSignIn | null;
   cancelSignIn: (url: string) => boolean;
   signInLink: (url: string) => string | null;
@@ -309,14 +316,24 @@ export class McpOAuth implements McpOAuthAuthority {
     url: string,
     rejected: string,
     scope: string | null,
-  ): Effect.fn.Return<void, McpOperationError> {
+  ): Effect.fn.Return<McpScopeRefusal, McpOperationError> {
     const key = mcpOAuthAccountKey(url);
     const stored = key === null ? null : yield* mcpSync(() => this.#options.storage.read(key));
-    if (key === null || stored?.tokens?.access_token !== rejected) return;
-    const union = scopeUnion(stored.neededScope, scope);
+    const appScope = key === null ? undefined : this.#googleSignInAppScope(mcpOAuthServerUrl(key), stored?.app);
+    const named =
+      scope !== null && appScope !== undefined ? grantableScope(scope, appScope, stored?.tokens?.scope) : scope;
+    if (named === "") return "unavailable";
+    if (key === null || stored?.tokens?.access_token !== rejected) return "sign-in";
+    const union = scopeUnion(stored.neededScope, named);
     const neededScope = union.length <= MAX_NEEDED_SCOPE_LENGTH ? union : (stored.neededScope ?? "");
     if (neededScope !== stored.neededScope) yield* this.#options.storage.write(key, { ...stored, neededScope });
+    return "sign-in";
   }).bind(this);
+
+  #googleSignInAppScope(server: string, app: McpOAuthApp | undefined): string | undefined {
+    if (!this.#options.googleSignIn || !app || !isGoogleSignInApp(server, app)) return undefined;
+    return GOOGLE_MCP_SCOPES[server];
+  }
 
   readonly #end = Effect.fn("McpOAuth.end")(function* (this: McpOAuth, key: string, rejected: string) {
     const stored = yield* mcpSync(() => this.#options.storage.read(key));
@@ -1709,7 +1726,14 @@ function withGoogleSignInApp(storage: McpOAuthStorage, google: GoogleSignIn): Mc
       if (!scope) return record;
       const app = record?.app;
       if (app && !isGoogleSignInApp(server, app)) return record;
-      return { ...record, app: { ...app, clientId: google.clientId, scope } };
+      const current: McpOAuthRecord = record ?? {};
+      const { neededScope, ...rest } = current;
+      const grantable = neededScope ? grantableScope(neededScope, scope, rest.tokens?.scope) || undefined : neededScope;
+      return {
+        ...rest,
+        app: { ...app, clientId: google.clientId, scope },
+        ...(grantable === undefined ? {} : { neededScope: grantable }),
+      };
     },
     write: (key, record) => storage.write(key, record),
     clear: (key) => storage.clear(key),

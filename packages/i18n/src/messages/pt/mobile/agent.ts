@@ -536,7 +536,7 @@ export const messages = {
     "Este computador anfitrião não pode iniciar um novo chat a partir de um dispositivo remoto.",
   "mobile.agent.agentNewChat.title": "O agente inicia novos chats",
   "mobile.agent.agentNewChat.footer":
-    "Permite que o agente inicie um novo chat quando o chat dele ficar longo. Ele salva notas antes.",
+    "Permite que o agente inicie um novo chat quando o chat dele ficar longo. Ele salva notas antes. Outros agentes também podem iniciar um para ele.",
   "mobile.agent.tables.title": "Tabelas",
   "mobile.agent.tables.loading": "Carregando tabelas…",
   "mobile.agent.tables.failed": "Não foi possível carregar as tabelas.",

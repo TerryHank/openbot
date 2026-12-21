@@ -223,6 +223,11 @@ export const messages = {
   "provider.cursorKey.descriptionHost":
     "כל חשבון Cursor אחרי הראשון משתמש במפתח API. יש ליצור מפתח בלוח הבקרה של Cursor, תחת Integrations, ולהדביק אותו כאן. המפתח נשמר במארח.",
   "provider.cursorKey.label": "מפתח Cursor API",
+  "provider.openCodeAccountKey.title": "הוספת חשבון OpenCode Go",
+  "provider.openCodeAccountKey.description":
+    "כל חשבון OpenCode אחרי הראשון משתמש במפתח OpenCode Go. צרו מפתח במסוף OpenCode והדביקו אותו כאן. המפתח נשמר במחשב הזה.",
+  "provider.openCodeAccountKey.descriptionHost":
+    "כל חשבון OpenCode אחרי הראשון משתמש במפתח OpenCode Go. צרו מפתח במסוף OpenCode והדביקו אותו כאן. המפתח נשמר במארח.",
   "provider.inceptionKey.title": "מפתח Inception API",
   "provider.inceptionKey.description":
     "אפשר לשמור מפתח Inception API במחשב הזה כדי להשתמש במודלים של Mercury. OpenBot מריץ אותם ב-Pi CLI שהוא מוריד.",

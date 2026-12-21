@@ -486,6 +486,16 @@ export async function checkOpenBotMcp(
     const delegated = await call("start_task", { agentId, text: "STEP:mcp-approved", requestId: "one-hop" }, outbound);
     const job = z.object({ receipt: z.string() }).parse(delegated.structuredContent);
     await call("wait_for_task", { ...job, seconds: 10 }, outbound);
+    const malformed = await call(
+      "start_task",
+      { agentId, text: "STEP:mcp-malformed", requestId: "one-hop-malformed" },
+      outbound,
+    );
+    await call(
+      "wait_for_task",
+      { ...z.object({ receipt: z.string() }).parse(malformed.structuredContent), seconds: 10 },
+      outbound,
+    );
     const records = await call("list_tasks", {}, downstream);
     pass(
       "The selected peer receives a single onward task",

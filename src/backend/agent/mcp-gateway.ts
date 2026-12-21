@@ -16,7 +16,7 @@ import type {
 import { GITHUB_CONNECTOR_MCP_SERVER_ID, mcpConfigErrors, normalizeMcpConfig } from "@openbot/contracts/ipc";
 import { mcpAccountFragment, mcpAccountUrl, withoutMcpAccountFragment } from "@openbot/contracts/mcp-accounts";
 import { matchingSourceKeys, sourceText, sourceTextValues } from "@openbot/i18n/source";
-import { type Logger, redactSecrets, toLogValue } from "@openbot/logging";
+import { type Logger, redactSecrets, redactTextKeepingUnscanned, toLogValue } from "@openbot/logging";
 import { Effect, Exit, Result, Schema, Scope } from "effect";
 import type { AgentProvider } from "../agent-client";
 import { causeHelpers } from "../effect-boundary";
@@ -153,7 +153,8 @@ export class McpGateway {
       settings: credentials.mcpOAuthProxySettings ?? null,
       target: (route) => this.#proxyTarget(route),
       refresh: (url, rejected) => (oauth ? oauth.refreshAccessToken(url, rejected) : Effect.succeed(null)),
-      scopeRefused: (url, rejected, scope) => (oauth ? oauth.recordScopeRefusal(url, rejected, scope) : Effect.void),
+      scopeRefused: (url, rejected, scope) =>
+        oauth ? oauth.recordScopeRefusal(url, rejected, scope) : Effect.succeed("sign-in"),
       signInEnded: (url) => !oauth?.signedIn(url),
       googleAppsStopped: (agentKey, stop) => {
         const agentId = agentOf(agentKey)?.id;
@@ -551,8 +552,13 @@ export class McpGateway {
     }
     const refusedScope = "refusedScope" in outcome ? outcome.refusedScope : undefined;
     if (refusedScope === undefined || !stored || sent.token === null) return outcome;
-    yield* stored.recordScopeRefusal(config.url, sent.token, refusedScope).pipe(toMcpGatewayFailed);
-    return { error: sourceText("error.backend.mcpOAuthScopeNeeded") };
+    const refusal = yield* stored.recordScopeRefusal(config.url, sent.token, refusedScope).pipe(toMcpGatewayFailed);
+    return {
+      error:
+        refusal === "unavailable"
+          ? sourceText("error.backend.mcpOAuthScopeUnavailable")
+          : sourceText("error.backend.mcpOAuthScopeNeeded"),
+    };
   });
 
   readonly signIn = Effect.fnUntraced(function* (
@@ -788,6 +794,10 @@ export class McpGateway {
 
   redact(text: string): string {
     return redactMcpValues(text, this.#secretValues());
+  }
+
+  redactKeepingUnscanned(text: string): string {
+    return redactMcpValues(text, this.#secretValues(), redactTextKeepingUnscanned);
   }
 
   redactForAgent(text: string): string {

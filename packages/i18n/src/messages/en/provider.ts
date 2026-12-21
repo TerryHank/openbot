@@ -225,6 +225,11 @@ export const messages = defineMessages("provider", {
   "provider.cursorKey.descriptionHost":
     "Each Cursor account after the first uses an API key. Make a key in the Cursor dashboard, under Integrations, and paste it here. The key is saved on the host.",
   "provider.cursorKey.label": "Cursor API key",
+  "provider.openCodeAccountKey.title": "Add an OpenCode Go account",
+  "provider.openCodeAccountKey.description":
+    "Each OpenCode account after the first uses an OpenCode Go key. Make a key in the OpenCode console and paste it here. The key is saved on this computer.",
+  "provider.openCodeAccountKey.descriptionHost":
+    "Each OpenCode account after the first uses an OpenCode Go key. Make a key in the OpenCode console and paste it here. The key is saved on the host.",
   "provider.inceptionKey.title": "Inception API key",
   "provider.inceptionKey.description":
     "Save an Inception API key on this computer to use the Mercury models. OpenBot runs them in the Pi CLI that it downloads.",
