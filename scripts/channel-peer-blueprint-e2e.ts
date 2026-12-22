@@ -308,6 +308,9 @@ try {
     { agentId: "joiner", inputs: ["alpha"] },
   ]);
   report.roster = true;
+  service.removeDeletedMembers(new Set(["alpha"]));
+  assert.deepEqual(service.store.get(channelId).blueprint, [{ agentId: "alpha", inputs: [] }]);
+  assert.deepEqual(service.store.get(directId).blueprint, [{ agentId: "alpha", inputs: [] }]);
   const saved = service.store.get(channelId).blueprint;
   await runCauseEffect(service.stop());
   database.close();

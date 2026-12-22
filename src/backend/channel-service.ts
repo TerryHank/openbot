@@ -2496,7 +2496,13 @@ export class ChannelService {
       const leadAgentId = members.some((member) => member.agentId === channel.leadAgentId)
         ? channel.leadAgentId
         : (members[0]?.agentId ?? null);
-      this.store.update({ ...channel, members, leadAgentId });
+      this.store.update({
+        ...channel,
+        members,
+        leadAgentId,
+        blueprint:
+          channel.blueprint && members.length ? channelBlueprintForMembers(channel.blueprint, members) : undefined,
+      });
       this.publish(channelId);
     }
   }
