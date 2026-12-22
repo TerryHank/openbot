@@ -57,6 +57,7 @@ const Agents = createSimpleContext({
     const chatWindowAgentId = usePlatform().chatWindow?.agentId;
     let savedAgentId = chatWindowAgentId ?? readAgentSelection(AGENT_SELECTION_STORAGE_KEY)[selectionServerId] ?? "";
     const [activeAgentId, updateActiveAgentId] = createSignal("");
+    const [agentDirectoryOpen, setAgentDirectoryOpen] = createSignal(false);
     const [agentChatOpenRevision, setAgentChatOpenRevision] = createSignal(0);
     const [agentSetupOpen, setAgentSetupOpen] = createSignal(false);
     const [setupDraft, setAgentSetupDraft] = createSignal<FirstAgentDraft>();
@@ -342,6 +343,8 @@ const Agents = createSimpleContext({
       modelOptions,
       setModelOptions,
       activeAgentId,
+      agentDirectoryOpen,
+      setAgentDirectoryOpen,
       setActiveAgentId,
       activeAgent,
       agentChatOpenRevision,

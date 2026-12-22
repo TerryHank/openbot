@@ -178,6 +178,7 @@ function previewWallet(balance: number, name?: string) {
 function RailPreview(props: {
   updateReady?: boolean;
   logo?: PageRailProps["logo"];
+  generalChat?: PageRailProps["generalChat"];
   customAgentUsage?: readonly CustomAgentUsageRailRow[];
   usageRows?: PageRailProps["usageRows"];
   mediaCredits?: readonly MediaCreditsRailRow[];
@@ -260,6 +261,7 @@ function RailPreview(props: {
           onSettings={() => setCurrent("settings")}
           settingsNotice={props.updateReady ? t("account.update.ready") : undefined}
           logo={props.logo}
+          generalChat={props.generalChat}
           server={
             <ServerMenu
               rail
@@ -357,6 +359,22 @@ export const WebLogo: Story = {
 
 export const DesktopLogo: Story = {
   args: { logo: { variant: "production" } },
+};
+
+function openGeneralChat() {
+  window.dispatchEvent(new CustomEvent("general-chat-opened"));
+}
+
+export const GeneralChatLogo: Story = {
+  args: { logo: { variant: "production", open: openGeneralChat, current: true, pending: false } },
+};
+
+export const GeneralChatAction: Story = {
+  args: { generalChat: { open: openGeneralChat, current: true, pending: false } },
+};
+
+export const GeneralChatPending: Story = {
+  args: { logo: { variant: "production", open: openGeneralChat, current: true, pending: true } },
 };
 
 export const Credits: Story = {

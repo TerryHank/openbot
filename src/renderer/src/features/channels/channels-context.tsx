@@ -9,6 +9,7 @@ import { CHANNEL_FOLDERS_CAPABILITY } from "@openbot/contracts/team-protocol/cha
 import { CHANNEL_ISOLATION_CAPABILITY } from "@openbot/contracts/team-protocol/channel-isolation-v1";
 import { CHANNEL_PICTURE_CAPABILITY } from "@openbot/contracts/team-protocol/channel-picture-v1";
 import { CHAT_HISTORY_CAPABILITY } from "@openbot/contracts/team-protocol/chat-history-v1";
+import { isGeneralChatAgentId } from "@openbot/contracts/team-protocol/general-chat-v1";
 import { MESSAGE_DELETE_CAPABILITY } from "@openbot/contracts/team-protocol/message-delete-v1";
 import { CHANNELS_SYNC_COLLECTION } from "@openbot/contracts/team-protocol/sync-collections";
 import {
@@ -76,7 +77,7 @@ export function ChannelsProvider(props: ParentProps) {
   };
   const controller = createChannelsController({
     port,
-    agents: agentList,
+    agents: () => agentList().filter((agent) => !isGeneralChatAgentId(agent.id)),
     scopeKey: accountKey,
     readSelection: (account) =>
       account === "loading" || account === "error"

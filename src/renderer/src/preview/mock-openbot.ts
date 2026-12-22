@@ -3235,6 +3235,16 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
         if (!isAgentSummary(updated)) throw new Error("Mock profile agent has an unknown provider.");
         return { agent: { ...updated, avatarUrl: null }, layout };
       },
+      openGeneralChat: async () => {
+        const id = "openbot-general-chat";
+        const current = agents.find((agent) => agent.id === id);
+        if (current) return clone(current);
+        const agent = createAgentSummary({ id, name: "General chat" });
+        agents = [...agents, agent];
+        queues.set(agent.id, emptyQueue(agent.id));
+        emitAgentEvent({ type: "agents-changed", agents });
+        return clone(agent);
+      },
       createAgent: (input) => createMockAgent(input, true),
       duplicateAgent: async (agentId) => {
         const source = agents.find((agent) => agent.id === agentId);

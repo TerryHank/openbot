@@ -191,6 +191,11 @@ import {
   isFollowUpInclusion,
 } from "@openbot/contracts/team-protocol/follow-ups-v1";
 import {
+  GENERAL_CHAT_CAPABILITY,
+  GENERAL_CHAT_ROUTE,
+  isGeneralChatAgentId,
+} from "@openbot/contracts/team-protocol/general-chat-v1";
+import {
   decodeCreditsHoldResponse,
   decodeMediaApprovalReadResponse,
   MEDIA_APPROVAL_CHOICE_CAPABILITY,
@@ -934,6 +939,35 @@ export function agentIpcHandlers({
       removeNotificationException: scopedHandler(parseRemoveNotificationExceptionInput, {
         local: (input) => runCauseEffect(remoteServers.removeNotificationException(LOCAL_SERVER_ID, input)),
         remote: (input, serverId) => runCauseEffect(remoteServers.removeNotificationException(serverId, input)),
+      }),
+      openGeneralChat: scopedQueryHandler({
+        local: () => runCauseEffect(service.openGeneralChat()),
+        remote: async (serverId) => {
+          if (!remoteServers.supportsCapability(serverId, GENERAL_CHAT_CAPABILITY))
+            throw new Error(sourceText("error.remote.invalidData"));
+          const agentId = await runCauseEffect(
+            remoteServers.request(
+              serverId,
+              GENERAL_CHAT_ROUTE,
+              (value) => {
+                if (
+                  !isDynamicRecord(value) ||
+                  typeof value.agentId !== "string" ||
+                  !isGeneralChatAgentId(value.agentId)
+                )
+                  throw new Error(sourceText("error.remote.invalidData"));
+                return parseAgentId(value.agentId);
+              },
+              { method: "POST", body: {} },
+            ),
+          );
+          const profiles = await runCauseEffect(
+            remoteServers.request(serverId, TEAM_API_ROUTES.agents.all, decodeAgentSummaries),
+          );
+          const profile = profiles.find((agent) => agent.id === agentId);
+          if (!profile) throw new Error(sourceText("error.remote.invalidData"));
+          return profile;
+        },
       }),
       listAgents: scopedQueryHandler({
         local: () => withoutWorkflowBuilder(service.listAgents()),

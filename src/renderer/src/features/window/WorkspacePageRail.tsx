@@ -1,6 +1,7 @@
 import { isUpdateActivePhase } from "@openbot/contracts/ipc";
 import { AGENT_TASKS_CAPABILITY } from "@openbot/contracts/team-protocol/agent-tasks-v1";
 import { CRM_CAPABILITY } from "@openbot/contracts/team-protocol/crm-v1";
+import { isGeneralChatAgentId, LOCAL_GENERAL_CHAT_ID } from "@openbot/contracts/team-protocol/general-chat-v1";
 import { MACHINE_RESOURCES_CAPABILITY } from "@openbot/contracts/team-protocol/machine-resources-v1";
 import { createRailCreditMove, creditsRailMenu, serverCreditPayment } from "@openbot/ui/features/credits/credits-store";
 import { RailMoveCreditsDialog } from "@openbot/ui/features/credits/MoveCreditsDialog";
@@ -13,7 +14,10 @@ import { useLayout } from "../../layout";
 import { AgentUsagePanel, LibraryPanel, WorkflowsPage } from "../../lazy-views";
 import { usePlatform } from "../../platform";
 import { useAuth } from "../account/account-context";
+import { useAgentActions } from "../agents/agent-actions";
 import { useAgents } from "../agents/agents-context";
+import { useChannels } from "../channels/channels-context";
+import { useDirectMessages } from "../conversation/direct-messages-context";
 import { useCreditModels } from "../credits/credits-context";
 import { useCustomAgents } from "../custom-agents/custom-agents-context";
 import { serverHasDashboard } from "../dashboard/dashboard-access";
@@ -56,10 +60,40 @@ export function WorkspacePageRail(props: { hidden: boolean }) {
   const { activeServer } = useServers();
   const platform = usePlatform();
   const serverActions = useServerActions();
+  const { activeAgent, agentSetupOpen, agentDirectoryOpen, setAgentDirectoryOpen, refreshHostAccountUsage } =
+    useAgents();
+  const channels = useChannels();
+  const { activeDirectMember } = useDirectMessages();
+  const showingGeneralChat = () =>
+    windowPage.page() === "agents" &&
+    !agentDirectoryOpen() &&
+    !agentSetupOpen() &&
+    !channels.state.selectedId &&
+    !activeDirectMember() &&
+    isGeneralChatAgentId(activeAgent()?.id) &&
+    (activeServer()?.kind !== "local" || activeAgent()?.id === LOCAL_GENERAL_CHAT_ID);
+  const { generalChatAvailable, openingGeneralChat, openGeneralChat } = useAgentActions();
   const { openServerSettings, serverSettingsTarget, serverSettingsShownSection } = useServerSettings();
+  function openGeneralChatFromRail() {
+    if (layout.narrowWindow() && showingGeneralChat()) {
+      windowPage.toggleAgentList();
+      return;
+    }
+    if (!layout.narrowWindow() && layout.leftPanelCompact()) layout.expandSidebar();
+    setAgentDirectoryOpen(false);
+    void openGeneralChat();
+  }
+  const generalChat = () =>
+    generalChatAvailable()
+      ? {
+          open: openGeneralChatFromRail,
+          pending: openingGeneralChat(),
+          current: showingGeneralChat(),
+        }
+      : undefined;
   const logo = () => {
     const info = platform.appInfo();
-    return info && info.platform !== "darwin" ? { variant: info.variant } : undefined;
+    return info && info.platform !== "darwin" ? { variant: info.variant, ...generalChat() } : undefined;
   };
   const usageRows = usePlanLimitRows();
   function readyUsageServerId(): string | undefined {
@@ -79,7 +113,6 @@ export function WorkspacePageRail(props: { hidden: boolean }) {
     },
   );
   const auth = useAuth();
-  const { refreshHostAccountUsage } = useAgents();
   async function refreshUsage() {
     const key = auth.accountUsageTargetKey();
     await Promise.all([refreshHostAccountUsage(), key && auth.refreshAccountUsage(key)]);
@@ -171,7 +204,7 @@ export function WorkspacePageRail(props: { hidden: boolean }) {
   }
   const current = (): PageRailPage | null => {
     const page = windowPage.page();
-    if (page === "agents") return "agents";
+    if (page === "agents") return showingGeneralChat() ? null : "agents";
     if (page === "server-settings") {
       const providers =
         serverSettingsShownSection() === "providers" && serverSettingsTarget()?.id === activeServer()?.id;
@@ -199,7 +232,14 @@ export function WorkspacePageRail(props: { hidden: boolean }) {
         setSkillsMarketplaceOpen(true);
       }}
       onAgents={() => {
+        const fromHistory = showingGeneralChat();
+        setAgentDirectoryOpen(true);
         if (layout.narrowWindow()) {
+          if (fromHistory) {
+            windowPage.showAgents();
+            layout.setNarrowPane("workspace");
+            return;
+          }
           windowPage.toggleAgentList();
           return;
         }
@@ -243,6 +283,7 @@ export function WorkspacePageRail(props: { hidden: boolean }) {
       onSettings={(button) => (updateNotice() ? openAppSettings(button, "updates") : windowPage.openSettings(button))}
       settingsNotice={updateNotice()}
       logo={logo()}
+      generalChat={platform.appInfo()?.platform === "darwin" ? generalChat() : undefined}
       server={
         <>
           <Show when={platform.appInfo()}>

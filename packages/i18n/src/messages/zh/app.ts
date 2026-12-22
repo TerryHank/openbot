@@ -48,6 +48,8 @@ export const messages = {
   "app.standingApproval.titleUnnamed": "始终允许此助手？",
   "app.rail.label": "页面导航",
   "app.rail.website": "OpenBot 官网",
+  "app.rail.generalChat": "总对话",
+  "app.rail.generalChatFailed": "无法打开总对话。",
   "app.rail.agents": "助手列表",
   "app.rail.schedule": "计划",
   "app.rail.tasks": "话题",

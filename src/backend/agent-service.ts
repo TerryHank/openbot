@@ -231,6 +231,7 @@ import { CLAUDE_API_KEY_ACCOUNT_ID } from "@openbot/contracts/team-protocol/clau
 import type { ClientComputerInfo } from "@openbot/contracts/team-protocol/client-computer-v1";
 import { ContextCompactRefusedError } from "@openbot/contracts/team-protocol/context-compact-v1";
 import { ContextResetBusyError } from "@openbot/contracts/team-protocol/context-reset-v1";
+import { GENERAL_CHAT_DEFAULT_NAME, isGeneralChatAgentId } from "@openbot/contracts/team-protocol/general-chat-v1";
 import {
   MODEL_SWITCH_ERROR_MODEL_LIMIT,
   MODEL_SWITCH_ERROR_REASON_LIMIT,
@@ -296,6 +297,7 @@ import {
   finishCheckPrompt,
 } from "./agent/finish-check";
 import { type GeminiLiveFetch, GeminiLiveVoice } from "./agent/gemini-live-voice";
+import { GENERAL_CHAT_INSTRUCTIONS, generalChatAgentId } from "./agent/general-chat";
 import { type AgentHostedSites, HostedSiteCoordinator } from "./agent/hosted-site-coordinator";
 import { ImageGenRuntime } from "./agent/image-gen-runtime";
 import {
@@ -774,6 +776,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   #messageTotals?: { readAt: number; totals: Map<string, SentMessageStats> };
   readonly #usageReports = new Map<string, HostAnalytics>();
   readonly #messageReads = Semaphore.makeUnsafe(1);
+  readonly #openingGeneralChat = Semaphore.makeUnsafe(1);
   readonly #serverRecapReads = Semaphore.makeUnsafe(1);
   readonly #backfillProviderHistory = coalescedPasses(() =>
     this.#boot.backfillProviderHistory().pipe(
@@ -2019,7 +2022,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       },
     });
     this.channels = new ChannelService(store.database, mailbox, new ChannelImages(store.channelImagesRoot), {
-      agents: () => withoutWorkflowBuilder(this.listAgents()),
+      agents: () => withoutWorkflowBuilder(this.listAgents()).filter((agent) => !isGeneralChatAgentId(agent.id)),
       generate: (lead, prompt, fallbacks = [], background = false) =>
         Effect.gen({ self: this }, function* () {
           const modelOf = (agent: AgentSummary) =>
@@ -4741,6 +4744,43 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         ),
       );
   });
+
+  readonly openGeneralChat = Effect.fn("AgentService.openGeneralChat")(function* (
+    this: AgentService,
+    memberId?: string,
+  ) {
+    const id = generalChatAgentId(memberId);
+    return yield* this.#openingGeneralChat
+      .withPermit(
+        Effect.gen({ self: this }, function* () {
+          const existing = this.#store.get(id);
+          if (existing) {
+            if (!existing.threadId) yield* this.#store.ensureThreadId(id);
+            this.#emit({ type: "agents-changed", agents: this.listAgents() });
+            return this.#store.get(id) ?? existing;
+          }
+          const name = GENERAL_CHAT_DEFAULT_NAME;
+          const agent = yield* this.#store.getOrCreate(id, name, name);
+          yield* this.#prepareAgentWorkspace(agent);
+          const starting = this.#runnableStartingChoice();
+          if (starting) yield* this.#landOnStartingChoice(agent, starting);
+          yield* this.#store.updateAgent({ agentId: id, description: GENERAL_CHAT_INSTRUCTIONS });
+          yield* this.#store.ensureThreadId(id);
+          this.#emit({ type: "agents-changed", agents: this.listAgents() });
+          return this.#store.get(id) ?? agent;
+        }),
+      )
+      .pipe(
+        Effect.mapError(
+          (failure) =>
+            new AgentLifecycleFailed({
+              operation: "open general chat",
+              cause: failure.cause,
+            }),
+        ),
+        Effect.uninterruptible,
+      );
+  }).bind(this);
 
   readonly createAgentProfile = Effect.fn("AgentService.createAgentProfile")(function* (
     this: AgentService,

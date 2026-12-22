@@ -20,6 +20,7 @@ export interface AgentsPort {
     | "getAgentFastMode"
     | "updateAgentFastMode"
     | "listAgents"
+    | "openGeneralChat"
     | "listConversationReads"
     | "listHiddenAgents"
     | "listAgentNotificationLevels"

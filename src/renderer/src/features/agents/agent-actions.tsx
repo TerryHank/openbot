@@ -1,5 +1,6 @@
 import type { ClientAgentSummary } from "@openbot/contracts/ipc";
 import { AGENT_WELCOME_CAPABILITY, TEAM_AGENT_CREATE_MODEL_CAPABILITY } from "@openbot/contracts/team-protocol/current";
+import { findGeneralChatAgent, GENERAL_CHAT_CAPABILITY } from "@openbot/contracts/team-protocol/general-chat-v1";
 import { classifyFailure } from "@openbot/telemetry";
 import { toast } from "@openbot/ui";
 import type { AgentProfile } from "@openbot/ui/data";
@@ -82,6 +83,36 @@ const AgentActions = createSimpleContext({
       setAgentList((current) => [newAgent, ...current.filter((item) => item.id !== newAgent.id)]);
       initializeConversation(newAgent.id);
       return newAgent;
+    }
+
+    const [openingGeneralChat, setOpeningGeneralChat] = createSignal(false);
+    function generalChatAvailable() {
+      const server = activeServer();
+      return (
+        server?.kind === "local" ||
+        (server?.state === "online" && activeServerSupportsCapability(GENERAL_CHAT_CAPABILITY))
+      );
+    }
+    async function openGeneralChat() {
+      if (openingGeneralChat() || creatingAgent() || !generalChatAvailable()) return;
+      const existing = findGeneralChatAgent(agentList(), activeServer()?.kind === "local");
+      if (existing) {
+        selectAgent(existing.id);
+        return;
+      }
+      setOpeningGeneralChat(true);
+      try {
+        const stored = await agentsPort().agent.openGeneralChat(activeServerId());
+        if (!scopeIsCurrent()) return;
+        openCreatedAgent(addNewAgent(stored).id);
+      } catch (error) {
+        if (scopeIsCurrent()) {
+          const { t, errorMessage } = currentText();
+          actionToast.error(errorMessage(error, t("app.rail.generalChatFailed")));
+        }
+      } finally {
+        setOpeningGeneralChat(false);
+      }
     }
 
     async function createAgent(draft: FirstAgentDraft = agentSetupDraft()) {
@@ -421,6 +452,9 @@ const AgentActions = createSimpleContext({
 
     return {
       createAgent,
+      generalChatAvailable,
+      openingGeneralChat,
+      openGeneralChat,
       editAgent,
       duplicateAgent,
       duplicateSection,

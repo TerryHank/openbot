@@ -690,6 +690,8 @@ export const messages = defineMessages("mobile.agent", {
   "mobile.agent.hidden.showFailed": "Could not show agent",
   "mobile.agent.home.connecting": "Connecting to server",
   "mobile.agent.home.loadingServers": "Loading your servers",
+  "mobile.agent.home.generalChat": "General chat",
+  "mobile.agent.home.generalChatFailed": "Could not open General chat.",
   "mobile.agent.home.addAgent": "Add agent",
   "mobile.agent.home.newChannel": "New channel",
   "mobile.agent.home.serversFailed": "Couldn’t load your servers",

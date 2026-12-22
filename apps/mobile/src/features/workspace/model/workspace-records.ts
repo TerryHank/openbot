@@ -17,6 +17,7 @@ import {
   type UpdateAgentInput,
 } from "@openbot/contracts/ipc";
 import { isBoolean, isDynamicRecord, isNumber, isString } from "@openbot/contracts/runtime-values";
+import { GENERAL_CHAT_DEFAULT_NAME, isGeneralChatAgentId } from "@openbot/contracts/team-protocol/general-chat-v1";
 import type { TeamProtocolV2Json } from "@openbot/contracts/team-protocol/v2";
 import { cleanAgentMessageText } from "@openbot/team-client/agent-message-text";
 import type { MobileAgent } from "@/features/workspace/model/workspace-types";
@@ -45,7 +46,10 @@ export function projectAgent(serverId: string, agent: RemoteAgent, avatarColor: 
   return {
     id: agent.id,
     serverId,
-    name: agent.name,
+    name:
+      isGeneralChatAgentId(agent.id) && agent.name === GENERAL_CHAT_DEFAULT_NAME
+        ? currentText().t("mobile.agent.home.generalChat")
+        : agent.name,
     title: agent.title,
     description: agent.description,
     preview: cleanAgentMessageText(agent.preview),

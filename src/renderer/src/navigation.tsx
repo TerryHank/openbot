@@ -35,6 +35,7 @@ const Navigation = createSimpleContext({
       activeAgent,
       activeAgentId,
       setActiveAgentId,
+      setAgentDirectoryOpen,
       agentSetupOpen,
       setAgentSetupOpen,
       setAgentSetupError,
@@ -95,6 +96,7 @@ const Navigation = createSimpleContext({
       clearDirectSelection();
       clearRecentReply(agentId);
       setExplicitlyOpenedAgentChatId(agentId);
+      setAgentDirectoryOpen(false);
       setActiveAgentId(agentId);
       requestConversationRead(agentId, true);
       return true;

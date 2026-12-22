@@ -332,6 +332,7 @@ import {
 import { FOCUS_USE_INTERVAL_MS } from "@openbot/contracts/team-protocol/focus-use-v1";
 import { FOLLOW_UPS_CAPABILITY, type FollowUpsEvent } from "@openbot/contracts/team-protocol/follow-ups-v1";
 import { GEMINI_LIVE_VOICE_CAPABILITY } from "@openbot/contracts/team-protocol/gemini-live-voice-v1";
+import { GENERAL_CHAT_CAPABILITY, isGeneralChatAgentId } from "@openbot/contracts/team-protocol/general-chat-v1";
 import { GITHUB_SKILLS_CAPABILITY } from "@openbot/contracts/team-protocol/github-skills-v1";
 import { GOOGLE_APPS_USAGE_CAPABILITY } from "@openbot/contracts/team-protocol/google-apps-usage-v1";
 import { HERMES_IMPORT_CAPABILITY } from "@openbot/contracts/team-protocol/hermes-import-v1";
@@ -540,6 +541,7 @@ import type * as Ws from "ws";
 import { devinSignInPageRelayed } from "../backend/acp-sign-in";
 import { AgentSettingsRefused } from "../backend/agent/agent-settings-refused";
 import { AgentDuplicationFailed, duplicateAgentIntoLayout } from "../backend/agent/duplication-gate";
+import { generalChatAgentId } from "../backend/agent/general-chat";
 import { AgentMemorySelectionError } from "../backend/agent-memory-store";
 import { AgentHostLimitError } from "../backend/agent-store";
 import { AgentThreadLimitError } from "../backend/agent-tasks/agent-tasks";
@@ -3729,6 +3731,8 @@ export class TeamApiServer {
     member?: AccessMember | string,
   ): Set<string> {
     const hidden = hiddenProviderAgentIds(agents, protocol);
+    if (!capabilities.has(GENERAL_CHAT_CAPABILITY))
+      for (const agent of agents) if (isGeneralChatAgentId(agent.id)) hidden.add(agent.id);
     for (const id of this.#unrepresentableAgentIds(
       agents.filter((agent) => !hidden.has(agent.id)),
       protocol,
@@ -3756,6 +3760,7 @@ export class TeamApiServer {
     const access = this.#options.agentAccess;
     const serverId = this.#options.store.getIdentity()?.serverId;
     const resolved = this.#accessMember(member);
+    if (isGeneralChatAgentId(agentId) && agentId !== generalChatAgentId(resolved.id)) return "none";
     if (isWorkflowBuilderAgentId(agentId) && !canAdministerServer(resolved.role)) return "none";
     if (!access || !serverId) return "manage";
     return agentAccessLevel(access.levels(serverId), resolved, agentId);
@@ -3781,6 +3786,10 @@ export class TeamApiServer {
   ): Set<string> {
     const blocked = new Set<string>();
     const resolved = this.#accessMember(member);
+    const chatId = generalChatAgentId(resolved.id);
+    for (const agent of agents) {
+      if (isGeneralChatAgentId(agent.id) && agent.id !== chatId) blocked.add(agent.id);
+    }
     if (canAdministerServer(resolved.role)) return blocked;
     blocked.add(WORKFLOW_BUILDER_AGENT_ID);
     const access = this.#options.agentAccess;
@@ -4025,6 +4034,7 @@ export class TeamApiServer {
     return teamCapabilitiesVisibleToProtocol(TEAM_CURRENT_CAPABILITIES, protocol ?? TEAM_PROTOCOL_V1).filter(
       (capability) => {
         if (!expanded && !legacyTeamCapabilities([capability]).length) return false;
+        if (capability === GENERAL_CHAT_CAPABILITY) return this.#options.agents.openGeneralChat !== undefined;
         if (
           capability === "channel-chats-v1" ||
           capability === CHANNEL_DELETE_CAPABILITY ||

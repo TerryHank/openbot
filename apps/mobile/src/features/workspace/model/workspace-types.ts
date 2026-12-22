@@ -721,6 +721,8 @@ export interface MobileWorkspaceContextValue {
   loadMcpAccess: (serverId: string) => Promise<McpAccessSnapshot>;
   setMcpAccess: (input: SetMcpAccessInput, serverId: string) => Promise<McpAccessSnapshot>;
   addRemoteServer: (input: AddRemoteServerInput) => Promise<string>;
+  openGeneralChat: (serverId: string) => Promise<string>;
+  canOpenGeneralChat: (serverId: string) => boolean;
   createAgent: (input: NewAgentInput) => Promise<string>;
   updateAgent: (input: UpdateAgentInput, serverId?: string) => Promise<void>;
   setAgentAvatar: (agentId: string, image: RemoteFileUpload | null, serverId: string) => Promise<void>;
@@ -1202,6 +1204,7 @@ type ServerCheckKey =
   | "canDeleteHostedSites"
   | "canManageEmail"
   | "canManageProviders"
+  | "canOpenGeneralChat"
   | "canManageOpenBotMcp"
   | "canManageMcpServers"
   | "canRelayMcpSignIn"

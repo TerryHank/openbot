@@ -74,6 +74,7 @@ import {
   type UpdateAgentInput,
 } from "@openbot/contracts/ipc";
 import { type DynamicRecord, isBoolean, isNumber, isOneOf, isString } from "@openbot/contracts/runtime-values";
+import { isGeneralChatAgentId } from "@openbot/contracts/team-protocol/general-chat-v1";
 import { isGeneratedAgentId, isUuidV4, legacyAgentId } from "@openbot/contracts/validation";
 import { sourceText } from "@openbot/i18n/source";
 import { createOpenBotLogger, toLogValue } from "@openbot/logging";
@@ -299,7 +300,8 @@ export class AgentStore {
   }
 
   agentCount(): number {
-    return this.#state.agents.filter((agent) => !isWorkflowBuilderAgentId(agent.id)).length;
+    return this.#state.agents.filter((agent) => !isWorkflowBuilderAgentId(agent.id) && !isGeneralChatAgentId(agent.id))
+      .length;
   }
 
   #requireRoomForAgent(): void {
@@ -1127,7 +1129,7 @@ export class AgentStore {
       validateAgentId(id);
       const existing = this.#state.agents.find((agent) => agent.id === id);
       if (existing) return yield* prepareWorkspace(existing);
-      if (!isWorkflowBuilderAgentId(id)) this.#requireRoomForAgent();
+      if (!isWorkflowBuilderAgentId(id) && !isGeneralChatAgentId(id)) this.#requireRoomForAgent();
 
       const record = this.#createRecord(id, name ?? titleFromId(id), title ?? "Local teammate");
       this.#state.agents.push(record);

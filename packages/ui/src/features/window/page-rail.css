@@ -41,6 +41,9 @@
   outline: 0;
   box-shadow: var(--openbot-focus-ring);
 }
+.window-rail-logo-link[aria-current="page"] {
+  background: var(--openbot-bg-hover);
+}
 
 .window-rail-group {
   display: flex;

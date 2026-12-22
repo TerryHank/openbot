@@ -9,6 +9,7 @@ import {
   DropdownMenu,
   Eye,
   EyeOff,
+  MessageCircle,
   MotionTooltip,
   Pin,
   PinOff,
@@ -62,6 +63,7 @@ function RailContextMenu(props: {
 
 function RailButton(props: {
   label: string;
+  disabled?: boolean;
   suppressTooltip?: boolean;
   card?: () => JSX.Element;
   current?: boolean;
@@ -78,6 +80,7 @@ function RailButton(props: {
       type="button"
       class={props.class ? `window-rail-button ${props.class}` : "window-rail-button"}
       aria-label={props.label}
+      disabled={props.disabled}
       aria-current={props.current ? "page" : undefined}
       onPointerEnter={() => props.onPreload?.()}
       onFocus={() => props.onPreload?.()}
@@ -100,6 +103,7 @@ function RailButton(props: {
               }}
               class={`${buttonVariants({ variant: "ghost" })} window-rail-button`}
               aria-label={props.label}
+              disabled={props.disabled}
               aria-current={props.current ? "page" : undefined}
               onPointerEnter={() => props.onPreload?.()}
               onFocus={() => props.onPreload?.()}
@@ -298,6 +302,7 @@ export interface PageRailProps {
   mediaCredits?: readonly MediaCreditsRailRow[] | undefined;
   onMediaCredits?: ((provider: MediaCreditsRailRow["provider"]) => void) | undefined;
   onAgents: () => void;
+  generalChat?: { open: () => void; current: boolean; pending: boolean } | undefined;
   onDashboard?: ((button: HTMLElement) => void) | undefined;
   onDashboardWindow?: (() => void) | undefined;
   onWorkflows?: (() => void) | undefined;
@@ -330,7 +335,15 @@ export interface PageRailProps {
   help: JSX.Element;
   server?: JSX.Element;
   serverResources?: RailServerResourcesData | null | undefined;
-  logo?: { variant: AppLogoVariant; href?: string | undefined } | undefined;
+  logo?:
+    | {
+        variant: AppLogoVariant;
+        href?: string | undefined;
+        open?: (() => void) | undefined;
+        current?: boolean | undefined;
+        pending?: boolean | undefined;
+      }
+    | undefined;
 }
 
 interface RailPage {
@@ -465,24 +478,43 @@ function RailItemsMenu(props: {
   );
 }
 
-function RailLogo(props: { variant: AppLogoVariant; href: string | undefined }) {
+function RailLogo(props: NonNullable<PageRailProps["logo"]>) {
   const { t } = useText();
   return (
     <div class="window-rail-logo">
-      <Show when={props.href} fallback={<AppLogo variant={props.variant} />}>
-        {(href) => (
-          <MotionTooltip content={t("app.rail.website")}>
-            <a
+      <Show when={props.open}>
+        {(open) => (
+          <MotionTooltip content={t("app.rail.generalChat")}>
+            <Button
               class="window-rail-logo-link"
-              href={href()}
-              target="_blank"
-              rel="noopener"
-              aria-label={t("app.rail.website")}
+              size="icon-sm"
+              variant="ghost"
+              aria-label={t("app.rail.generalChat")}
+              aria-current={props.current ? "page" : undefined}
+              disabled={props.pending}
+              onClick={() => open()()}
             >
               <AppLogo variant={props.variant} />
-            </a>
+            </Button>
           </MotionTooltip>
         )}
+      </Show>
+      <Show when={!props.open}>
+        <Show when={props.href} fallback={<AppLogo variant={props.variant} />}>
+          {(href) => (
+            <MotionTooltip content={t("app.rail.website")}>
+              <a
+                class="window-rail-logo-link"
+                href={href()}
+                target="_blank"
+                rel="noopener"
+                aria-label={t("app.rail.website")}
+              >
+                <AppLogo variant={props.variant} />
+              </a>
+            </MotionTooltip>
+          )}
+        </Show>
       </Show>
     </div>
   );
@@ -619,7 +651,17 @@ export function PageRail(props: PageRailProps) {
           rail = element;
         }}
       >
-        <Show when={props.logo}>{(logo) => <RailLogo variant={logo().variant} href={logo().href} />}</Show>
+        <Show when={props.logo}>
+          {(logo) => (
+            <RailLogo
+              variant={logo().variant}
+              href={logo().href}
+              open={logo().open}
+              current={logo().current}
+              pending={logo().pending}
+            />
+          )}
+        </Show>
         <div
           class="window-rail-group"
           ref={(element) => {
@@ -634,6 +676,18 @@ export function PageRail(props: PageRailProps) {
           >
             <RailIcon name="agents" />
           </RailButton>
+          <Show when={props.generalChat}>
+            {(chat) => (
+              <RailButton
+                label={t("app.rail.generalChat")}
+                current={chat().current}
+                disabled={chat().pending}
+                onClick={() => chat().open()}
+              >
+                <MessageCircle />
+              </RailButton>
+            )}
+          </Show>
           <For each={shownPinnedPages()} keyed={(page) => page.id}>
             {(page) => (
               <RailButton

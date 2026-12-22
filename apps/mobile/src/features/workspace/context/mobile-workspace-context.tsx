@@ -80,6 +80,7 @@ import {
 import { EMAIL_CAPABILITY } from "@openbot/contracts/team-protocol/email-v1";
 import { EVENTS_CAPABILITY } from "@openbot/contracts/team-protocol/events-v1";
 import { FOCUS_USE_CAPABILITY, FOCUS_USE_ROUTES } from "@openbot/contracts/team-protocol/focus-use-v1";
+import { GENERAL_CHAT_CAPABILITY, isGeneralChatAgentId } from "@openbot/contracts/team-protocol/general-chat-v1";
 import { GOOGLE_APPS_USAGE_CAPABILITY } from "@openbot/contracts/team-protocol/google-apps-usage-v1";
 import { HOST_ADMIN_CAPABILITY } from "@openbot/contracts/team-protocol/host-admin-v1";
 import { HOST_AGENT_LIMIT_CAPABILITY } from "@openbot/contracts/team-protocol/host-agent-limit-v1";
@@ -213,6 +214,7 @@ import {
   discardAttachmentDraft,
   interruptAgentTurn,
   readPendingApproval,
+  openGeneralChat as requestGeneralChat,
   respondToApproval,
   respondToBrowserSecret,
   respondToBrowserTakeover,
@@ -3096,6 +3098,24 @@ export function MobileWorkspaceProvider({ children }: PropsWithChildren) {
           ),
         );
       },
+      openGeneralChat: async (serverId: string) => {
+        requireCapability(
+          serverCapabilities.current,
+          serverId,
+          GENERAL_CHAT_CAPABILITY,
+          "mobile.agent.home.generalChatFailed",
+        );
+        const id = await runTeamRequest(requestGeneralChat(teamApi(serverId)));
+        if (agentsRef.current.some((agent) => agent.id === id && agent.serverId === serverId)) return id;
+        const listed = await request("GET", TEAM_API_ROUTES.agents.all, decodeAgentSummaries, undefined, serverId);
+        const created = listed.find((agent) => agent.id === id);
+        if (!created) throw new Error(currentText().t("mobile.workspace.error.agentUnavailableOnHost"));
+        setAgents((current) => [
+          ...current.filter((agent) => agent.id !== id || agent.serverId !== serverId),
+          projectAgent(serverId, created, null),
+        ]);
+        return id;
+      },
       createAgent: async (input: NewAgentInput) => {
         const serverId = currentActiveServer().id;
         const firstTask = input.firstTask?.trim() ?? "";
@@ -3515,13 +3535,21 @@ export function MobileWorkspaceProvider({ children }: PropsWithChildren) {
   const activeAgents = useMemo(
     () =>
       activeServerHasPreferences
-        ? agents.filter((agent) => agent.serverId === activeServer.id && !hiddenAgentIds.includes(agent.id))
+        ? agents.filter(
+            (agent) =>
+              agent.serverId === activeServer.id &&
+              !isGeneralChatAgentId(agent.id) &&
+              !hiddenAgentIds.includes(agent.id),
+          )
         : NO_AGENTS,
     [activeServerHasPreferences, agents, activeServer.id, hiddenAgentIds],
   );
   const hiddenAgents = useMemo(() => {
     if (hiddenAgentIds.length === 0) return NO_AGENTS;
-    const hidden = agents.filter((agent) => agent.serverId === activeServer.id && hiddenAgentIds.includes(agent.id));
+    const hidden = agents.filter(
+      (agent) =>
+        agent.serverId === activeServer.id && !isGeneralChatAgentId(agent.id) && hiddenAgentIds.includes(agent.id),
+    );
     return hidden.length === 0 ? NO_AGENTS : hidden;
   }, [agents, activeServer.id, hiddenAgentIds]);
   const localServerKind = useCallback(
@@ -3677,6 +3705,9 @@ export function MobileWorkspaceProvider({ children }: PropsWithChildren) {
           hasCapability(capabilities, serverId, HOSTED_SITES_CAPABILITY),
         canDeleteHostedSites: (serverId) => administers(serverId, HOSTED_SITES_CAPABILITY),
         canManageEmail: (serverId) => administers(serverId, EMAIL_CAPABILITY),
+        canOpenGeneralChat: (serverId) =>
+          servers.some((server) => server.id === serverId && online(server)) &&
+          hasCapability(capabilities, serverId, GENERAL_CHAT_CAPABILITY),
         canManageProviders: (serverId) => administers(serverId, PROVIDERS_ADMIN_CAPABILITY),
         canManageOpenBotMcp: (serverId) => administers(serverId, OPENBOT_MCP_CAPABILITY),
         canManageMcpServers: managesMcp,

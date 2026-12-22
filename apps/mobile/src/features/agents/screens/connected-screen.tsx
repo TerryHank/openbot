@@ -432,6 +432,10 @@ export function ConnectedScreen({ variant = "screen" }: { variant?: "screen" | "
   const agents = useMobileWorkspaceSelector((current) => current.agents, sameListedAgents);
   const activeAgents = useMobileWorkspaceSelector((current) => current.activeAgents, sameListedAgents);
   const activeServer = useMobileWorkspaceSelector((current) => current.activeServer);
+  const canOpenGeneralChat = useMobileWorkspaceSelector((current) =>
+    current.canOpenGeneralChat(current.activeServer.id),
+  );
+  const [openingGeneralChat, setOpeningGeneralChat] = useState(false);
   const hiddenAgents = useMobileWorkspaceSelector((current) => current.hiddenAgents, sameListedAgents);
   const markAllRead = useMobileWorkspaceSelector((current) => current.markAllRead);
   const applyThreadRead = useApplyThreadRead();
@@ -646,6 +650,20 @@ export function ConnectedScreen({ variant = "screen" }: { variant?: "screen" | "
     items.length === 0 &&
     !hasPins &&
     !sidebar?.error;
+  async function openGeneralChat() {
+    if (openingGeneralChat || !canOpenGeneralChat) return;
+    const serverId = activeServer.id;
+    setOpeningGeneralChat(true);
+    try {
+      const id = await workspace().openGeneralChat(serverId);
+      if (workspace().activeServer.id !== serverId) return;
+      openFromMenu({ pathname: "/chat/[agentId]", params: { agentId: id, serverId } });
+    } catch (error) {
+      showFailureAlert(error, "agent", currentText().t("mobile.agent.home.generalChatFailed"));
+    } finally {
+      setOpeningGeneralChat(false);
+    }
+  }
   const addAgent = () => {
     void haptics.impact("soft");
     router.push("/add-agent");
@@ -920,6 +938,16 @@ export function ConnectedScreen({ variant = "screen" }: { variant?: "screen" | "
         title: "",
         displayInline: true,
         subactions: [
+          ...(canOpenGeneralChat
+            ? [
+                {
+                  id: "general-chat",
+                  title: t("mobile.agent.home.generalChat"),
+                  image: "bubble.left",
+                  attributes: { disabled: openingGeneralChat },
+                } satisfies MenuAction,
+              ]
+            : []),
           { id: "add-agent", title: t("mobile.agent.home.addAgent"), image: "plus.circle" } satisfies MenuAction,
           ...(sidebar?.layout
             ? [
@@ -940,6 +968,8 @@ export function ConnectedScreen({ variant = "screen" }: { variant?: "screen" | "
   }, [
     hasHiddenChats,
     hasDeletedChannels,
+    canOpenGeneralChat,
+    openingGeneralChat,
     hasSelectedServer,
     canMarkAllRead,
     channels.supported,
@@ -949,6 +979,7 @@ export function ConnectedScreen({ variant = "screen" }: { variant?: "screen" | "
   ]);
 
   const onPressOption = (event: string) => {
+    if (event === "general-chat") void openGeneralChat();
     if (event === "add-section") router.push({ pathname: "/section-form", params: { serverId: activeServer.id } });
     if (event === "add-agent") router.push("/add-agent");
     if (event === "add-channel") router.push({ pathname: "/add-channel", params: { serverId: activeServer.id } });
@@ -1301,6 +1332,11 @@ export function ConnectedScreen({ variant = "screen" }: { variant?: "screen" | "
               hidden={search.open}
             >
               <Stack.Toolbar.Menu inline>
+                {canOpenGeneralChat ? (
+                  <Stack.Toolbar.MenuAction icon="bubble.left" onPress={() => void openGeneralChat()}>
+                    {t("mobile.agent.home.generalChat")}
+                  </Stack.Toolbar.MenuAction>
+                ) : null}
                 <Stack.Toolbar.MenuAction icon="plus.circle" onPress={() => openFromMenu("/add-agent")}>
                   {t("mobile.agent.home.addAgent")}
                 </Stack.Toolbar.MenuAction>

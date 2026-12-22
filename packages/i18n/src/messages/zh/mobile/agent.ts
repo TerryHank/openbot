@@ -684,6 +684,8 @@ export const messages = {
   "mobile.agent.hidden.showFailed": "无法显示智能体",
   "mobile.agent.home.connecting": "服务器连接中",
   "mobile.agent.home.loadingServers": "你的服务器加载中",
+  "mobile.agent.home.generalChat": "总对话",
+  "mobile.agent.home.generalChatFailed": "无法打开总对话。",
   "mobile.agent.home.addAgent": "添加智能体",
   "mobile.agent.home.newChannel": "新频道",
   "mobile.agent.home.serversFailed": "你的服务器加载失败",

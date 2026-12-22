@@ -96,6 +96,7 @@ import { FEEDBACK_WITHDRAW_CODECS } from "./feedback-withdraw-v1";
 import { FOCUS_USE_CODECS } from "./focus-use-v1";
 import { FOLLOW_UP_CODECS } from "./follow-ups-v1";
 import { GEMINI_LIVE_VOICE_CODECS } from "./gemini-live-voice-v1";
+import { GENERAL_CHAT_CODECS } from "./general-chat-v1";
 import { GITHUB_SKILLS_CODECS } from "./github-skills-v1";
 import { GOOGLE_APPS_USAGE_CODECS } from "./google-apps-usage-v1";
 import { HERMES_IMPORT_CODECS } from "./hermes-import-v1";
@@ -482,6 +483,7 @@ const CODECS: ReadonlyMap<string, OptionalRouteCodec> = new Map([
   ...WORKFLOWS_PAUSE_CODECS,
   ...WORKFLOWS_CONCURRENCY_CODECS,
   ...WORKFLOW_BUILDER_CODECS,
+  ...GENERAL_CHAT_CODECS,
   ...WORKFLOWS_PORTABLE_CODECS,
   ...SIDEBAR_FOLDERS_CODECS,
   ...LIBRARY_FOLDERS_CODECS,

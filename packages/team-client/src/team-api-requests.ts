@@ -137,6 +137,7 @@ import {
   type GeminiLiveVoiceSessionResponse,
   type GeminiLiveVoiceStatus,
 } from "@openbot/contracts/team-protocol/gemini-live-voice-v1";
+import { GENERAL_CHAT_ROUTE, isGeneralChatAgentId } from "@openbot/contracts/team-protocol/general-chat-v1";
 import {
   INSTANCE_TRANSFER_CHUNK_BYTES,
   INSTANCE_TRANSFER_CHUNKS_ROUTES,
@@ -208,6 +209,27 @@ import { decodeRemoteWorkflowBuilderSession } from "./workflow-decoding";
 export class TeamRequestError extends Schema.TaggedError<TeamRequestError>()("TeamRequestError", {
   cause: Schema.Defect(),
 }) {}
+
+export function openGeneralChat(request: TeamApiRequest): Effect.Effect<string, TeamRequestError> {
+  return teamCall(() =>
+    request(
+      "POST",
+      GENERAL_CHAT_ROUTE,
+      (value) => {
+        if (
+          typeof value !== "object" ||
+          value === null ||
+          !("agentId" in value) ||
+          typeof value.agentId !== "string" ||
+          !isGeneralChatAgentId(value.agentId)
+        )
+          throw new Error(sourceText("error.remote.invalidData"));
+        return value.agentId;
+      },
+      {},
+    ),
+  );
+}
 
 export type TeamApiRequest = <T>(
   method: string,

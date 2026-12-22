@@ -1,5 +1,6 @@
 import type { ClientAgentSummary } from "@openbot/contracts/ipc";
 import { markdownImageNames, markdownPreviewText } from "@openbot/contracts/markdown-preview-text";
+import { GENERAL_CHAT_DEFAULT_NAME, isGeneralChatAgentId } from "@openbot/contracts/team-protocol/general-chat-v1";
 import { cleanAgentMessageText } from "@openbot/team-client/agent-message-text";
 import type { AgentProfile } from "../../data";
 import { currentText } from "../../text";
@@ -7,7 +8,10 @@ import { currentText } from "../../text";
 export function toAgentProfile(stored: ClientAgentSummary): AgentProfile {
   return {
     id: stored.id,
-    name: stored.name,
+    name:
+      isGeneralChatAgentId(stored.id) && stored.name === GENERAL_CHAT_DEFAULT_NAME
+        ? currentText().t("app.rail.generalChat")
+        : stored.name,
     title: stored.title,
     description: stored.description,
     notifications: stored.notifications,

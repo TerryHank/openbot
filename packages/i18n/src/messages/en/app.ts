@@ -47,6 +47,8 @@ export const messages = defineMessages("app", {
   "app.standingApproval.titleUnnamed": "Always allow this agent?",
   "app.rail.label": "Pages",
   "app.rail.website": "OpenBot website",
+  "app.rail.generalChat": "General chat",
+  "app.rail.generalChatFailed": "Could not open General chat.",
   "app.rail.agents": "Agents",
   "app.rail.schedule": "Schedule",
   "app.rail.tasks": "Threads",
