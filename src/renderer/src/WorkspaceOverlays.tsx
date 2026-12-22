@@ -859,15 +859,23 @@ function ServerSettings() {
       get onUpdateCustomProvider() {
         if (local) return endpoints.updateCustomProvider;
         const editable =
-          serverSupportsCapability(server, "custom-provider-edit-v1") &&
+          (serverSupportsCapability(server, "custom-provider-edit-v1") ||
+            serverSupportsCapability(server, "custom-provider-dsh-v1")) &&
           endpoints.customProviders().every((provider) => provider.headerNames !== undefined);
         return editable ? endpoints.updateCustomProvider : undefined;
+      },
+      get customProviderDsh() {
+        return local || serverSupportsCapability(server, "custom-provider-dsh-v1");
       },
       get customProviderHarnessChoice() {
         return !local && serverSupportsCapability(server, "custom-provider-harness-choice-v1");
       },
       get customProviderModelSettings() {
-        return !local && serverSupportsCapability(server, "custom-provider-model-settings-v1");
+        return (
+          !local &&
+          (serverSupportsCapability(server, "custom-provider-model-settings-v1") ||
+            serverSupportsCapability(server, "custom-provider-dsh-v1"))
+        );
       },
       get providerKeys() {
         return providerRuntimeDownloadsAvailable() ? providerKeys() : undefined;

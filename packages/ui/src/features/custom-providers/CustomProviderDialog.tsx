@@ -8,11 +8,11 @@ import type {
   SaveCustomProviderInput,
 } from "@openbot/contracts/ipc";
 import {
-  agentProviderName,
   CUSTOM_PROVIDER_DEFAULT_INPUTS,
   CUSTOM_PROVIDER_HARNESS_INPUT_KINDS,
   CUSTOM_PROVIDER_LIMITS,
   CUSTOM_PROVIDER_REASONING_EFFORTS,
+  customProviderHarnessName,
   DEFAULT_CUSTOM_PROVIDER_HARNESS,
   PROVIDER_DETECTION_LIMITS,
 } from "@openbot/contracts/ipc";
@@ -574,6 +574,7 @@ export function CustomProviderDialog(props: CustomProviderDialogProps) {
                           options={choices()
                             .filter(
                               (choice) =>
+                                choice.id === "acp" ||
                                 choice.ready ||
                                 choice.id === harness() ||
                                 (props.onDownloadHarness && harnessDownload(choice)),
@@ -840,7 +841,7 @@ function HarnessLabel(props: { harness: CustomProviderHarness }) {
   return (
     <span class="custom-provider-harness">
       <ProviderLogo provider={props.harness} class="provider-picker-logo" />
-      {agentProviderName(props.harness)}
+      {customProviderHarnessName(props.harness)}
     </span>
   );
 }

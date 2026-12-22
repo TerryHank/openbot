@@ -1,9 +1,9 @@
 import { INPUT_LIMITS } from "@openbot/contracts/input-limits";
 import {
-  agentProviderName,
   CUSTOM_PROVIDER_LIMITS,
   type CustomProviderResult,
   type CustomProviderSummary,
+  customProviderHarnessName,
   type UpdateCustomProviderInput,
 } from "@openbot/contracts/ipc";
 import type { MobileTextKey } from "@openbot/i18n/mobile";
@@ -503,7 +503,7 @@ function SavedCustomProvider({
           <Typography.Paragraph>{t("mobile.server.customProviders.apiKey")}</Typography.Paragraph>
         </SettingsRow>
         {provider.harness ? (
-          <SettingsRow disclosure={false} trailing={value(agentProviderName(provider.harness))}>
+          <SettingsRow disclosure={false} trailing={value(customProviderHarnessName(provider.harness))}>
             <Typography.Paragraph>{t("mobile.server.customProviders.runsOn")}</Typography.Paragraph>
           </SettingsRow>
         ) : null}

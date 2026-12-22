@@ -20,6 +20,10 @@ import {
 } from "@openbot/contracts/ipc";
 import { type DynamicRecord, isOneOf } from "@openbot/contracts/runtime-values";
 import {
+  CUSTOM_PROVIDER_DSH_CAPABILITY,
+  CUSTOM_PROVIDER_DSH_ROUTES,
+} from "@openbot/contracts/team-protocol/custom-provider-dsh-v1";
+import {
   CUSTOM_PROVIDER_EDIT_CAPABILITY,
   CUSTOM_PROVIDER_EDIT_ROUTES,
 } from "@openbot/contracts/team-protocol/custom-provider-edit-v1";
@@ -245,12 +249,30 @@ export async function routeProviders(
       case PROVIDERS_RUNTIMES_V2_ROUTES.runtimesCheck:
         return json(200, wireSnapshotV2(await runCauseEffect(runtimes.checkForUpdates())));
       case PROVIDERS_ADMIN_ROUTES.customList:
-        return json(200, customProviders.list().map(wireCustomProvider));
+        return json(
+          200,
+          customProviders
+            .list()
+            .filter((provider) => provider.harness !== "acp")
+            .map(wireCustomProvider),
+        );
       case CUSTOM_PROVIDER_HARNESS_ROUTES.customList:
-        return json(200, customProviders.list().map(wireHarnessCustomProvider));
+        return json(
+          200,
+          customProviders
+            .list()
+            .filter((provider) => provider.harness !== "acp")
+            .map(wireHarnessCustomProvider),
+        );
       case CUSTOM_PROVIDER_EDIT_ROUTES.customList:
       case CUSTOM_PROVIDER_HARNESS_CHOICE_ROUTES.customList:
-        return json(200, customProviders.list().map(wireEditCustomProvider));
+        return json(
+          200,
+          customProviders
+            .list()
+            .filter((provider) => provider.harness !== "acp")
+            .map(wireEditCustomProvider),
+        );
       case CUSTOM_PROVIDER_EDIT_ROUTES.customUpdate: {
         const result = await runCauseEffect(
           customProviders.peerUpdate(parsed(parseUpdateCustomProvider, releasedSaveBody(body))),
@@ -263,14 +285,24 @@ export async function routeProviders(
         const result = await runCauseEffect(customProviders.peerHarnessUpdate(input, harness));
         return json(200, wireResult(url.pathname, result));
       }
-      case CUSTOM_PROVIDER_MODEL_SETTINGS_ROUTES.customList:
+      case CUSTOM_PROVIDER_DSH_ROUTES.customList:
         return json(200, customProviders.list().map(wireModelSettingsCustomProvider));
+      case CUSTOM_PROVIDER_MODEL_SETTINGS_ROUTES.customList:
+        return json(
+          200,
+          customProviders
+            .list()
+            .filter((provider) => provider.harness !== "acp")
+            .map(wireModelSettingsCustomProvider),
+        );
+      case CUSTOM_PROVIDER_DSH_ROUTES.customSave:
       case CUSTOM_PROVIDER_MODEL_SETTINGS_ROUTES.customSave: {
         const result = await runCauseEffect(
           customProviders.save(parsed(parseSaveCustomProvider, modelSettingsBody(body))),
         );
         return json(200, wireResult(url.pathname, result));
       }
+      case CUSTOM_PROVIDER_DSH_ROUTES.customUpdate:
       case CUSTOM_PROVIDER_MODEL_SETTINGS_ROUTES.customUpdate: {
         const input = parsed(parseUpdateCustomProvider, modelSettingsBody(body));
         const kept = keptModelSettings(body);
@@ -316,6 +348,7 @@ const V8_ROUTES = new Set<string>(Object.values(PROVIDERS_V8_ROUTES));
 const HARNESS_ROUTES = new Set<string>(Object.values(CUSTOM_PROVIDER_HARNESS_ROUTES));
 const EDIT_ROUTES = new Set<string>(Object.values(CUSTOM_PROVIDER_EDIT_ROUTES));
 const CHOICE_ROUTES = new Set<string>(Object.values(CUSTOM_PROVIDER_HARNESS_CHOICE_ROUTES));
+const DSH_ROUTES = new Set<string>(Object.values(CUSTOM_PROVIDER_DSH_ROUTES));
 const MODEL_SETTINGS_ROUTES = new Set<string>(Object.values(CUSTOM_PROVIDER_MODEL_SETTINGS_ROUTES));
 const ROUTES = new Set<string>([
   ...Object.values(PROVIDERS_ADMIN_ROUTES),
@@ -328,9 +361,11 @@ const ROUTES = new Set<string>([
   ...EDIT_ROUTES,
   ...CHOICE_ROUTES,
   ...MODEL_SETTINGS_ROUTES,
+  ...DSH_ROUTES,
 ]);
 
 function providersCapability(pathname: string) {
+  if (DSH_ROUTES.has(pathname)) return CUSTOM_PROVIDER_DSH_CAPABILITY;
   if (MODEL_SETTINGS_ROUTES.has(pathname)) return CUSTOM_PROVIDER_MODEL_SETTINGS_CAPABILITY;
   if (CHOICE_ROUTES.has(pathname)) return CUSTOM_PROVIDER_HARNESS_CHOICE_CAPABILITY;
   if (EDIT_ROUTES.has(pathname)) return CUSTOM_PROVIDER_EDIT_CAPABILITY;
@@ -438,14 +473,18 @@ function wireModelSettingsCustomProvider(provider: CustomProviderSummary): Custo
 }
 
 function wireResult(route: string, result: CustomProviderResult): CustomProviderResult {
-  const wire = MODEL_SETTINGS_ROUTES.has(route)
-    ? wireModelSettingsCustomProvider
-    : EDIT_ROUTES.has(route) || CHOICE_ROUTES.has(route)
-      ? wireEditCustomProvider
-      : HARNESS_ROUTES.has(route)
-        ? wireHarnessCustomProvider
-        : wireCustomProvider;
-  return { ...result, providers: result.providers.map(wire) };
+  const wire =
+    MODEL_SETTINGS_ROUTES.has(route) || DSH_ROUTES.has(route)
+      ? wireModelSettingsCustomProvider
+      : EDIT_ROUTES.has(route) || CHOICE_ROUTES.has(route)
+        ? wireEditCustomProvider
+        : HARNESS_ROUTES.has(route)
+          ? wireHarnessCustomProvider
+          : wireCustomProvider;
+  const providers = DSH_ROUTES.has(route)
+    ? result.providers
+    : result.providers.filter((provider) => provider.harness !== "acp");
+  return { ...result, providers: providers.map(wire) };
 }
 
 const WIRE_PROVIDERS = ["codex", "claude", "grok", "opencode"] as const satisfies readonly ManagedProviderId[];

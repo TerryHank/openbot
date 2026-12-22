@@ -2090,6 +2090,23 @@ checkout and writes `.openbot-build/hermes-catalog-tools-e2e/report.json`.
 
 ### Custom agents
 
+Custom model endpoints can also use DeepSeek Harness through the `acp` driver. Set `DSH_CLI`
+to the absolute path of its JavaScript CLI entry point. Set `DSH_NODE_BIN` when that CLI needs
+a Node executable other than `node` on PATH. OpenBot does not install or change a standalone
+DSH profile. Select DeepSeek Harness in the endpoint's Runs on field.
+
+`src/backend/dsh-endpoints.ts` makes one ACP configuration per endpoint. Its model IDs use
+`dsh.<endpointId>/` and the encoded DSH provider/model pair. The dot keeps this namespace apart
+from saved endpoint IDs and external ACP agent IDs. Saved metadata supplies the model list,
+so listing models starts no DSH process. The normal ACP client starts DSH for a conversation.
+Each OpenBot profile owns its DSH state under its provider-state directory. API keys and custom
+header values enter the child environment; generated patches contain no secret values.
+
+The optional `custom-provider-dsh-v1` capability adds endpoint administration for new desktop,
+web and mobile clients. The released endpoint routes keep their original harness enum and
+omit DSH endpoints from lists and mutation results. A joined client shows the DSH choice only
+when its host supports the new capability. The host must have DSH configured too.
+
 The provider `acp` runs ACP programs that the user saves. The model id names the agent:
 `<agentId>/<model>`, or `<agentId>/default` for an agent that lists no models. So `agent_json` does
 not change, and the agent id pattern (`CUSTOM_AGENT_ID_PATTERN`) has no `_`, which `isAgentModel`

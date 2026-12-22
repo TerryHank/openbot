@@ -1,3 +1,4 @@
+import { dshEndpointId } from "@openbot/contracts/agent-providers";
 import {
   type AgentModelOption,
   type AgentProviderId,
@@ -37,7 +38,8 @@ export function isCustomEndpointModel(
   customIds: CustomEndpointIds,
 ): boolean {
   const separator = option.id.indexOf("/");
-  return separator > 0 && customIds.get(option.id.slice(0, separator)) === option.provider;
+  const prefix = option.id.slice(0, separator);
+  return separator > 0 && customIds.get(dshEndpointId(prefix) ?? prefix) === option.provider;
 }
 
 export function withAccountModels(

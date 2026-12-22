@@ -17,6 +17,10 @@ import { CLAUDE_API_KEY_CAPABILITY } from "@openbot/contracts/team-protocol/clau
 import { CODEX_API_KEY_CAPABILITY } from "@openbot/contracts/team-protocol/codex-api-key-v1";
 import { CUSTOM_AGENTS_CAPABILITY } from "@openbot/contracts/team-protocol/custom-agents-v1";
 import {
+  CUSTOM_PROVIDER_DSH_CAPABILITY,
+  CUSTOM_PROVIDER_DSH_ROUTES,
+} from "@openbot/contracts/team-protocol/custom-provider-dsh-v1";
+import {
   CUSTOM_PROVIDER_EDIT_CAPABILITY,
   CUSTOM_PROVIDER_EDIT_ROUTES,
 } from "@openbot/contracts/team-protocol/custom-provider-edit-v1";
@@ -458,8 +462,10 @@ export function createWebProviderSettings(options: WebProviderSettingsOptions) {
       hostConnection: () => hostConnection(options.server()),
     },
   );
-  const editsCustomProviders = createMemo(() =>
-    serverSupportsCapability(options.server(), CUSTOM_PROVIDER_EDIT_CAPABILITY),
+  const editsCustomProviders = createMemo(
+    () =>
+      serverSupportsCapability(options.server(), CUSTOM_PROVIDER_EDIT_CAPABILITY) ||
+      serverSupportsCapability(options.server(), CUSTOM_PROVIDER_DSH_CAPABILITY),
   );
   const customProviders = createMemo(() => {
     const id = serverId();
@@ -869,11 +875,17 @@ export function createWebProviderSettings(options: WebProviderSettingsOptions) {
         (customProviders()?.customProviders() ?? []).every((provider) => provider.headerNames !== undefined);
       return editable ? updateEndpoint : undefined;
     },
+    get customProviderDsh() {
+      return serverSupportsCapability(options.server(), CUSTOM_PROVIDER_DSH_CAPABILITY);
+    },
     get customProviderHarnessChoice() {
       return serverSupportsCapability(options.server(), CUSTOM_PROVIDER_HARNESS_CHOICE_CAPABILITY);
     },
     get customProviderModelSettings() {
-      return serverSupportsCapability(options.server(), CUSTOM_PROVIDER_MODEL_SETTINGS_CAPABILITY);
+      return (
+        serverSupportsCapability(options.server(), CUSTOM_PROVIDER_DSH_CAPABILITY) ||
+        serverSupportsCapability(options.server(), CUSTOM_PROVIDER_MODEL_SETTINGS_CAPABILITY)
+      );
     },
     get providerKeys() {
       return providerKeys();
@@ -920,6 +932,7 @@ export function createWebProviderSettings(options: WebProviderSettingsOptions) {
 }
 
 function webCustomProviderRoutes(server: ServerSummary | undefined): CustomProviderRoutes {
+  if (serverSupportsCapability(server, CUSTOM_PROVIDER_DSH_CAPABILITY)) return CUSTOM_PROVIDER_DSH_ROUTES;
   if (serverSupportsCapability(server, CUSTOM_PROVIDER_MODEL_SETTINGS_CAPABILITY))
     return CUSTOM_PROVIDER_MODEL_SETTINGS_ROUTES;
   if (serverSupportsCapability(server, CUSTOM_PROVIDER_HARNESS_CHOICE_CAPABILITY))

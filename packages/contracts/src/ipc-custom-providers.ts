@@ -1,4 +1,10 @@
-import { AGENT_PROVIDERS, type AgentProviderId } from "./agent-providers";
+import {
+  AGENT_PROVIDERS,
+  type AgentProviderId,
+  agentProviderName,
+  dshCustomAgentId,
+  dshEndpointId,
+} from "./agent-providers";
 import { INPUT_LIMITS } from "./input-limits";
 import { type AgentReasoningEffort, isAgentModel } from "./ipc-agent-identity";
 import { integerInRange, isBoundedString } from "./ipc-bounded-values";
@@ -20,9 +26,13 @@ export const CUSTOM_PROVIDER_ID_PATTERN = /^[a-z0-9][a-z0-9_-]*$/;
 
 export const CUSTOM_PROVIDER_HEADER_NAME_PATTERN = /^[A-Za-z0-9!#$%&'*+.^_`|~-]+$/;
 
-export const CUSTOM_PROVIDER_HARNESSES = ["opencode", "pi"] as const satisfies readonly AgentProviderId[];
+export const CUSTOM_PROVIDER_HARNESSES = ["opencode", "pi", "acp"] as const satisfies readonly AgentProviderId[];
 export type CustomProviderHarness = (typeof CUSTOM_PROVIDER_HARNESSES)[number];
 export const DEFAULT_CUSTOM_PROVIDER_HARNESS: CustomProviderHarness = "opencode";
+
+export function customProviderHarnessName(harness: CustomProviderHarness): string {
+  return harness === "acp" ? "DeepSeek Harness" : agentProviderName(harness);
+}
 
 export function isCustomProviderHarness(value: unknown): value is CustomProviderHarness {
   return isOneOf(CUSTOM_PROVIDER_HARNESSES, value);
@@ -42,11 +52,11 @@ export type CustomProviderInputKind = (typeof CUSTOM_PROVIDER_INPUT_KINDS)[numbe
 
 export const CUSTOM_PROVIDER_HARNESS_INPUT_KINDS: Readonly<
   Record<CustomProviderHarness, readonly CustomProviderInputKind[]>
-> = { opencode: CUSTOM_PROVIDER_INPUT_KINDS, pi: ["image"] };
+> = { opencode: CUSTOM_PROVIDER_INPUT_KINDS, pi: ["image"], acp: ["image"] };
 
 export const CUSTOM_PROVIDER_DEFAULT_INPUTS: Readonly<
   Record<CustomProviderHarness, readonly CustomProviderInputKind[]>
-> = { opencode: ["image"], pi: [] };
+> = { opencode: ["image"], pi: [], acp: [] };
 
 export function isCustomProviderInputs(value: unknown): value is CustomProviderInputKind[] {
   return (Array.isArray(value) && value.length === 0) || isOrderedSubset(CUSTOM_PROVIDER_INPUT_KINDS, value);
@@ -250,6 +260,8 @@ export function savedCustomModelId(
   harness: CustomProviderHarness | undefined,
   modelId: string,
 ): string {
+  if (harness === "acp")
+    return encodedModelId(`${dshCustomAgentId(endpointId)}/`, JSON.stringify(["obendpoint", modelId]));
   return (harness ?? DEFAULT_CUSTOM_PROVIDER_HARNESS) === "pi"
     ? encodedModelId(`${endpointId}/`, modelId)
     : composedCustomModelId(endpointId, modelId);
@@ -257,7 +269,8 @@ export function savedCustomModelId(
 
 export function isCustomProviderModelId(modelId: string, providerIds: ReadonlySet<string>): boolean {
   const separator = modelId.indexOf("/");
-  return separator > 0 && providerIds.has(modelId.slice(0, separator));
+  const prefix = modelId.slice(0, separator);
+  return separator > 0 && providerIds.has(dshEndpointId(prefix) ?? prefix);
 }
 
 export function customProviderOfModel<T extends { readonly id: string }>(
@@ -266,7 +279,8 @@ export function customProviderOfModel<T extends { readonly id: string }>(
 ): T | undefined {
   const separator = modelId?.indexOf("/") ?? -1;
   if (!modelId || separator <= 0) return undefined;
-  const providerId = modelId.slice(0, separator);
+  const prefix = modelId.slice(0, separator);
+  const providerId = dshEndpointId(prefix) ?? prefix;
   return providers.find((provider) => provider.id === providerId);
 }
 

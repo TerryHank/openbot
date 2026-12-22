@@ -1,3 +1,4 @@
+import type { SaveCustomProviderInput } from "@openbot/contracts/ipc";
 import { CustomProviderDialog } from "@openbot/ui/features/custom-providers/CustomProviderDialog";
 import type { CustomProviderDraft } from "@openbot/ui/features/custom-providers/custom-provider-form";
 import { fn } from "storybook/test";
@@ -32,6 +33,20 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const DialogBlank: Story = {};
+
+export const DshFirstEndpoint: Story = {
+  args: {
+    draft: localEndpoint,
+    contextWindows: true,
+    harnesses: [
+      { id: "opencode", ready: false },
+      { id: "pi", ready: false },
+      { id: "acp", ready: false },
+    ],
+    onSubmit: (value: SaveCustomProviderInput) =>
+      window.dispatchEvent(new CustomEvent("dsh-endpoint-submitted", { detail: value })),
+  },
+};
 
 export const DialogFilled: Story = {
   args: { draft: localEndpoint, onBack: fn() },

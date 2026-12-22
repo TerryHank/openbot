@@ -47,6 +47,7 @@ import { fallbackProviderState } from "./onboarding-provider-state";
 export interface SetupProviderProps {
   agentStatus: AgentStatus;
   hostProviders?: boolean | undefined;
+  customProviderDsh?: boolean | undefined;
   customProviderHarnessChoice?: boolean | undefined;
   customProviderModelSettings?: boolean | undefined;
   refreshingProviders?: boolean | undefined;
@@ -236,12 +237,14 @@ export function createSetupProviders(
   }
 
   const harnesses = createMemo((): CustomProviderHarnessChoice[] | undefined =>
-    props.hostProviders && !props.customProviderHarnessChoice
+    props.hostProviders && !props.customProviderHarnessChoice && !props.customProviderDsh
       ? undefined
-      : CUSTOM_PROVIDER_HARNESSES.map((id) => {
-          const option = providerOptions().find((item) => item.id === id);
-          return { id, ready: servesCustomProvider(option), runtime: option?.runtimeStatus };
-        }),
+      : CUSTOM_PROVIDER_HARNESSES.filter((id) => id !== "acp" || !props.hostProviders || props.customProviderDsh).map(
+          (id) => {
+            const option = providerOptions().find((item) => item.id === id);
+            return { id, ready: servesCustomProvider(option), runtime: option?.runtimeStatus };
+          },
+        ),
   );
   function customHarness(): CustomProviderHarness {
     const endpoint = customProviderOfModel(customModel() ?? firstSavedCustomModel(), props.customProviders ?? []);

@@ -68,6 +68,10 @@ import { CODEX_API_KEY_CAPABILITY } from "@openbot/contracts/team-protocol/codex
 import { CONTEXT_COMPACTION_SIZES_CAPABILITY } from "@openbot/contracts/team-protocol/context-compaction-sizes-v1";
 import { CUSTOM_AGENTS_CAPABILITY } from "@openbot/contracts/team-protocol/custom-agents-v1";
 import {
+  CUSTOM_PROVIDER_DSH_CAPABILITY,
+  CUSTOM_PROVIDER_DSH_ROUTES,
+} from "@openbot/contracts/team-protocol/custom-provider-dsh-v1";
+import {
   CUSTOM_PROVIDER_EDIT_CAPABILITY,
   CUSTOM_PROVIDER_EDIT_ROUTES,
 } from "@openbot/contracts/team-protocol/custom-provider-edit-v1";
@@ -444,11 +448,13 @@ export function createProviderAdmin(request: TeamApiRequest, capabilities: reado
     : has(PROVIDERS_V5_CAPABILITY)
       ? PROVIDERS_V5_ROUTES
       : PROVIDERS_ADMIN_ROUTES;
-  const customRoutes = has(CUSTOM_PROVIDER_EDIT_CAPABILITY)
-    ? CUSTOM_PROVIDER_EDIT_ROUTES
-    : has(CUSTOM_PROVIDER_HARNESS_CAPABILITY)
-      ? CUSTOM_PROVIDER_HARNESS_ROUTES
-      : PROVIDERS_ADMIN_ROUTES;
+  const customRoutes = has(CUSTOM_PROVIDER_DSH_CAPABILITY)
+    ? CUSTOM_PROVIDER_DSH_ROUTES
+    : has(CUSTOM_PROVIDER_EDIT_CAPABILITY)
+      ? CUSTOM_PROVIDER_EDIT_ROUTES
+      : has(CUSTOM_PROVIDER_HARNESS_CAPABILITY)
+        ? CUSTOM_PROVIDER_HARNESS_ROUTES
+        : PROVIDERS_ADMIN_ROUTES;
   const accountRelay = providerAccountRelay(has);
   const ignore = () => undefined;
   return {
@@ -493,9 +499,9 @@ export function createProviderAdmin(request: TeamApiRequest, capabilities: reado
     saveCustom: (input: SaveCustomProviderInput): Promise<CustomProviderResult> =>
       runTeamRequest(saveCustomProvider(request, input, customRoutes)),
     updateCustom:
-      customRoutes === CUSTOM_PROVIDER_EDIT_ROUTES
+      customRoutes === CUSTOM_PROVIDER_EDIT_ROUTES || customRoutes === CUSTOM_PROVIDER_DSH_ROUTES
         ? (input: UpdateCustomProviderInput): Promise<CustomProviderResult> =>
-            runTeamRequest(updateCustomProvider(request, input, CUSTOM_PROVIDER_EDIT_ROUTES))
+            runTeamRequest(updateCustomProvider(request, input, customRoutes))
         : null,
     deleteCustom: (id: string): Promise<CustomProviderResult> =>
       runTeamRequest(deleteCustomProvider(request, { id }, customRoutes)),

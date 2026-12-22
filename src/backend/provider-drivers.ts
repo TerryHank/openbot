@@ -90,6 +90,7 @@ import {
   type CustomAgentSource,
   isDeniedWriteLine,
 } from "./custom-acp-agents-client";
+import { dshAgents } from "./dsh-endpoints";
 import { isMissingFileError } from "./file-errors";
 import { GrokAgentClient } from "./grok-client";
 import { hermesSettingsEnvironment } from "./hermes-settings";
@@ -1829,7 +1830,8 @@ function customAgentChild(
 }
 
 export function savedCustomAgents(context: ProviderClientContext): readonly CustomAgentConfig[] {
-  return context.customAgents?.() ?? [];
+  const existing = context.customAgents?.() ?? [];
+  return [...existing, ...dshAgents(context.customProviders(), existing, context.providerStateDirectory)];
 }
 
 let customAgentDiscoveryRoot: string | undefined;

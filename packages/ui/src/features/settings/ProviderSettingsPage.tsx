@@ -10,10 +10,10 @@ import {
   type AgentModelId,
   type AgentProviderId,
   type AgentProviderStatus,
-  agentProviderName,
   type ClaudeCompactWindowSetting,
   type CustomProviderSummary,
   claudeCompactWindowSizes,
+  customProviderHarnessName,
   DEFAULT_CUSTOM_PROVIDER_HARNESS,
   DEFAULT_PROVIDER_ACCOUNT_ID,
   isProviderEnvironmentProvider,
@@ -197,6 +197,7 @@ export interface ProviderSettingsPageProps extends ProviderRowHost {
   onAddCustomProvider?: (() => void) | undefined;
   onEditCustomProvider?: ((provider: CustomProviderSummary) => void) | undefined;
   customProviderHarnesses?: boolean | undefined;
+  customProviderDsh?: boolean | undefined;
   onRemoveCustomProvider?: ((provider: CustomProviderSummary) => void) | undefined;
   removingCustomProvider?: string | null | undefined;
   onDetailChange?: ((detail: ProviderSettingsDetail | null) => void) | undefined;
@@ -2780,6 +2781,7 @@ function DeleteSection(props: SectionProps) {
 function servesCustomEndpoints(props: ProviderSettingsPageProps): boolean {
   const option = (id: AgentProviderId) => props.options.find((candidate) => candidate.id === id);
   return (
+    Boolean(props.customProviderDsh) ||
     servesCustomProvider(option("opencode")) ||
     Boolean(props.customProviderHarnesses && servesCustomProvider(option("pi")))
   );
@@ -2809,7 +2811,7 @@ function CustomEndpointsPage(props: ProviderSettingsPageProps) {
   };
   const runsOn = (endpoint: CustomProviderSummary) =>
     t("customProvider.list.runsOn", {
-      name: agentProviderName(endpoint.harness ?? DEFAULT_CUSTOM_PROVIDER_HARNESS),
+      name: customProviderHarnessName(endpoint.harness ?? DEFAULT_CUSTOM_PROVIDER_HARNESS),
     });
   const [confirming, setConfirming] = createSignal<CustomProviderSummary | null>(null);
   return (

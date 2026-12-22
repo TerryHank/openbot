@@ -1,3 +1,4 @@
+import { dshEndpointId } from "@openbot/contracts/agent-providers";
 import type {
   AgentModelChoice,
   AgentModelOption,
@@ -81,7 +82,11 @@ export class CustomEndpoints {
   readonly #conversation: ConversationRuntime;
   readonly #providers: ProviderRuntime;
   readonly #hooks: CustomEndpointsHooks;
-  readonly #released: Record<CustomProviderHarness, Map<string, number>> = { opencode: new Map(), pi: new Map() };
+  readonly #released: Record<CustomProviderHarness, Map<string, number>> = {
+    opencode: new Map(),
+    pi: new Map(),
+    acp: new Map(),
+  };
   #revision = 0;
   #committedRevision = 0;
   readonly #chain = Semaphore.makeUnsafe(1);
@@ -111,9 +116,8 @@ export class CustomEndpoints {
     let inUse: ReadonlySet<string> | undefined;
     for (const option of listed) {
       if (!isCustomProviderHarness(option.provider)) continue;
-      const separator = option.id.indexOf("/");
-      if (separator <= 0) continue;
-      const endpointId = option.id.slice(0, separator);
+      const endpointId = endpointOfModel(option.id);
+      if (!endpointId) continue;
       const endpoint = endpoints.get(endpointId);
       if (endpoint?.harness !== option.provider) continue;
       if (savesModel(listedModelIds(endpointId, endpoint.harness, endpoint.modelIds), option.id)) continue;
@@ -137,8 +141,8 @@ export class CustomEndpoints {
 
   isEndpointModel(modelId: string, provider: AgentProvider): boolean {
     if (!isCustomProviderHarness(provider)) return false;
-    const separator = modelId.indexOf("/");
-    return separator > 0 && this.#hooks.endpointHarness(modelId.slice(0, separator)) === provider;
+    const endpointId = endpointOfModel(modelId);
+    return endpointId !== null && this.#hooks.endpointHarness(endpointId) === provider;
   }
 
   serves(modelId: string, provider: AgentProvider): boolean {
@@ -148,15 +152,15 @@ export class CustomEndpoints {
   servesClient(modelId: string, provider: AgentProvider, configRevision: number | null): boolean {
     const releasedAt = this.#releasedAt(modelId, provider);
     if (releasedAt === null) return true;
-    if (this.#hooks.endpointHarness(modelId.slice(0, modelId.indexOf("/"))) !== provider) return false;
+    const endpointId = endpointOfModel(modelId);
+    if (!endpointId || this.#hooks.endpointHarness(endpointId) !== provider) return false;
     return (configRevision ?? this.#committedRevision) >= releasedAt;
   }
 
   #releasedAt(modelId: string, provider: AgentProvider): number | null {
     if (!isCustomProviderHarness(provider)) return null;
-    const separator = modelId.indexOf("/");
-    if (separator <= 0) return null;
-    return this.#released[provider].get(modelId.slice(0, separator)) ?? null;
+    const endpointId = endpointOfModel(modelId);
+    return endpointId ? (this.#released[provider].get(endpointId) ?? null) : null;
   }
 
   pending(harness: CustomProviderHarness): boolean {
@@ -176,7 +180,11 @@ export class CustomEndpoints {
 
   #release(providerId: string, harness: CustomProviderHarness): Record<CustomProviderHarness, number | undefined> {
     this.#revision += 1;
-    const previous = { opencode: this.#released.opencode.get(providerId), pi: this.#released.pi.get(providerId) };
+    const previous = {
+      opencode: this.#released.opencode.get(providerId),
+      pi: this.#released.pi.get(providerId),
+      acp: this.#released.acp.get(providerId),
+    };
     const saved = this.#hooks.endpointHarness(providerId) ?? harness;
     for (const target of new Set([harness, saved])) this.#released[target].set(providerId, this.#revision);
     return previous;
@@ -682,7 +690,8 @@ function listedModelIds(endpointId: string, harness: CustomProviderHarness, mode
 
 function endpointOfModel(model: string): string | null {
   const separator = model.indexOf("/");
-  return separator > 0 ? model.slice(0, separator) : null;
+  const prefix = model.slice(0, separator);
+  return separator > 0 ? (dshEndpointId(prefix) ?? prefix) : null;
 }
 
 function isCustomAgentDefaultModel(model: string): boolean {

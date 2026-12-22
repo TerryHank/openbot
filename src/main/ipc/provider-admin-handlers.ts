@@ -26,6 +26,10 @@ import {
 import { isDynamicRecord, isString } from "@openbot/contracts/runtime-values";
 import type { TeamCurrentCapability } from "@openbot/contracts/team-protocol/current";
 import {
+  CUSTOM_PROVIDER_DSH_CAPABILITY,
+  CUSTOM_PROVIDER_DSH_ROUTES,
+} from "@openbot/contracts/team-protocol/custom-provider-dsh-v1";
+import {
   CUSTOM_PROVIDER_EDIT_CAPABILITY,
   CUSTOM_PROVIDER_EDIT_ROUTES,
 } from "@openbot/contracts/team-protocol/custom-provider-edit-v1";
@@ -388,10 +392,20 @@ export function providerAdminIpcHandlers({
   }
 
   function sendsModelSettings(serverId: string): boolean {
-    return remoteServers.supportsCapability(serverId, CUSTOM_PROVIDER_MODEL_SETTINGS_CAPABILITY);
+    return (
+      remoteServers.supportsCapability(serverId, CUSTOM_PROVIDER_DSH_CAPABILITY) ||
+      remoteServers.supportsCapability(serverId, CUSTOM_PROVIDER_MODEL_SETTINGS_CAPABILITY)
+    );
+  }
+
+  function modelSettingsRoutes(serverId: string) {
+    return remoteServers.supportsCapability(serverId, CUSTOM_PROVIDER_DSH_CAPABILITY)
+      ? CUSTOM_PROVIDER_DSH_ROUTES
+      : CUSTOM_PROVIDER_MODEL_SETTINGS_ROUTES;
   }
 
   function customRoutes(serverId: string) {
+    if (remoteServers.supportsCapability(serverId, CUSTOM_PROVIDER_DSH_CAPABILITY)) return CUSTOM_PROVIDER_DSH_ROUTES;
     if (sendsModelSettings(serverId)) return CUSTOM_PROVIDER_MODEL_SETTINGS_ROUTES;
     if (remoteServers.supportsCapability(serverId, CUSTOM_PROVIDER_HARNESS_CHOICE_CAPABILITY))
       return CUSTOM_PROVIDER_HARNESS_CHOICE_ROUTES;
@@ -692,7 +706,7 @@ export function providerAdminIpcHandlers({
           if (sendsModelSettings(serverId))
             return remote(
               serverId,
-              CUSTOM_PROVIDER_MODEL_SETTINGS_ROUTES.customSave,
+              modelSettingsRoutes(serverId).customSave,
               {
                 ...input,
                 models: input.models.map(customProviderModelSettingsBody),
@@ -714,7 +728,7 @@ export function providerAdminIpcHandlers({
           if (sendsModelSettings(serverId))
             return remote(
               serverId,
-              CUSTOM_PROVIDER_MODEL_SETTINGS_ROUTES.customUpdate,
+              modelSettingsRoutes(serverId).customUpdate,
               {
                 id: input.id,
                 name: input.name,

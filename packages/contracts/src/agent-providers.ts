@@ -672,11 +672,19 @@ export function isNewCustomAgentId(value: string): boolean {
 
 export const CUSTOM_AGENT_DEFAULT_MODEL = "default";
 
+export function dshCustomAgentId(endpointId: string): string {
+  return `dsh.${endpointId}`;
+}
+
+export function dshEndpointId(agentId: string): string | null {
+  return /^dsh\.[a-z0-9][a-z0-9_-]{0,63}$/u.test(agentId) ? agentId.slice(4) : null;
+}
+
 export function customAgentIdOfModel(model: string): string | null {
   const slash = model.indexOf("/");
   if (slash <= 0) return null;
   const id = model.slice(0, slash);
-  return isCustomAgentId(id) ? id : null;
+  return isCustomAgentId(id) || dshEndpointId(id) !== null ? id : null;
 }
 
 export const INSTALLER_PROVIDERS = ["hermes"] as const satisfies readonly AgentProviderId[];
