@@ -24,6 +24,7 @@ import type {
 } from "@openbot/contracts/ipc";
 import {
   CONTEXT_RESET_ITEM_TYPE,
+  channelBlueprintForMembers,
   channelRoutingConversationEventItemType,
   isContextResetMarker,
   withBrowserMember,
@@ -108,6 +109,13 @@ export function createMockChannels(
               ...(channels.get(input.channelId)?.isolated ? { isolated: true } : {}),
               ...storedBrowser(channels.get(input.channelId)),
               ...input.draft,
+              blueprint:
+                input.draft.members.length && (input.blueprint ?? channels.get(input.channelId)?.blueprint)
+                  ? channelBlueprintForMembers(
+                      input.blueprint ?? channels.get(input.channelId)?.blueprint ?? [],
+                      input.draft.members,
+                    )
+                  : undefined,
               id: input.channelId,
               revision: channels.get(input.channelId)?.revision ?? 0,
               archived: channels.get(input.channelId)?.archived ?? false,
@@ -123,6 +131,8 @@ export function createMockChannels(
         for (const task of work) {
           if (task.state !== "completed" && task.state !== "cancelled") task.state = "paused";
         }
+      if (input.type === "set-blueprint")
+        channel.blueprint = channelBlueprintForMembers(input.blueprint, channel.members);
       if (input.type === "set-retry") channel.retryRule = input.rule;
       if (input.type === "set-parallel-limit") channel.parallelLimit = input.limit;
       for (const task of work) {
@@ -171,6 +181,14 @@ export function createMockChannels(
             ...(address.everyone ? channel.members.map((member) => member.agentId) : []),
           ]),
         ];
+        const plan =
+          !input.recipientAgentId &&
+          !input.replyToMessageId &&
+          !input.text.trimStart().startsWith("@") &&
+          !recipients.length
+            ? (input.blueprint ?? channel.blueprint)
+            : undefined;
+        if (plan) recipients.push(...plan.map((step) => step.agentId));
         const routed = !recipients.length && channel.members.length > 1 && channel.leadAgentId !== null;
         work.push({
           id: taskId,
@@ -210,6 +228,19 @@ export function createMockChannels(
             assignmentCount: 0,
             error: null,
           });
+        }
+        if (plan) {
+          const own = work.filter((task) => task.requestMessageId === id);
+          const byAgent = new Map(own.map((task) => [task.ownerAgentId, task]));
+          for (const step of plan) {
+            const task = byAgent.get(step.agentId);
+            if (!task) continue;
+            task.blueprint = true;
+            task.dependencies = step.inputs.flatMap((agentId) => {
+              const source = byAgent.get(agentId);
+              return source ? [source.id] : [];
+            });
+          }
         }
         list.push({
           id,

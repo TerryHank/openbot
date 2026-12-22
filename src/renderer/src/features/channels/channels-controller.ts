@@ -56,6 +56,7 @@ export interface ChannelsEnvironment {
   taskCancelSupported: () => boolean;
   taskRetrySupported: () => boolean;
   parallelLimitSupported: () => boolean;
+  blueprintSupported?: () => boolean;
   isolationSupported: () => boolean;
   browserSupported: () => boolean;
   pictureSupported: () => boolean;
@@ -388,6 +389,15 @@ export function createChannelsController(env: ChannelsEnvironment) {
   async function command(input: ChannelCommand, onAccepted?: (accepted: ChannelCommand) => void): Promise<boolean> {
     const account = env.scopeKey();
     const creating = input.type === "save" && state.editing === "create";
+    if (
+      creating &&
+      input.type === "save" &&
+      env.blueprintSupported?.() &&
+      input.draft.members.length &&
+      input.blueprint === undefined
+    ) {
+      input = { ...input, blueprint: input.draft.members.map(({ agentId }) => ({ agentId, inputs: [] })) };
+    }
     const selectedBefore = state.selectedId;
     const action = channelAction(input, creating, state.page);
     let accepted = false;
@@ -813,6 +823,7 @@ export function createChannelsController(env: ChannelsEnvironment) {
       };
     },
     command,
+    organizationScope: env.scopeKey,
     send,
     laterSentMessage,
     perform,

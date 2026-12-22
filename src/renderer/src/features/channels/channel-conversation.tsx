@@ -7,13 +7,17 @@ import {
   channelBrowserAgent,
 } from "@openbot/contracts/ipc";
 import { channelLimitWaits } from "@openbot/team-client/channel-limit-waits";
+import { Button } from "@openbot/ui";
 import type { AgentMessage } from "@openbot/ui/data";
+import { AgentAvatar } from "@openbot/ui/features/agents/AgentAvatar";
 import { unloadedHistory } from "@openbot/ui/features/conversation/ChatScrollRail";
 import type { MediaApprovalControls } from "@openbot/ui/features/conversation/MediaApprovalCard";
 import { useText } from "@openbot/ui/text";
-import { createEffect, createMemo } from "solid-js";
+import { createEffect, createMemo, createSignal, Loading, Show, untrack } from "solid-js";
 import { agentMessagesEqual } from "../../app-message-projection";
 import { channelAwaitingReplies } from "../../awaiting-replies";
+import { OrganizationCanvas } from "../../lazy-views";
+import { createScopeGuard } from "../../scope-lifetime";
 import type {
   AgentSettingsRequest,
   ConversationChannelSource,
@@ -21,6 +25,9 @@ import type {
   SendMessageResult,
 } from "../conversation/conversation-types";
 import { readerCanDeleteMessage } from "../conversation/message-delete-access";
+import { channelSnapshot, liveChannelFlow } from "../organization/channel-flow";
+import { channelPlanGraph, teamGoal } from "../organization/channel-organization";
+import { blueprint as channelBlueprint, type OrgGraph } from "../organization/organization-graph";
 import { speechReading } from "../speech/speech-playback";
 import {
   ChannelAboveComposer,
@@ -30,6 +37,7 @@ import {
   type ChannelRoutineHost,
   ChannelSettingsPane,
 } from "./ChannelConversationParts";
+import { createChannelBlueprintSaves } from "./channel-blueprint-saves";
 import {
   activeChannelRuns,
   channelApproval,
@@ -47,7 +55,9 @@ import {
 import { useChannels } from "./channels-context";
 
 export interface ChannelConversationEnvironment {
+  blueprintSupported: () => boolean;
   channelId: string;
+  serverId?: string;
   isOwnSender: (senderId: string) => boolean;
   connectionReady: () => boolean;
   routines: ChannelRoutineHost;
@@ -72,6 +82,50 @@ export function createChannelConversation(env: ChannelConversationEnvironment) {
   const readOnly = () => page()?.channel.archived === true;
   const memberThreadIds = createMemo(() => new Set(threads()?.map((thread) => thread.threadId)));
   const memberAgentIds = createMemo(() => new Set(page()?.channel.members.map((member) => member.agentId)));
+  const members = createMemo(() => channels.agents().filter((agent) => memberAgentIds().has(agent.id)));
+  const scope = untrack(() => JSON.stringify([channels.organizationScope(), env.serverId, channelId]));
+  const scopeIsCurrent = createScopeGuard();
+  let currentGraph: OrgGraph | undefined;
+  const [graphSaves, setGraphSaves] = createSignal(0);
+  const graphSavesQueue = createChannelBlueprintSaves({
+    saved: () => page()?.channel.blueprint,
+    save: async (plan) => {
+      if (!scopeIsCurrent()) return false;
+      return channels.command({ type: "set-blueprint", operationId: crypto.randomUUID(), channelId, blueprint: plan });
+    },
+    pending: (count) => {
+      if (scopeIsCurrent()) setGraphSaves(count);
+    },
+  });
+  function updateGraph(next: OrgGraph, persist = true) {
+    currentGraph = next;
+    if (!persist || !env.blueprintSupported() || readOnly()) return;
+    const plan = channelBlueprint(next);
+    if (plan.length) graphSavesQueue.enqueue(plan);
+  }
+  function planForChannel() {
+    const saved = page()?.channel.blueprint;
+    if (graphSaves() === 0 && saved) return saved;
+    return channelBlueprint(
+      channelPlanGraph(channels.organizationScope(), env.serverId, channelId, members(), currentGraph),
+    );
+  }
+  const goal = createMemo(() => {
+    const current = page();
+    if (!current) return "";
+    const roots = new Set(current.tasks.filter((task) => !task.parentTaskId).map((task) => task.requestMessageId));
+    const messages = current.messages;
+    const latest = messages.findLast(
+      (m) => !m.superseded && m.author.kind === "member" && roots.has(m.id) && m.message.text.trim(),
+    );
+    return teamGoal(latest?.message.text ?? "");
+  });
+  const [recipient, setRecipient] = createSignal<string>();
+  const addressed = () => members().find((member) => member.id === recipient());
+  const channelActivity = liveChannelFlow(
+    createMemo(() => channelSnapshot(page())),
+    (task) => t("workflow.org.workingOn", { task }),
+  );
   const browserOwner = createMemo(() => {
     const channel = page()?.channel;
     const allowed = channel ? channelBrowserAgent(channel) : false;
@@ -198,17 +252,37 @@ export function createChannelConversation(env: ChannelConversationEnvironment) {
     if (readOnly()) return { error: t("error.backend.channelArchived") };
     const baseline = page()?.throughSequence ?? null;
     const sequenceBefore = baseline ?? 0;
-    const mention = leadingAddress(body).mentions[0];
+    const address = leadingAddress(body);
+    const mention = address.mentions[0];
+    const explicit = !!mention || address.everyone || body.trimStart().startsWith("@") || !!replyToMessageId;
+    const chosen = explicit ? undefined : recipient();
+    if (env.blueprintSupported() && !explicit && !chosen) {
+      if (!page()?.channel.blueprint) {
+        const initialPlan = planForChannel();
+        if (!initialPlan.length) return { error: t("workflow.org.noFlow") };
+        graphSavesQueue.enqueue(initialPlan);
+      }
+      const saved = await graphSavesQueue.settled();
+      if (
+        !saved &&
+        (!page()?.channel.blueprint ||
+          (currentGraph &&
+            JSON.stringify(page()?.channel.blueprint) !== JSON.stringify(channelBlueprint(currentGraph))))
+      )
+        return { error: t("workflow.org.planSaveFailed") };
+    }
+    if (chosen && !memberAgentIds().has(chosen)) return { error: t("error.backend.channelMemberUnavailable") };
     try {
       const after = await channels.send({
         type: "send",
         operationId: clientMessageId ?? crypto.randomUUID(),
         channelId,
         text: body,
-        recipientAgentId: mention?.id ?? null,
+        recipientAgentId: mention?.id ?? chosen ?? null,
         replyToMessageId,
         attachmentDraftIds,
       });
+      setRecipient((current) => (current === chosen || explicit ? undefined : current));
       const messageId =
         sentChannelMessageId(after, sequenceBefore, body, env.isOwnSender) ??
         (await channels.laterSentMessage(channelId, (page) =>
@@ -253,7 +327,41 @@ export function createChannelConversation(env: ChannelConversationEnvironment) {
 
   const source: ConversationChannelSource = {
     id: channelId,
-    loading: () => selected() && channels.state.loading,
+    ...(env.blueprintSupported()
+      ? {
+          OrganizationPane: (focus) => (
+            <Show when={page()?.channel}>
+              {(current) => (
+                <Loading>
+                  <OrganizationCanvas
+                    serverId={scope}
+                    agents={members()}
+                    channel={{
+                      name: current().name,
+                      goal: goal(),
+                      readOnly: readOnly(),
+                      currentGraph,
+                      blueprint: current().blueprint,
+                      saving: graphSaves() > 0,
+                      onGraph: updateGraph,
+                      recipient: recipient(),
+                      avatar: (id) => (
+                        <AgentAvatar agent={members().find((member) => member.id === id)} class="org-bot-avatar" />
+                      ),
+                      onAddress: (id) => {
+                        setRecipient(id);
+                        focus();
+                      },
+                      activity: channelActivity(),
+                    }}
+                  />
+                </Loading>
+              )}
+            </Show>
+          ),
+        }
+      : {}),
+    loading: () => channels.state.selectedId === channelId && channels.state.loading,
     name: () => page()?.channel.name ?? summary()?.name ?? "",
     readOnly,
     ownMessage: ownRow,
@@ -310,7 +418,25 @@ export function createChannelConversation(env: ChannelConversationEnvironment) {
         onClose={props.onClose}
       />
     ),
-    AboveComposer: () => <ChannelAboveComposer channelId={channelId} limitWaits={limitWaits} />,
+    AboveComposer: () => (
+      <>
+        <Show when={!readOnly() && recipient()}>
+          {(id) => (
+            <div class="channel-org-mode">
+              <Button
+                variant="secondary"
+                size="xs"
+                title={t("workflow.org.unlinkTarget")}
+                onClick={() => setRecipient(undefined)}
+              >
+                {t("workflow.org.toAgent", { name: addressed()?.name ?? agentName(id()) })} ×
+              </Button>
+            </div>
+          )}
+        </Show>
+        <ChannelAboveComposer channelId={channelId} limitWaits={limitWaits} />
+      </>
+    ),
     MessageStatus: (props) => (
       <ChannelMessageWaits
         channelId={channelId}

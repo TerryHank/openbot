@@ -40,6 +40,7 @@ export function serverSupportsCapability(
       capability === "agent-meet-model-v1" ||
       capability === "remote-desktop-setup" ||
       capability === "channel-chats-v1" ||
+      capability === "channel-blueprint-v1" ||
       capability === "channel-delete-v1" ||
       capability === "channel-attention-v1" ||
       capability === "channel-isolation-v1" ||

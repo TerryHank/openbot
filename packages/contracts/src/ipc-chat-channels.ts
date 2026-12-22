@@ -6,6 +6,54 @@ import { type ConversationMessage, isConversationMessage } from "./ipc-conversat
 import { optionalHistoryExtent } from "./ipc-decoding";
 import { type DynamicRecord, isDynamicRecord, isOneOf, isString } from "./runtime-values";
 
+export const CHANNEL_BLUEPRINT_CAPABILITY = "channel-blueprint-v1";
+export interface ChannelBlueprintStep {
+  agentId: string;
+  inputs: string[];
+}
+
+export function isChannelBlueprint(value: unknown): value is ChannelBlueprintStep[] {
+  if (!Array.isArray(value) || !value.length || value.length > INPUT_LIMITS.hostAgents) return false;
+  const pending = new Map<string, string[]>();
+  for (const step of value) {
+    if (
+      !isDynamicRecord(step) ||
+      !isIdentifier(step.agentId) ||
+      pending.has(step.agentId) ||
+      !Array.isArray(step.inputs) ||
+      step.inputs.length > INPUT_LIMITS.agents ||
+      step.inputs.length >= value.length ||
+      !step.inputs.every(isIdentifier) ||
+      new Set(step.inputs).size !== step.inputs.length
+    )
+      return false;
+    pending.set(step.agentId, step.inputs);
+  }
+  const ready = new Set<string>();
+  while (pending.size) {
+    const before = pending.size;
+    for (const [id, inputs] of pending) {
+      if (!inputs.every((input) => ready.has(input))) continue;
+      pending.delete(id);
+      ready.add(id);
+    }
+    if (pending.size === before) return false;
+  }
+  return true;
+}
+export function copyChannelBlueprint(plan: readonly ChannelBlueprintStep[]): ChannelBlueprintStep[] {
+  return plan.map((step) => ({ agentId: step.agentId, inputs: [...step.inputs] }));
+}
+
+export function channelBlueprintForMembers(
+  plan: readonly ChannelBlueprintStep[],
+  members: readonly ChannelMember[],
+): ChannelBlueprintStep[] {
+  const ids = new Set(members.map((member) => member.agentId));
+  const saved = new Map(plan.map((step) => [step.agentId, step.inputs]));
+  return members.map(({ agentId }) => ({ agentId, inputs: (saved.get(agentId) ?? []).filter((id) => ids.has(id)) }));
+}
+
 export const CHANNEL_CHATS_CAPABILITY = "channel-chats-v1";
 export const CHANNEL_DELETE_CAPABILITY = "channel-delete-v1";
 export const CHANNEL_TASK_RETRY_CAPABILITY = "channel-task-retry-v1";
@@ -107,6 +155,7 @@ export function withBrowserMember<T extends ChannelDraft>(channel: T): T {
 }
 
 export interface Channel extends ChannelDraft {
+  blueprint?: ChannelBlueprintStep[];
   retryRule?: ChannelRetryRule;
   parallelLimit?: number;
   id: string;
@@ -134,6 +183,7 @@ export interface ChannelHistoryScope {
 export type ChannelTaskState = "queued" | "running" | "waiting" | "paused" | "completed" | "failed" | "cancelled";
 
 export interface ChannelTask {
+  blueprint?: boolean;
   retry?: ChannelRetry | undefined;
   id: string;
   channelId: string;
@@ -222,11 +272,13 @@ export interface ChannelPage {
 }
 
 export type ChannelCommand =
+  | { type: "set-blueprint"; operationId: string; channelId: string; blueprint: ChannelBlueprintStep[] }
   | { type: "set-retry"; operationId: string; channelId: string; rule: ChannelRetryRule }
   | { type: "set-parallel-limit"; operationId: string; channelId: string; limit: number }
   | { type: "retry-now" | "pause-retry"; operationId: string; channelId: string; taskId: string; revision: number }
   | {
       type: "save";
+      blueprint?: ChannelBlueprintStep[];
       operationId: string;
       channelId: string;
       draft: ChannelDraft;
@@ -236,6 +288,7 @@ export type ChannelCommand =
   | { type: "archive"; operationId: string; channelId: string }
   | {
       type: "send";
+      blueprint?: ChannelBlueprintStep[];
       operationId: string;
       channelId: string;
       text: string;
@@ -377,6 +430,7 @@ export function isChannel(value: unknown): value is Channel {
     isIdentifier(value.id) &&
     (value.retryRule === undefined || isChannelRetryRule(value.retryRule)) &&
     (value.parallelLimit === undefined || isChannelParallelLimit(value.parallelLimit)) &&
+    (value.blueprint === undefined || isChannelBlueprint(value.blueprint)) &&
     typeof value.archived === "boolean" &&
     sequence(value.revision) &&
     isBoundedString(value.createdAt, 80) &&
@@ -404,6 +458,7 @@ function isChannelRetry(value: unknown): value is ChannelRetry {
 export function isChannelTask(value: unknown): value is ChannelTask {
   return (
     isDynamicRecord(value) &&
+    (value.blueprint === undefined || typeof value.blueprint === "boolean") &&
     isIdentifier(value.id) &&
     isIdentifier(value.channelId) &&
     isIdentifier(value.rootTaskId) &&
@@ -643,6 +698,10 @@ export function parseChannelCommand(value: unknown): ChannelCommand {
   if (!isDynamicRecord(value) || !isIdentifier(value.operationId) || !isIdentifier(value.channelId))
     throw new Error("Provide a valid channel command.");
   const common = { operationId: value.operationId, channelId: value.channelId };
+  if (value.blueprint !== undefined && !isChannelBlueprint(value.blueprint))
+    throw new Error("Provide a valid channel blueprint.");
+  if (value.type === "set-blueprint" && isChannelBlueprint(value.blueprint))
+    return { ...common, type: value.type, blueprint: copyChannelBlueprint(value.blueprint) };
   if (value.type === "set-retry" && isChannelRetryRule(value.rule))
     return { ...common, type: value.type, rule: value.rule };
   if (value.type === "set-parallel-limit" && isChannelParallelLimit(value.limit))
@@ -659,6 +718,7 @@ export function parseChannelCommand(value: unknown): ChannelCommand {
       ...common,
       type: value.type,
       draft: draftFields(draft),
+      ...(isChannelBlueprint(value.blueprint) ? { blueprint: copyChannelBlueprint(value.blueprint) } : {}),
       ...(value.update === true ? { update: true } : {}),
     };
   if (value.type === "archive" || value.type === "restore") return { ...common, type: value.type };
@@ -686,6 +746,7 @@ export function parseChannelCommand(value: unknown): ChannelCommand {
       recipientAgentId: value.recipientAgentId,
       replyToMessageId: value.replyToMessageId,
       attachmentDraftIds: value.attachmentDraftIds,
+      ...(isChannelBlueprint(value.blueprint) ? { blueprint: copyChannelBlueprint(value.blueprint) } : {}),
     };
   }
   if (

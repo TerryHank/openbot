@@ -5,6 +5,7 @@ import {
   AGENT_WELCOME_ITEM_TYPE,
   type AgentAccessLevel,
   agentAccessRank,
+  CHANNEL_BLUEPRINT_CAPABILITY,
   CHANNEL_PARALLEL_LIMIT_CAPABILITY,
   CHANNEL_RESUME_ITEM_TYPE,
   CHANNEL_TASK_RETRY_CAPABILITY,
@@ -353,6 +354,7 @@ export async function readJson(request: IncomingMessage): Promise<DynamicRecord>
         channelBrowser: capabilities.has(CHANNEL_BROWSER_CAPABILITY),
         channelTaskRetry: capabilities.has(CHANNEL_TASK_RETRY_CAPABILITY),
         channelParallelLimit: capabilities.has(CHANNEL_PARALLEL_LIMIT_CAPABILITY),
+        channelBlueprint: capabilities.has(CHANNEL_BLUEPRINT_CAPABILITY),
         providerManyAccounts: capabilities.has(PROVIDER_MANY_ACCOUNTS_CAPABILITY),
         providerManyAccountsV2: capabilities.has(PROVIDER_MANY_ACCOUNTS_V2_CAPABILITY),
       });

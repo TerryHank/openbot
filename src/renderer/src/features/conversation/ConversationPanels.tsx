@@ -226,6 +226,7 @@ export function ConversationPanels(panelProps: { onOpenUsage?: ((trigger: HTMLBu
   const bubbleStyle = useChatBubbleStyle();
   const {
     agentReady,
+    focusComposer,
     activateBrowserTab,
     activeBrowserTab,
     allBrowserTabs,
@@ -524,6 +525,7 @@ export function ConversationPanels(panelProps: { onOpenUsage?: ((trigger: HTMLBu
     ...(props.agent && !channel && props.threads ? (["threads"] as const) : []),
     ...(terminalAvailable() ? (["terminal"] as const) : []),
     ...(props.agent || channel ? (["settings"] as const) : []),
+    ...(channel?.OrganizationPane ? (["organization"] as const) : []),
   ]);
   const panelSubagent = createMemo(() => {
     const subagentId = panelSubagentId();
@@ -1194,7 +1196,14 @@ export function ConversationPanels(panelProps: { onOpenUsage?: ((trigger: HTMLBu
       </Show>
     </>
   );
+  const organizationPane = (split: boolean) => (
+    <aside id="channel-organization" class="browser-panel channel-organization" aria-label={t("workflow.org.title")}>
+      {paneResizer(split, "channel-organization")}
+      {channel?.OrganizationPane?.(focusComposer)}
+    </aside>
+  );
   const splitPane = (pane: SidePanelPane) => {
+    if (pane === "organization") return organizationPane(true);
     if (pane === "files") return filesPane(true);
     if (pane === "question") return questionPane(true);
     if (pane === "threads") return threadsPane(true);
@@ -1476,6 +1485,7 @@ export function ConversationPanels(panelProps: { onOpenUsage?: ((trigger: HTMLBu
       </Show>
 
       <Show when={activeRightPanel() === "settings"}>{settingsPane(false)}</Show>
+      <Show when={activeRightPanel() === "organization"}>{organizationPane(false)}</Show>
 
       <Show when={splitsShown()}>
         <BrowserPageCover value={coverBrowserPage}>

@@ -425,3 +425,19 @@
   flex-basis: 100%;
   justify-content: flex-end;
 }
+.channel-organization > .org-page {
+  min-height: 0;
+  flex: 1;
+}
+.channel-org-mode {
+  display: flex;
+  gap: var(--openbot-space-2);
+  align-items: center;
+  padding: var(--openbot-space-1);
+  font-size: var(--openbot-text-xs);
+  color: var(--openbot-text-muted);
+}
+.channel-org-mode [aria-pressed="true"] {
+  color: var(--openbot-accent-text);
+  background: var(--openbot-accent-soft);
+}

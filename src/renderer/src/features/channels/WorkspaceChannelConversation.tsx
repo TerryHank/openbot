@@ -111,6 +111,8 @@ function DesktopChannelConversation(props: { channelId: string; account: () => C
     return undefined;
   });
   const view = createChannelConversation({
+    blueprintSupported: () => activeServerSupportsCapability("channel-blueprint-v1"),
+    serverId: activeServerId(),
     channelId: props.channelId,
     isOwnSender,
     connectionReady: () => scope.loaded(),

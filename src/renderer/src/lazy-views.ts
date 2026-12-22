@@ -83,6 +83,9 @@ export const SettingsModal = lazy(() =>
 export const MarketplaceModal = lazy(() =>
   import("./features/settings/MarketplaceModal").then((module) => ({ default: module.MarketplaceModal })),
 );
+export const OrganizationCanvas = lazy(() =>
+  import("./features/organization/OrganizationCanvas").then((module) => ({ default: module.OrganizationCanvas })),
+);
 export const WorkflowsPage = lazy(() =>
   import("./features/workflows/WorkflowsPage").then((module) => ({ default: module.WorkflowsPage })),
 );

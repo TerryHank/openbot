@@ -2606,6 +2606,7 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
     taskCancelSupported: () => workspace.state.capabilities.includes(CHANNEL_TASK_CANCEL_CAPABILITY),
     taskRetrySupported: () => workspace.state.capabilities.includes(CHANNEL_TASK_RETRY_CAPABILITY),
     parallelLimitSupported: () => workspace.state.capabilities.includes(CHANNEL_PARALLEL_LIMIT_CAPABILITY),
+    blueprintSupported: () => workspace.state.capabilities.includes("channel-blueprint-v1"),
     isolationSupported: () => workspace.state.capabilities.includes(CHANNEL_ISOLATION_CAPABILITY),
     browserSupported: () => workspace.state.capabilities.includes(CHANNEL_BROWSER_CAPABILITY),
     messageDeletionSupported: () => workspace.state.capabilities.includes(MESSAGE_DELETE_CAPABILITY),
@@ -4893,6 +4894,8 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
                         onOwnComputer: false,
                       });
                     const channelView = createChannelConversation({
+                      blueprintSupported: () => workspace.state.capabilities.includes("channel-blueprint-v1"),
+                      serverId: workspace.state.host?.hostId,
                       channelId,
                       isOwnSender,
                       connectionReady: () => workspace.state.status === "online",

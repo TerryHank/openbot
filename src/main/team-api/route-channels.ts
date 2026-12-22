@@ -3,6 +3,7 @@ import { isAvatarMimeType, isValidAvatarImage } from "@openbot/contracts/avatar-
 import { AVATAR_IMAGE_LIMITS, INPUT_LIMITS } from "@openbot/contracts/input-limits";
 import {
   agentAccessRank,
+  CHANNEL_BLUEPRINT_CAPABILITY,
   CHANNEL_CHATS_CAPABILITY,
   CHANNEL_DELETE_CAPABILITY,
   CHANNEL_PARALLEL_LIMIT_CAPABILITY,
@@ -155,6 +156,12 @@ export async function routeChannels(
     throw new HttpError(400, sourceText("error.team.channelsUnsupported"));
   if (input.type === "cancel" && !capabilities.has(CHANNEL_TASK_CANCEL_CAPABILITY))
     throw new HttpError(400, sourceText("error.team.channelTaskCancelUnsupported"));
+  if (
+    (input.type === "set-blueprint" ||
+      ((input.type === "save" || input.type === "send") && input.blueprint !== undefined)) &&
+    !capabilities.has(CHANNEL_BLUEPRINT_CAPABILITY)
+  )
+    throw new HttpError(400, sourceText("error.team.channelsUnsupported"));
   if (input.type === "save") requireChatForAddedAgents(context, input, channels, hiddenAgentIds);
   if (input.type === "save") requireVisibleNewLeadAndBrowser(input, channels, channelHiddenAgentIds);
   else requireChatForTaskAgents(context, input, channels, channelHiddenAgentIds);
@@ -472,7 +479,7 @@ function requireChatForAddedAgents(
       : [],
   );
   for (const { agentId } of input.draft.members) {
-    if (stored.has(agentId)) continue;
+    if (stored.has(agentId) && input.blueprint === undefined) continue;
     if (hiddenAgentIds.has(agentId)) throw new HttpError(404, sourceText("error.team.agentNotFound"));
     requireAgentLevel(context, agentId, "chat");
   }
@@ -485,11 +492,12 @@ function requireChatForTaskAgents(
   hiddenAgentIds: ReadonlySet<string>,
 ): void {
   const agentIds: (string | null)[] = [];
+  if (input.type === "send" && input.blueprint) agentIds.push(...input.blueprint.map((step) => step.agentId));
   if (input.type === "send" || input.type === "request" || input.type === "reassign")
     agentIds.push(input.recipientAgentId);
   if (input.type === "send" || input.type === "request")
     agentIds.push(...channels.namedAgents(input.channelId, input.text));
-  if (input.type === "set-retry" || input.type === "set-parallel-limit")
+  if (input.type === "set-retry" || input.type === "set-parallel-limit" || input.type === "set-blueprint")
     agentIds.push(...channels.store.get(input.channelId).members.map((member) => member.agentId));
   if (input.type === "retry-now" || input.type === "pause-retry")
     agentIds.push(channels.store.task(input.channelId, input.taskId)?.ownerAgentId ?? null);
