@@ -374,6 +374,7 @@ export interface AgentThreadSubagents {
 
 export interface AgentThreadSelectionActions {
   onSend: (messageId: string, body: string) => Promise<boolean>;
+  onSideChat?: ((text: string) => void) | undefined;
   quoteShortcut: QuoteShortcutModifier;
 }
 
@@ -1130,6 +1131,7 @@ export function AgentThreadView(props: AgentThreadViewProps) {
             contextKey={props.task?.id}
             disabled={!props.task || sending() || voicePhase() === "transcribing"}
             onSend={(messageId, body) => actions().onSend(messageId, body)}
+            onSideChat={actions().onSideChat}
             onQuote={quoteSelection}
             quoteShortcut={actions().quoteShortcut}
           />

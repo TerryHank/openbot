@@ -1,5 +1,5 @@
 import type { AvatarColor, InstalledSkill } from "@openbot/contracts/ipc";
-import { ArrowUp, Button, MessageCircleQuestionMark, X } from "@openbot/ui";
+import { ArrowUp, Button, IconButton, MessageCircleQuestionMark, TextQuote, X } from "@openbot/ui";
 import type { AgentMessage, AgentProfile, ComposerMcpServer } from "@openbot/ui/data";
 import { AgentActivityIndicator, nextAgentActivityLabel } from "@openbot/ui/features/conversation/AgentActivity";
 import { ChatMessageRow } from "@openbot/ui/features/conversation/ChatMessageRow";
@@ -10,7 +10,7 @@ import { formatChatTimestamp } from "@openbot/ui/features/conversation/chat-time
 import { type ChatBubbleStyle, ownMessageAuthor } from "@openbot/ui/features/conversation/own-bubble";
 import { useText } from "@openbot/ui/text";
 import type { JSX } from "@solidjs/web";
-import { For, onSettled, Show } from "solid-js";
+import { createEffect, For, onSettled, Show } from "solid-js";
 import { createScrollFades } from "../../components/createScrollFades";
 import { createComposerRowsResize } from "./createComposerRowsResize";
 
@@ -36,6 +36,7 @@ export interface SideQuestionPanelProps {
   focusRequest: number;
   onDraftChange: (value: string) => void;
   onAsk: (question: string) => void;
+  onQuoteAnswer?: ((text: string) => void) | undefined;
   onClosePanel: () => void;
   onOpenLink: (url: string) => void;
   mailLinks?: boolean | undefined;
@@ -74,6 +75,15 @@ export function SideQuestionPanel(props: SideQuestionPanelProps) {
   onSettled(() => fades.stop);
   const draftRows = createComposerRowsResize(() => props.agent.id);
   const asking = () => props.exchanges.at(-1)?.answer === null;
+  let scroll: HTMLElement | undefined;
+  const latest = () => props.exchanges.at(-1);
+  createEffect(
+    () => [latest()?.id, latest()?.answer],
+    () => {
+      const element = scroll;
+      if (element) element.scrollTop = element.scrollHeight;
+    },
+  );
   const messages = () => props.exchanges.flatMap(exchangeMessages);
   const ask = () => {
     const question = props.draft.trim();
@@ -122,7 +132,10 @@ export function SideQuestionPanel(props: SideQuestionPanelProps) {
         <section
           class={["conversation-scroll side-question-scroll", fades.classes()]}
           aria-label={t("conversation.sideQuestion.messages")}
-          ref={fades.bind}
+          ref={(element) => {
+            scroll = element;
+            fades.bind(element);
+          }}
           onScroll={fades.measure}
         >
           <div class="virtual-chat-list virtual-chat-list-static" ref={fades.watch}>
@@ -154,6 +167,20 @@ export function SideQuestionPanel(props: SideQuestionPanelProps) {
         </section>
       </Show>
       <div class="composer-wrap">
+        <div class="side-chat-actions">
+          <span>{t("conversation.sideQuestion.temporary")}</span>
+          <Show when={props.onQuoteAnswer && latest()?.answer}>
+            {(answer) => (
+              <IconButton
+                variant="ghost"
+                label={t("conversation.sideQuestion.transfer")}
+                onClick={() => props.onQuoteAnswer?.(answer())}
+              >
+                <TextQuote />
+              </IconButton>
+            )}
+          </Show>
+        </div>
         <div class="composer-stack">
           <ComposerStackCard when={props.error}>
             {(error) => (

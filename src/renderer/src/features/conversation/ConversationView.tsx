@@ -37,6 +37,9 @@ export function ConversationView(props: ConversationProps) {
     sidePanelMaximized,
     sidePanelOpen,
     sideSplits,
+    sideShortcut,
+    sideQuestionAvailable,
+    openSideQuestion,
     sendMessageSelection,
     quoteSelection,
     narrowSidePanel,
@@ -106,6 +109,9 @@ export function ConversationView(props: ConversationProps) {
           element.addEventListener("drop", () => setTimeout(() => setDropActive(false)), { capture: true });
         }}
         aria-label={t("conversation.view.label")}
+        onKeyDown={(event) => {
+          sideShortcut(event);
+        }}
         class={[
           "conversation-panel",
           {
@@ -141,6 +147,7 @@ export function ConversationView(props: ConversationProps) {
           contextKey={conversationOwnerId(props)}
           disabled={!conversationOwnerId(props) || props.channel?.readOnly() === true || !agentReady() || submitting()}
           onSend={sendMessageSelection}
+          onSideChat={sideQuestionAvailable() ? openSideQuestion : undefined}
           onQuote={quoteSelection}
           quoteShortcut={deviceQuoteShortcut(props.platform)}
         />

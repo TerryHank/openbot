@@ -470,6 +470,8 @@ export function createConversationViewScope(props: ConversationProps) {
   });
   const {
     sideQuestionAvailable,
+    sideCommand,
+    sideShortcut,
     sideQuestion,
     setSideQuestionDraft,
     openSideQuestion,
@@ -811,7 +813,7 @@ export function createConversationViewScope(props: ConversationProps) {
   }
   const sidePanelPaneActions: { [Pane in SidePanelPane]?: { open?: () => void; release?: () => void } } = {
     browser: { open: showBrowserPanel },
-    question: { release: () => deleteSideQuestion() },
+    question: { open: () => openSideQuestion(), release: () => deleteSideQuestion() },
   };
   function openSidePanelPane(pane: SidePanelPane) {
     const open = sidePanelPaneActions[pane]?.open;
@@ -2552,6 +2554,15 @@ export function createConversationViewScope(props: ConversationProps) {
     if (thread) addToSideDraft(thread, (draft) => draftWithPageText(draft, text));
     else addPageText(text);
   }
+  function quoteSideAnswer(text: string) {
+    const quote = text
+      .split("\n")
+      .map((line) => `> ${line}`)
+      .join("\n");
+    const draftKey = threadComposer.openDraftKey();
+    if (draftKey) addToSideDraft({ draftKey }, (draft) => draftWithPageText(draft, quote));
+    else addPageText(quote);
+  }
 
   function setPreviewPageContext(attachmentId: string, text: string) {
     const hasAttachment = (message: { attachments?: readonly { id: string }[] | undefined }) =>
@@ -3684,6 +3695,8 @@ export function createConversationViewScope(props: ConversationProps) {
     startVoiceConversation,
     keepSpokenWords,
     sideQuestionAvailable,
+    sideCommand,
+    sideShortcut,
     sideQuestion,
     setSideQuestionDraft,
     openSideQuestion,
@@ -3929,6 +3942,7 @@ export function createConversationViewScope(props: ConversationProps) {
     addPageText,
     addThreadPageText,
     addPreviewPageText,
+    quoteSideAnswer,
     setPageContext,
     setPreviewPageContext,
     skillSettingsRequest,
