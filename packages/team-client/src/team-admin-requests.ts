@@ -444,6 +444,7 @@ import { CONNECTORS_ROUTES, GITHUB_ACCOUNTS_ROUTES } from "@openbot/contracts/te
 import { CONTEXT_COMPACTION_SIZES_ROUTES } from "@openbot/contracts/team-protocol/context-compaction-sizes-v1";
 import { CUSTOM_AGENTS_ROUTES } from "@openbot/contracts/team-protocol/custom-agents-v1";
 import { CUSTOM_PROVIDER_ALL_MODELS_ROUTES } from "@openbot/contracts/team-protocol/custom-provider-all-models-v1";
+import { CUSTOM_PROVIDER_DSH_ROUTES } from "@openbot/contracts/team-protocol/custom-provider-dsh-v1";
 import { CUSTOM_PROVIDER_EDIT_ROUTES } from "@openbot/contracts/team-protocol/custom-provider-edit-v1";
 import { CUSTOM_PROVIDER_HARNESS_CHOICE_ROUTES } from "@openbot/contracts/team-protocol/custom-provider-harness-choice-v1";
 import type { CUSTOM_PROVIDER_HARNESS_ROUTES } from "@openbot/contracts/team-protocol/custom-provider-harness-v1";
@@ -2513,10 +2514,15 @@ export function checkProviderRuntimeUpdates(
 
 type CustomProviderModelSettingsRoutes =
   | typeof CUSTOM_PROVIDER_ALL_MODELS_ROUTES
-  | typeof CUSTOM_PROVIDER_MODEL_SETTINGS_ROUTES;
+  | typeof CUSTOM_PROVIDER_MODEL_SETTINGS_ROUTES
+  | typeof CUSTOM_PROVIDER_DSH_ROUTES;
 
 function carriesModelSettings(routes: CustomProviderRoutes): routes is CustomProviderModelSettingsRoutes {
-  return routes === CUSTOM_PROVIDER_ALL_MODELS_ROUTES || routes === CUSTOM_PROVIDER_MODEL_SETTINGS_ROUTES;
+  return (
+    routes === CUSTOM_PROVIDER_ALL_MODELS_ROUTES ||
+    routes === CUSTOM_PROVIDER_MODEL_SETTINGS_ROUTES ||
+    routes === CUSTOM_PROVIDER_DSH_ROUTES
+  );
 }
 
 export type CustomProviderRoutes =

@@ -125,6 +125,7 @@ interface ProviderSettingsSectionProps {
   onUpdateCustomProvider?: ((input: UpdateCustomProviderInput) => Promise<CustomProviderRestart>) | undefined;
   refreshCustomProviders?: (() => void) | undefined;
   localEndpoints?: boolean | undefined;
+  customProviderDsh?: boolean | undefined;
   customProviderHarnessChoice?: boolean | undefined;
   customProviderModelSettings?: boolean | undefined;
   onSignInProvider?: ((provider: AgentProviderId) => void | Promise<void>) | undefined;
@@ -162,11 +163,13 @@ function ProviderSettingsSection(props: ProviderSettingsSectionProps) {
     return endpoint && choice?.preferredProvider === harnessOf(endpoint) ? (choice.preferredModel ?? null) : null;
   };
   const harnesses = () =>
-    props.localEndpoints || props.customProviderHarnessChoice
-      ? CUSTOM_PROVIDER_HARNESSES.map((id) => {
-          const option = props.store.providerOptions().find((item) => item.id === id);
-          return { id, ready: servesCustomProvider(option), runtime: option?.runtimeStatus };
-        })
+    props.localEndpoints || props.customProviderHarnessChoice || props.customProviderDsh
+      ? CUSTOM_PROVIDER_HARNESSES.filter((id) => id !== "acp" || props.localEndpoints || props.customProviderDsh).map(
+          (id) => {
+            const option = props.store.providerOptions().find((item) => item.id === id);
+            return { id, ready: servesCustomProvider(option), runtime: option?.runtimeStatus };
+          },
+        )
       : undefined;
   const downloadHarness = () =>
     props.onDownloadProvider ? (id: AgentProviderId) => void downloadProvider(id) : undefined;
@@ -348,6 +351,7 @@ function ProviderSettingsSection(props: ProviderSettingsSectionProps) {
         unreadableCustomProviders={props.unreadableCustomProviders}
         onRemoveUnreadableCustomProvider={props.onRemoveUnreadableCustomProvider}
         customProviderHarnesses={Boolean(harnesses())}
+        customProviderDsh={Boolean(props.localEndpoints || props.customProviderDsh)}
         onDownloadProvider={props.onDownloadProvider ? downloadProvider : undefined}
         onCancelProviderDownload={props.onCancelProviderDownload}
         onUpdateProvider={props.onUpdateProvider}
@@ -624,6 +628,7 @@ export interface HostProviderSettings {
   onAddCustomProvider?: ((value: SaveCustomProviderInput) => Promise<CustomProviderRestart>) | undefined;
   onDeleteCustomProvider?: ((id: string) => Promise<CustomProviderRestart>) | undefined;
   onUpdateCustomProvider?: ((input: UpdateCustomProviderInput) => Promise<CustomProviderRestart>) | undefined;
+  customProviderDsh?: boolean | undefined;
   customProviderHarnessChoice?: boolean | undefined;
   customProviderModelSettings?: boolean | undefined;
   providerKeys?: ProviderKeyApi | undefined;
@@ -809,6 +814,7 @@ export function HostProviderSettingsPanel(
         onUpdateCustomProvider={props.onUpdateCustomProvider}
         refreshCustomProviders={props.refreshCustomProviders}
         localEndpoints={props.hostName === undefined}
+        customProviderDsh={props.customProviderDsh}
         customProviderHarnessChoice={props.customProviderHarnessChoice}
         customProviderModelSettings={props.customProviderModelSettings}
         accountActions={props.accountActions}

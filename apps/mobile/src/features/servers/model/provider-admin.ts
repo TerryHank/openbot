@@ -75,6 +75,10 @@ import {
   CUSTOM_PROVIDER_ALL_MODELS_ROUTES,
 } from "@openbot/contracts/team-protocol/custom-provider-all-models-v1";
 import {
+  CUSTOM_PROVIDER_DSH_CAPABILITY,
+  CUSTOM_PROVIDER_DSH_ROUTES,
+} from "@openbot/contracts/team-protocol/custom-provider-dsh-v1";
+import {
   CUSTOM_PROVIDER_EDIT_CAPABILITY,
   CUSTOM_PROVIDER_EDIT_ROUTES,
 } from "@openbot/contracts/team-protocol/custom-provider-edit-v1";
@@ -465,11 +469,13 @@ export function createProviderAdmin(request: TeamApiRequest, capabilities: reado
     : has(PROVIDERS_V5_CAPABILITY)
       ? PROVIDERS_V5_ROUTES
       : PROVIDERS_ADMIN_ROUTES;
-  const customEditRoutes = has(CUSTOM_PROVIDER_ALL_MODELS_CAPABILITY)
-    ? CUSTOM_PROVIDER_ALL_MODELS_ROUTES
-    : has(CUSTOM_PROVIDER_EDIT_CAPABILITY)
-      ? CUSTOM_PROVIDER_EDIT_ROUTES
-      : null;
+  const customEditRoutes = has(CUSTOM_PROVIDER_DSH_CAPABILITY)
+    ? CUSTOM_PROVIDER_DSH_ROUTES
+    : has(CUSTOM_PROVIDER_ALL_MODELS_CAPABILITY)
+      ? CUSTOM_PROVIDER_ALL_MODELS_ROUTES
+      : has(CUSTOM_PROVIDER_EDIT_CAPABILITY)
+        ? CUSTOM_PROVIDER_EDIT_ROUTES
+        : null;
   const customRoutes =
     customEditRoutes ??
     (has(CUSTOM_PROVIDER_HARNESS_CAPABILITY) ? CUSTOM_PROVIDER_HARNESS_ROUTES : PROVIDERS_ADMIN_ROUTES);

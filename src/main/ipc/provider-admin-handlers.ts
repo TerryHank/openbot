@@ -34,6 +34,10 @@ import {
   CUSTOM_PROVIDER_ALL_MODELS_ROUTES,
 } from "@openbot/contracts/team-protocol/custom-provider-all-models-v1";
 import {
+  CUSTOM_PROVIDER_DSH_CAPABILITY,
+  CUSTOM_PROVIDER_DSH_ROUTES,
+} from "@openbot/contracts/team-protocol/custom-provider-dsh-v1";
+import {
   CUSTOM_PROVIDER_EDIT_CAPABILITY,
   CUSTOM_PROVIDER_EDIT_ROUTES,
 } from "@openbot/contracts/team-protocol/custom-provider-edit-v1";
@@ -438,6 +442,7 @@ export function providerAdminIpcHandlers({
   }
 
   function modelSettingsRoutes(serverId: string) {
+    if (remoteServers.supportsCapability(serverId, CUSTOM_PROVIDER_DSH_CAPABILITY)) return CUSTOM_PROVIDER_DSH_ROUTES;
     if (remoteServers.supportsCapability(serverId, CUSTOM_PROVIDER_ALL_MODELS_CAPABILITY))
       return CUSTOM_PROVIDER_ALL_MODELS_ROUTES;
     return remoteServers.supportsCapability(serverId, CUSTOM_PROVIDER_MODEL_SETTINGS_CAPABILITY)
