@@ -109,6 +109,7 @@ import {
 } from "@openbot/contracts/team-protocol/email-v1";
 import { EVENTS_CAPABILITY } from "@openbot/contracts/team-protocol/events-v1";
 import { FOLLOW_UP_CONTROLS_CAPABILITY } from "@openbot/contracts/team-protocol/follow-up-controls-v1";
+import { GENERAL_CHAT_CAPABILITY, isGeneralChatAgentId } from "@openbot/contracts/team-protocol/general-chat-v1";
 import { HOST_AGENT_LIMIT_ROUTES } from "@openbot/contracts/team-protocol/host-agent-limit-v1";
 import { HOST_PERSONALITY_CAPABILITY } from "@openbot/contracts/team-protocol/host-personality-v1";
 import { HOST_RELEASE_CAPABILITY } from "@openbot/contracts/team-protocol/host-release-v1";
@@ -1334,7 +1335,7 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
     setStatus,
     readStatus: () => workspace.runtime.status(),
     browser: workspace.runtime.browser,
-    agents: () => workspace.profiles(),
+    agents: () => workspace.profiles().filter((agent) => !isGeneralChatAgentId(agent.id)),
   });
   onCleanup(
     workspace.onHostEvent((event) => {
@@ -2919,7 +2920,7 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
   let channelBaseline: { scope: string; channels: ChannelSummary[] } | null = null;
   const channels = createChannelsController({
     port: () => channelsPort,
-    agents: workspace.profiles,
+    agents: () => workspace.profiles().filter((agent) => !isGeneralChatAgentId(agent.id)),
     scopeKey: () => `${workspace.state.host?.hostId ?? ""}:${workspace.state.revocationRevision}`,
     readSelection: savedChannelId,
     writeSelection: (channelId) => {
@@ -3680,6 +3681,13 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
     return ask && agent ? { agentId: agent.id, ask } : undefined;
   });
   const sidebarActiveAgentId = () => (tasksOpen() || channelOpen() ? "" : (workspace.state.selectedId ?? ""));
+  const [agentDirectoryOpen, setAgentDirectoryOpen] = createSignal(false);
+  const showingGeneralChat = () =>
+    !agentDirectoryOpen() &&
+    !agentFormOpen() &&
+    isGeneralChatAgentId(sidebarActiveAgentId()) &&
+    !!workspace.selected() &&
+    !!agentThreads();
   const sidebarThreads = createMemo(() => {
     const current = agentThreads();
     if (!current) return undefined;
@@ -3877,6 +3885,7 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
     void select(id);
   }
   async function openAgentChat(id: string) {
+    setAgentDirectoryOpen(false);
     setCreating(false);
     setHeldUnreadAgentId(null);
     showAgents();
@@ -3979,7 +3988,8 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
     return others.find((item) => item.hostId === previousHostId())?.hostId ?? others[0]?.hostId;
   };
   function showAgentsPage() {
-    const listShown = page() === "agents" && mobilePane() === "workspace";
+    const listShown = page() === "agents" && mobilePane() === "workspace" && !showingGeneralChat();
+    setAgentDirectoryOpen(true);
     showAgents();
     setMobilePane(phone() && listShown ? "conversation" : "workspace");
     if (!phone() && layout.sidebarClosed()) layout.setSidebarClosed(false);
@@ -4029,6 +4039,30 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
     workspace.state.status === "online" &&
     workspace.state.capabilities.includes(AGENT_HIDDEN_CAPABILITY) &&
     canAdministerServer(workspace.state.host?.role);
+  const [openingGeneralChat, setOpeningGeneralChat] = createSignal(false);
+  function openGeneralChat() {
+    if (openingGeneralChat() || !workspace.runtime.openGeneralChat) return;
+    if (phone() && page() === "agents" && showingGeneralChat()) {
+      setMobilePane(mobilePane() === "conversation" ? "workspace" : "conversation");
+      return;
+    }
+    setAgentDirectoryOpen(false);
+    if (!phone() && layout.leftPanelCompact()) layout.expandSidebar();
+    const runtime = workspace.runtime;
+    const hostId = workspace.state.host?.hostId;
+    setOpeningGeneralChat(true);
+    setMobilePane("conversation");
+    void workspace
+      .run(async () => {
+        const existing = workspace.profiles().find((agent) => isGeneralChatAgentId(agent.id));
+        const id = existing?.id ?? (await runtime.openGeneralChat?.());
+        if (!id || hostId !== workspace.state.host?.hostId) return;
+        if (!existing) await workspace.refresh();
+        if (hostId === workspace.state.host?.hostId) await openAgentChat(id);
+      })
+      .finally(() => setOpeningGeneralChat(false));
+  }
+
   function startCreate() {
     setMobilePane("conversation");
     channels.close();
@@ -4135,7 +4169,7 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
   };
   const railPage = (): PageRailPage | null => {
     const current = page();
-    if (current === "agents") return "agents";
+    if (current === "agents") return showingGeneralChat() ? null : "agents";
     if (current === "server-settings") return serverSettingsShownSection() === "providers" ? "providers" : null;
     return current === "pricing" ? null : current;
   };
@@ -4304,7 +4338,18 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
           >
             <PageRail
               hidden={false}
-              logo={{ variant: "production", href: "/" }}
+              logo={{
+                variant: "production",
+                href: "/",
+                open:
+                  workspace.state.status === "online" &&
+                  workspace.runtime.openGeneralChat &&
+                  workspace.state.capabilities.includes(GENERAL_CHAT_CAPABILITY)
+                    ? openGeneralChat
+                    : undefined,
+                pending: openingGeneralChat(),
+                current: page() === "agents" && showingGeneralChat(),
+              }}
               current={railPage()}
               pinned={layout.railPinned()}
               onPinChange={layout.setRailPinned}
@@ -4602,7 +4647,7 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
                                 host={workflowHost}
                                 serverId={serverId}
                                 admin={canAdministerServer(workspace.state.host?.role)}
-                                agents={workspace.profiles()}
+                                agents={workspace.profiles().filter((agent) => !isGeneralChatAgentId(agent.id))}
                                 models={models()}
                                 status={providerAdmin.status()}
                                 self={account().name ?? undefined}
@@ -4654,7 +4699,7 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
                               <CrmScreen
                                 serverId={serverId}
                                 host={crmHost}
-                                agents={workspace.profiles()}
+                                agents={workspace.profiles().filter((agent) => !isGeneralChatAgentId(agent.id))}
                                 connectors={{
                                   requested: () => crmConnectorsRequest() === serverId,
                                   taken: () => setCrmConnectorsRequest(undefined),
@@ -4781,7 +4826,7 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
                             hostName={target().name}
                             onBack={closeHostPage}
                             source={scheduleSource}
-                            agents={workspace.profiles()}
+                            agents={workspace.profiles().filter((agent) => !isGeneralChatAgentId(agent.id))}
                             channels={channels.state.channels}
                             channelsSupported={channels.supported()}
                             onOpenAgent={(agentId) => {
@@ -5016,7 +5061,7 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
                           failed={wrapped.failed()}
                           server={shown()}
                           user={account()}
-                          agents={workspace.profiles()}
+                          agents={workspace.profiles().filter((agent) => !isGeneralChatAgentId(agent.id))}
                           onClose={wrapped.close}
                           onRetry={wrapped.retry}
                           onStartChat={() => {
@@ -5544,7 +5589,7 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
                         onOpenMarketplaceApp={openSuggestedApp}
                         agentStatus={workspace.state.status === "online" ? providerAdmin.status() : CONNECTING_STATUS}
                         agent={undefined}
-                        agents={workspace.profiles()}
+                        agents={workspace.profiles().filter((agent) => !isGeneralChatAgentId(agent.id))}
                         mentionAgents={channelView.mentionAgents()}
                         modelOptions={[]}
                         messages={channelView.messages()}

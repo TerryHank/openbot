@@ -1962,6 +1962,7 @@ export const IPC_ENDPOINTS = {
     refreshUsage: scopedRequest<AgentProviderId, UsageRefreshResult>()("agent:refresh-usage"),
     listModels: scopedQuery<ClientAgentModelOption[]>()("agent:list-models"),
     listAgents: scopedQuery<ClientAgentSummary[]>()("agent:list"),
+    openGeneralChat: scopedQuery<ClientAgentSummary>()("agent:open-general-chat"),
     meetModelSettings: scopedRequest<MeetModelRequest, MeetModelSettings, "required">()("agent:meet-model-settings"),
     readAgentSessionSettings: scopedRequest<string, AgentSessionSettings>()("agent:session-settings:read"),
     setAgentSessionSetting: scopedRequest<SetAgentSessionSettingInput, AgentSessionSettings>()(

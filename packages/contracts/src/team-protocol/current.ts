@@ -204,6 +204,7 @@ import { FOLLOW_UP_CONTROLS_CAPABILITY } from "./follow-up-controls-v1";
 import { FOLLOW_UPS_CAPABILITY } from "./follow-ups-v1";
 import { FRAME_DEFLATE_CAPABILITY } from "./frame-deflate-v1";
 import { GEMINI_LIVE_VOICE_CAPABILITY } from "./gemini-live-voice-v1";
+import { GENERAL_CHAT_CAPABILITY } from "./general-chat-v1";
 import { GITHUB_SKILLS_CAPABILITY } from "./github-skills-v1";
 import { GOOGLE_APPS_USAGE_CAPABILITY } from "./google-apps-usage-v1";
 import { HERMES_IMPORT_CAPABILITY } from "./hermes-import-v1";
@@ -1353,6 +1354,7 @@ const TEAM_CAPABILITY_REGISTRY = [
   [STORAGE_SHARED_CAPABILITY, V10],
   [WHATSAPP_UNLINK_CAPABILITY, V10],
   [CONTEXT_ESTIMATE_CAPABILITY, V10],
+  [GENERAL_CHAT_CAPABILITY, V10],
   [LIVE_VOICE_UNSENT_WORDS_CAPABILITY, V10],
   [MCP_SERVERS_EVENTS_CAPABILITY, V10],
   [EMAIL_SEND_REFUSALS_CAPABILITY, V10],

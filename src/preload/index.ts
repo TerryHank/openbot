@@ -788,6 +788,7 @@ const agentGroup = bridgeGroup(IPC_ENDPOINTS.agent, {
   refreshUsage: decodeUsageRefreshResult,
   listModels: decodeAgentModels,
   listAgents: decodeAgents,
+  openGeneralChat: decodeAgent,
   meetModelSettings: decodeMeetModelSettingsFromMain,
   readAgentSessionSettings: decodeAgentSessionSettingsFromMain,
   setAgentSessionSetting: decodeAgentSessionSettingsFromMain,

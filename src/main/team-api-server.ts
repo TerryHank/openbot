@@ -365,6 +365,7 @@ import { FOCUS_USE_INTERVAL_MS } from "@openbot/contracts/team-protocol/focus-us
 import { FOLLOW_UP_CONTROLS_CAPABILITY } from "@openbot/contracts/team-protocol/follow-up-controls-v1";
 import { FOLLOW_UPS_CAPABILITY, type FollowUpsEvent } from "@openbot/contracts/team-protocol/follow-ups-v1";
 import { GEMINI_LIVE_VOICE_CAPABILITY } from "@openbot/contracts/team-protocol/gemini-live-voice-v1";
+import { GENERAL_CHAT_CAPABILITY, isGeneralChatAgentId } from "@openbot/contracts/team-protocol/general-chat-v1";
 import { GITHUB_SKILLS_CAPABILITY } from "@openbot/contracts/team-protocol/github-skills-v1";
 import { GOOGLE_APPS_USAGE_CAPABILITY } from "@openbot/contracts/team-protocol/google-apps-usage-v1";
 import { HERMES_IMPORT_CAPABILITY } from "@openbot/contracts/team-protocol/hermes-import-v1";
@@ -618,6 +619,7 @@ import type * as Ws from "ws";
 import { devinSignInPageRelayed } from "../backend/acp-sign-in";
 import { AgentSettingsRefused } from "../backend/agent/agent-settings-refused";
 import { AgentDuplicationFailed, duplicateAgentIntoLayout } from "../backend/agent/duplication-gate";
+import { generalChatAgentId } from "../backend/agent/general-chat";
 import { AgentMemorySelectionError } from "../backend/agent-memory-store";
 import { AgentHostLimitError } from "../backend/agent-store";
 import { AgentThreadLimitError } from "../backend/agent-tasks/agent-tasks";
@@ -2509,7 +2511,7 @@ export class TeamApiServer {
   ): unknown {
     const protocol = eventProtocol(capabilities);
     const hidden = new Set(
-      clientHidden ?? clientHiddenAgentIds(this.#options.agents.listAgents(), protocol, capabilities),
+      clientHidden ?? this.#clientHiddenAgentIds(this.#options.agents.listAgents(), protocol, capabilities),
     );
     for (const id of blocked) hidden.add(id);
     const visible = protocol === 1 ? legacyProviderView(value, hidden) : hiddenAgentView(value, hidden, protocol);
@@ -2735,10 +2737,10 @@ export class TeamApiServer {
     const clientHidden = new Map<string, Set<string>>();
     const clientHiddenFor = (capabilities: ReadonlySet<string>) => {
       const protocol = eventProtocol(capabilities);
-      const key = `${protocol}:${showsStudioProjects(capabilities)}`;
+      const key = `${protocol}:${showsStudioProjects(capabilities)}:${capabilities.has(GENERAL_CHAT_CAPABILITY)}`;
       let hidden = clientHidden.get(key);
       if (!hidden) {
-        hidden = clientHiddenAgentIds(agents(), protocol, capabilities);
+        hidden = this.#clientHiddenAgentIds(agents(), protocol, capabilities);
         clientHidden.set(key, hidden);
       }
       return hidden;
@@ -2746,7 +2748,7 @@ export class TeamApiServer {
     const taskHidden = new Map<string, Set<string>>();
     const taskHiddenFor = (capabilities: ReadonlySet<string>) => {
       const protocol = eventProtocol(capabilities);
-      const key = `${protocol}:${teamPeerReasoningEfforts(capabilities)}:${supportsTeamSemanticTags(capabilities)}:${showsStudioProjects(capabilities)}`;
+      const key = `${protocol}:${teamPeerReasoningEfforts(capabilities)}:${supportsTeamSemanticTags(capabilities)}:${showsStudioProjects(capabilities)}:${capabilities.has(GENERAL_CHAT_CAPABILITY)}`;
       let hidden = taskHidden.get(key);
       if (!hidden) {
         hidden = this.#hiddenAgentIdsOf(agents(), protocol, capabilities);
@@ -2820,7 +2822,7 @@ export class TeamApiServer {
         const key =
           sharedAs === undefined
             ? undefined
-            : `${sharedAs}|${eventEncodingKey(connection.capabilities, options)}|${blockedKey}`;
+            : `${sharedAs}|${eventEncodingKey(connection.capabilities, options)}|${blockedKey}|${connection.capabilities.has(GENERAL_CHAT_CAPABILITY)}`;
         if (key !== undefined) {
           const cached = encodedPayloads.get(key);
           if (cached) return cached;
@@ -3029,7 +3031,7 @@ export class TeamApiServer {
           !connection.capabilities.has("hosted-site-event-markers") ||
           event.snapshot.messages.some((message) => !markerSupported(message.itemType, connection.capabilities)))
       ) {
-        const key = `${blockedKey}:${protocol}:${connection.capabilities.has("opencode")}:${connection.capabilities.has("routine-event-markers")}:${connection.capabilities.has("routine-run-event-markers")}:${connection.capabilities.has("hosted-site-event-markers")}:${connection.capabilities.has(SETTING_LINK_MARKERS_CAPABILITY)}:${connection.capabilities.has(DASHBOARD_PAGES_CAPABILITY)}:${connection.capabilities.has(CUSTOM_WIDGETS_CAPABILITY)}:${connection.capabilities.has(USAGE_READING_MARKERS_CAPABILITY)}:${connection.capabilities.has(ROUTINE_QUIET_ANSWERS_CAPABILITY)}:${connection.capabilities.has(TEAM_PROMPT_MULTI_SELECT_CAPABILITY)}:${connection.capabilities.has(TEAM_UI_BLOCK_AUTO_ANSWER_CAPABILITY)}:${connection.capabilities.has(TEAM_UI_BLOCK_VAULT_CAPABILITY)}:${connection.capabilities.has(TEAM_UI_BLOCK_LOCATION_CAPABILITY)}:${connection.capabilities.has(TEAM_UI_BLOCK_HEALTH_CAPABILITY)}:${connection.capabilities.has(TEAM_UI_BLOCK_ADMIN_ACTIONS_CAPABILITY)}:${connection.capabilities.has(TEAM_UI_BLOCK_ARCHIVE_THREADS_CAPABILITY)}:${connection.capabilities.has(TEAM_REPLY_STEPS_CAPABILITY)}:${connection.capabilities.has(TEAM_NEAR_PAYMENT_CAPABILITY)}:${connection.capabilities.has(SKILL_LEARNING_CAPABILITY)}:${connection.capabilities.has(TEAM_PROMPT_DETAIL_CAPABILITY)}:${connection.capabilities.has(TEAM_PROMPT_CLOSE_REASON_CAPABILITY)}:${connection.capabilities.has(TEAM_PROMPT_ANSWERED_BY_CAPABILITY)}:${connection.capabilities.has(TEAMMATE_THREADS_CAPABILITY)}:${connection.capabilities.has(TEAM_ATTACHMENT_DIMENSIONS_CAPABILITY)}:${connection.capabilities.has(ATTACHMENT_THUMBHASH_CAPABILITY)}:${connection.capabilities.has(STOPPED_NOTICE_TURN_CAPABILITY)}:${showsStudioProjects(connection.capabilities)}:${encodingOptions.preserveSemanticTags}`;
+        const key = `${connection.capabilities.has(GENERAL_CHAT_CAPABILITY)}:${blockedKey}:${protocol}:${connection.capabilities.has("opencode")}:${connection.capabilities.has("routine-event-markers")}:${connection.capabilities.has("routine-run-event-markers")}:${connection.capabilities.has("hosted-site-event-markers")}:${connection.capabilities.has(SETTING_LINK_MARKERS_CAPABILITY)}:${connection.capabilities.has(DASHBOARD_PAGES_CAPABILITY)}:${connection.capabilities.has(CUSTOM_WIDGETS_CAPABILITY)}:${connection.capabilities.has(USAGE_READING_MARKERS_CAPABILITY)}:${connection.capabilities.has(ROUTINE_QUIET_ANSWERS_CAPABILITY)}:${connection.capabilities.has(TEAM_PROMPT_MULTI_SELECT_CAPABILITY)}:${connection.capabilities.has(TEAM_UI_BLOCK_AUTO_ANSWER_CAPABILITY)}:${connection.capabilities.has(TEAM_UI_BLOCK_VAULT_CAPABILITY)}:${connection.capabilities.has(TEAM_UI_BLOCK_LOCATION_CAPABILITY)}:${connection.capabilities.has(TEAM_UI_BLOCK_HEALTH_CAPABILITY)}:${connection.capabilities.has(TEAM_UI_BLOCK_ADMIN_ACTIONS_CAPABILITY)}:${connection.capabilities.has(TEAM_UI_BLOCK_ARCHIVE_THREADS_CAPABILITY)}:${connection.capabilities.has(TEAM_REPLY_STEPS_CAPABILITY)}:${connection.capabilities.has(TEAM_NEAR_PAYMENT_CAPABILITY)}:${connection.capabilities.has(SKILL_LEARNING_CAPABILITY)}:${connection.capabilities.has(TEAM_PROMPT_DETAIL_CAPABILITY)}:${connection.capabilities.has(TEAM_PROMPT_CLOSE_REASON_CAPABILITY)}:${connection.capabilities.has(TEAM_PROMPT_ANSWERED_BY_CAPABILITY)}:${connection.capabilities.has(TEAMMATE_THREADS_CAPABILITY)}:${connection.capabilities.has(TEAM_ATTACHMENT_DIMENSIONS_CAPABILITY)}:${connection.capabilities.has(ATTACHMENT_THUMBHASH_CAPABILITY)}:${connection.capabilities.has(STOPPED_NOTICE_TURN_CAPABILITY)}:${showsStudioProjects(connection.capabilities)}:${encodingOptions.preserveSemanticTags}`;
         let filtered = filteredConversationPayloads.get(key);
         if (!filtered) {
           filtered = encodeEvent(
@@ -3909,13 +3911,24 @@ export class TeamApiServer {
     return memo;
   }
 
+  #clientHiddenAgentIds(
+    agents: readonly AgentSummary[],
+    protocol: number,
+    capabilities: ReadonlySet<string>,
+  ): Set<string> {
+    const hidden = clientHiddenAgentIds(agents, protocol, capabilities);
+    if (!capabilities.has(GENERAL_CHAT_CAPABILITY))
+      for (const agent of agents) if (isGeneralChatAgentId(agent.id)) hidden.add(agent.id);
+    return hidden;
+  }
+
   #hiddenAgentIdsOf(
     agents: readonly AgentSummary[],
     protocol: number,
     capabilities: ReadonlySet<string>,
     member?: AccessMember | string,
   ): Set<string> {
-    const hidden = clientHiddenAgentIds(agents, protocol, capabilities);
+    const hidden = this.#clientHiddenAgentIds(agents, protocol, capabilities);
     for (const id of this.#unrepresentableAgentIds(
       agents.filter((agent) => !hidden.has(agent.id)),
       protocol,
@@ -3943,6 +3956,7 @@ export class TeamApiServer {
     const access = this.#options.agentAccess;
     const serverId = this.#options.store.getIdentity()?.serverId;
     const resolved = this.#accessMember(member);
+    if (isGeneralChatAgentId(agentId) && agentId !== generalChatAgentId(resolved.id)) return "none";
     if (isWorkflowBuilderAgentId(agentId) && !canAdministerServer(resolved.role)) return "none";
     if (!access || !serverId) return "manage";
     return agentAccessLevel(access.levels(serverId), resolved, agentId);
@@ -3968,6 +3982,10 @@ export class TeamApiServer {
   ): Set<string> {
     const blocked = new Set<string>();
     const resolved = this.#accessMember(member);
+    const chatId = generalChatAgentId(resolved.id);
+    for (const agent of agents) {
+      if (isGeneralChatAgentId(agent.id) && agent.id !== chatId) blocked.add(agent.id);
+    }
     if (canAdministerServer(resolved.role)) return blocked;
     blocked.add(WORKFLOW_BUILDER_AGENT_ID);
     const access = this.#options.agentAccess;
@@ -4231,6 +4249,7 @@ export class TeamApiServer {
     return teamCapabilitiesVisibleToProtocol(TEAM_CURRENT_CAPABILITIES, protocol ?? TEAM_PROTOCOL_V1).filter(
       (capability) => {
         if (!expanded && !legacyTeamCapabilities([capability]).length) return false;
+        if (capability === GENERAL_CHAT_CAPABILITY) return this.#options.agents.openGeneralChat !== undefined;
         if (
           capability === "channel-chats-v1" ||
           capability === CHANNEL_DELETE_CAPABILITY ||

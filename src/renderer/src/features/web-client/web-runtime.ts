@@ -258,6 +258,11 @@ import {
 } from "@openbot/contracts/team-protocol/current";
 import { FOCUS_USE_ROUTES } from "@openbot/contracts/team-protocol/focus-use-v1";
 import { FOLLOW_UPS_CAPABILITY } from "@openbot/contracts/team-protocol/follow-ups-v1";
+import {
+  GENERAL_CHAT_CAPABILITY,
+  GENERAL_CHAT_ROUTE,
+  isGeneralChatAgentId,
+} from "@openbot/contracts/team-protocol/general-chat-v1";
 import type { LIVE_VOICE_CAPABILITY } from "@openbot/contracts/team-protocol/live-voice-v1";
 import {
   decodeCreditsHoldResponse,
@@ -633,6 +638,7 @@ export interface WebWorkspaceRuntime {
   accountUsage?: () => Promise<AccountUsage>;
   refreshUsage?: (provider: AgentProviderId) => Promise<UsageRefreshResult>;
   createAgent(input: CreateAgentInput): Promise<ClientAgentSummary>;
+  openGeneralChat?(): Promise<string>;
   duplicateAgent(agentId: string): Promise<DuplicateAgentResult>;
   updateAgent(input: UpdateAgentInput): Promise<void>;
   deleteAgent(agentId: string): Promise<void>;
@@ -2426,6 +2432,14 @@ export function createWebWorkspaceRuntime(
     async refreshUsage(provider) {
       if (!capabilities.includes(USAGE_REFRESH_CAPABILITY)) return { failed: false };
       return decodeUsageRefreshResult(await request("POST", USAGE_REFRESH_ROUTES.refresh, { provider }));
+    },
+    async openGeneralChat() {
+      if (!capabilities.includes(GENERAL_CHAT_CAPABILITY))
+        throw new Error(currentText().t("app.rail.generalChatFailed"));
+      const answer = await request("POST", GENERAL_CHAT_ROUTE, {});
+      if (!isDynamicRecord(answer) || typeof answer.agentId !== "string" || !isGeneralChatAgentId(answer.agentId))
+        throw new Error(currentText().t("error.remote.invalidData"));
+      return answer.agentId;
     },
     async createAgent(input) {
       if (input.firstRequest && !capabilities.includes(AGENT_FIRST_REQUEST_CAPABILITY))

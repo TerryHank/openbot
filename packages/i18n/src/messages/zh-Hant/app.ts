@@ -49,6 +49,8 @@ export const messages = {
   "app.standingApproval.titleUnnamed": "始終允許此助手？",
   "app.rail.label": "頁面導航",
   "app.rail.website": "OpenBot 官網",
+  "app.rail.generalChat": "總對話",
+  "app.rail.generalChatFailed": "無法開啟總對話。",
   "app.rail.agents": "助手清單",
   "app.rail.schedule": "計劃",
   "app.rail.tasks": "討論串",

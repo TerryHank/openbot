@@ -34,6 +34,7 @@ import {
   BROWSER_SECRET_VAULT_CAPABILITY,
   BROWSER_SECRET_VAULT_ROUTES,
 } from "@openbot/contracts/team-protocol/browser-secret-vault-v1";
+import { GENERAL_CHAT_CAPABILITY, GENERAL_CHAT_ROUTE } from "@openbot/contracts/team-protocol/general-chat-v1";
 import {
   PROVIDER_MODEL_SOURCE_CAPABILITY,
   PROVIDER_MODEL_SOURCE_ROUTES,
@@ -50,6 +51,7 @@ import { WORKFLOWS_CAPABILITY } from "@openbot/contracts/team-protocol/workflows
 import { sourceText } from "@openbot/i18n/source";
 import type { Effect } from "effect";
 import type { AgentDuplicationFailed } from "../../backend/agent/duplication-gate";
+import { generalChatAgentId } from "../../backend/agent/general-chat";
 import {
   ForbiddenAttentionAnswer,
   InactiveAttentionRequest,
@@ -287,6 +289,15 @@ export async function routeAgents(
         reasoningEffortConfigurable === false ? [{ provider, id }] : [],
       ),
     });
+  }
+  if (method === "POST" && url.pathname === GENERAL_CHAT_ROUTE) {
+    if (!agents.openGeneralChat || !capabilities.has(GENERAL_CHAT_CAPABILITY)) {
+      throw new HttpError(404, sourceText("error.team.agentNotFound"));
+    }
+    if (context.agentLevel(generalChatAgentId(member.id)) === "none")
+      throw new HttpError(404, sourceText("error.team.agentNotFound"));
+    const agent = await runCauseEffect(agents.openGeneralChat(member.id));
+    return json(200, { agentId: agent.id });
   }
   if (method === "GET" && url.pathname === TEAM_API_ROUTES.agents.all) {
     return json(200, withoutWorkflowBuilder(agents.listAgents()));
