@@ -4,6 +4,9 @@ import type { SetupProviderProps } from "./SetupProviderPicker";
 export function hostSetupProviderProps(settings: HostProviderSettings): SetupProviderProps {
   return {
     hostProviders: true,
+    get customProviderDsh() {
+      return settings.customProviderDsh;
+    },
     get customProviderHarnessChoice() {
       return settings.customProviderHarnessChoice;
     },

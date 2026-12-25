@@ -58,6 +58,8 @@ export interface CustomAgentConfig {
   readonly args: readonly string[];
   readonly env: readonly { readonly name: string; readonly value: string }[];
   readonly usagePrompt: string | null;
+  readonly dshModels?: readonly import("@openbot/contracts/ipc").CustomProviderModel[];
+  readonly prepare?: Effect.Effect<void, ProviderClientOperationError>;
 }
 
 export type CustomAgentSource = () => readonly CustomAgentConfig[];
@@ -695,6 +697,7 @@ export class CustomAcpAgentsClient extends EventEmitter<ClientEvents> implements
         });
       }
       yield* customStep(() => assertWindowsScriptArgs(executable, config.args));
+      if (config.prepare) yield* config.prepare;
       const launchPath = yield* agentLaunchPath().pipe(toProviderClientOperationError);
       const prefix = folder === null ? agentId : `${agentId}:${folderTag(folder)}`;
       let child: AgentClient | null = null;
@@ -856,6 +859,17 @@ export class CustomAcpAgentsClient extends EventEmitter<ClientEvents> implements
     params: unknown,
     timeoutMs: number,
   ) {
+    if (config.dshModels) {
+      return config.dshModels.map((item) => ({
+        model: encodedModelId(`${config.id}/`, JSON.stringify(["obendpoint", item.id])),
+        displayName: `${config.name}/${item.name}`,
+        ...(item.reasoningEfforts?.length
+          ? {
+              supportedReasoningEfforts: item.reasoningEfforts.map((reasoningEffort) => ({ reasoningEffort })),
+            }
+          : {}),
+      }));
+    }
     if (this.#lateModels.delete(config.id)) return this.#lastModels.get(config.id) ?? [];
     let startRead = this.#startReads.get(config.id);
     if (!startRead && !this.#children.has(childKey(config.id, null))) {

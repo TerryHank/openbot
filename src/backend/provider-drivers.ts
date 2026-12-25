@@ -96,6 +96,7 @@ import { clineFreeModels } from "./cline-free-models";
 import { checkCursorApiKey, readCursorUsage } from "./cursor-usage";
 import { CustomAcpAgentsClient, type CustomAgentConfig, type CustomAgentSource } from "./custom-acp-agents-client";
 import { discoveryFolder } from "./discovery-folder";
+import { dshAgents } from "./dsh-endpoints";
 import { isMissingFileError } from "./file-errors";
 import { GrokAgentClient } from "./grok-client";
 import { hermesSettingsEnvironment } from "./hermes-settings";
@@ -1953,7 +1954,8 @@ function customAgentChild(
 }
 
 export function savedCustomAgents(context: ProviderClientContext): readonly CustomAgentConfig[] {
-  return context.customAgents?.() ?? [];
+  const existing = context.customAgents?.() ?? [];
+  return [...existing, ...dshAgents(context.customProviders(), existing, context.providerStateDirectory)];
 }
 
 const CUSTOM_AGENTS_CLI: AgentCliInfo = { executable: "", version: "", source: "system" };

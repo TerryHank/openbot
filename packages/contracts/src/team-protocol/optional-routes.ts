@@ -89,6 +89,7 @@ import { CREDITS_HOLD_OWN_CODECS } from "./credits-hold-own-v1";
 import { CRM_CODECS } from "./crm-v1";
 import { CUSTOM_AGENTS_CODECS } from "./custom-agents-v1";
 import { CUSTOM_PROVIDER_ALL_MODELS_CODECS } from "./custom-provider-all-models-v1";
+import { CUSTOM_PROVIDER_DSH_CODECS } from "./custom-provider-dsh-v1";
 import { CUSTOM_PROVIDER_EDIT_CODECS } from "./custom-provider-edit-v1";
 import { CUSTOM_PROVIDER_HARNESS_CHOICE_CODECS } from "./custom-provider-harness-choice-v1";
 import { CUSTOM_PROVIDER_HARNESS_CODECS } from "./custom-provider-harness-v1";
@@ -302,6 +303,7 @@ const CODECS: ReadonlyMap<string, OptionalRouteCodec> = new Map([
   ...CUSTOM_PROVIDER_MODEL_SETTINGS_CODECS,
   ...CUSTOM_PROVIDER_ALL_MODELS_CODECS,
   ...CUSTOM_PROVIDER_UNREADABLE_CODECS,
+  ...CUSTOM_PROVIDER_DSH_CODECS,
   ...FEEDBACK_WITHDRAW_CODECS,
   ...CUSTOM_AGENTS_CODECS,
   ...AGENT_MEET_MODEL_CODECS,
