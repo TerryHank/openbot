@@ -26,6 +26,7 @@ import {
   type StorageThreadSize,
   storagePlacementPage,
   storageThreadSizePage,
+  storageThreadSizesPage,
   storageThreads,
 } from "./database/storage-usage-queries";
 import type { MailboxStore, MailboxStoredFile } from "./mailbox-store";
@@ -94,19 +95,19 @@ const yieldToEventLoop = Effect.callback<void>((resume) => {
 const measureThread = Effect.fn("StorageUsage.measureThread")(function* (
   db: DatabaseSync,
   threadId: string,
+  afterId: string | null = null,
 ): Effect.fn.Return<StorageThreadSize, StoredStateFailure> {
   const size: StorageThreadSize = { messageCount: 0, bytes: 0 };
-  let afterId: string | null = null;
+  let cursor: string | null = afterId;
   do {
-    const cursor: string | null = afterId;
     const page: ReturnType<typeof storageThreadSizePage> = yield* storedSync(() =>
       storageThreadSizePage(db, threadId, cursor),
     );
     size.messageCount += page.messageCount;
     size.bytes += page.bytes;
-    afterId = page.nextId;
+    cursor = page.nextId;
     yield* yieldToEventLoop;
-  } while (afterId !== null);
+  } while (cursor !== null);
   return size;
 });
 
@@ -285,8 +286,27 @@ export class StorageUsageScanner {
     const files = yield* this.#measureFiles(input, placements, threadById, channelFiles);
     const threadSizes = new Map<string, { messageCount: number; bytes: number }>();
     const filesOnly = input.filesOnly === true;
-    for (const thread of filesOnly ? [] : threads)
-      threadSizes.set(thread.threadId, yield* measureThread(db, thread.threadId));
+    const measuredThreads = filesOnly ? [] : threads;
+    const batchSize = 16;
+    for (let index = 0; index < measuredThreads.length; index += batchSize) {
+      const batch = measuredThreads.slice(index, index + batchSize);
+      const firstPages = yield* storedSync(() => storageThreadSizesPage(db, batch));
+      const pending: { threadId: string; afterId: string }[] = [];
+      for (const thread of batch) {
+        const first = firstPages.get(thread.threadId) ?? { messageCount: 0, bytes: 0, nextId: null };
+        threadSizes.set(thread.threadId, { messageCount: first.messageCount, bytes: first.bytes });
+        if (first.nextId !== null) pending.push({ threadId: thread.threadId, afterId: first.nextId });
+      }
+      yield* yieldToEventLoop;
+      for (const thread of pending) {
+        const more = yield* measureThread(db, thread.threadId, thread.afterId);
+        const size = threadSizes.get(thread.threadId) ?? { messageCount: 0, bytes: 0 };
+        threadSizes.set(thread.threadId, {
+          messageCount: size.messageCount + more.messageCount,
+          bytes: size.bytes + more.bytes,
+        });
+      }
+    }
 
     const filesByThread = new Map<string, MeasuredFile[]>();
     for (const file of files)

@@ -22,6 +22,7 @@ export interface StoragePlacement {
 
 const STORAGE_PLACEMENT_PAGE = 500;
 const STORAGE_THREAD_SIZE_PAGE = 500;
+const STORAGE_THREAD_SIZE_BATCH = 16;
 
 export function storageThreads(db: DatabaseSync, agentId?: string, threadId?: string): StorageThread[] {
   const agentFilter = agentId === undefined ? "" : "AND agent_id = ?";
@@ -36,6 +37,12 @@ export function storageThreads(db: DatabaseSync, agentId?: string, threadId?: st
     agentId: requiredStringColumn(row, "agent_id"),
     title: requiredStringColumn(row, "title"),
   }));
+}
+
+export interface StorageThreadSizePage {
+  messageCount: number;
+  bytes: number;
+  nextId: string | null;
 }
 
 export function storageThreadSizePage(
@@ -61,6 +68,72 @@ export function storageThreadSizePage(
   const bytes = row ? requiredNumberColumn(row, "bytes") : 0;
   const nextId = row && messageCount >= limit ? requiredStringColumn(row, "last_id") : null;
   return { messageCount, bytes, nextId };
+}
+
+export function storageThreadSizesPage(
+  db: DatabaseSync,
+  threads: readonly Pick<StorageThread, "threadId">[],
+  limit = STORAGE_THREAD_SIZE_PAGE,
+): Map<string, StorageThreadSizePage> {
+  const sizes = new Map<string, StorageThreadSizePage>();
+  for (const thread of threads) sizes.set(thread.threadId, { messageCount: 0, bytes: 0, nextId: null });
+  for (let index = 0; index < threads.length; index += STORAGE_THREAD_SIZE_BATCH) {
+    const batch = threads.slice(index, index + STORAGE_THREAD_SIZE_BATCH);
+    if (!batch.length) continue;
+    const subqueries = batch
+      .map(
+        () =>
+          `SELECT thread_id, message_id, octet_length(message_json) AS bytes
+         FROM projection_thread_messages
+         WHERE thread_id = ?
+           AND message_id <= (SELECT MAX(message_id) FROM (SELECT message_id FROM projection_thread_messages WHERE thread_id = ? ORDER BY message_id LIMIT ?))`,
+      )
+      .join(" UNION ALL ");
+    const rows = databaseRows(
+      db
+        .prepare(
+          `SELECT thread_id, COUNT(*) AS message_count, COALESCE(SUM(bytes), 0) AS bytes, MAX(message_id) AS last_id
+           FROM (${subqueries})
+           GROUP BY thread_id`,
+        )
+        .all(...batch.flatMap((thread) => [thread.threadId, thread.threadId, limit])),
+    );
+    for (const row of rows)
+      sizes.set(requiredStringColumn(row, "thread_id"), {
+        messageCount: requiredNumberColumn(row, "message_count"),
+        bytes: requiredNumberColumn(row, "bytes"),
+        nextId: requiredNumberColumn(row, "message_count") >= limit ? requiredStringColumn(row, "last_id") : null,
+      });
+  }
+  return sizes;
+}
+
+export function storageThreadSizes(
+  db: DatabaseSync,
+  threads: readonly Pick<StorageThread, "threadId">[],
+): Map<string, StorageThreadSize> {
+  const sizes = new Map<string, StorageThreadSize>();
+  if (!threads.length) return sizes;
+  const firstPages = storageThreadSizesPage(db, threads);
+  for (const thread of threads) {
+    const first = firstPages.get(thread.threadId) ?? { messageCount: 0, bytes: 0, nextId: null };
+    sizes.set(thread.threadId, { messageCount: first.messageCount, bytes: first.bytes });
+    let afterId: string | null = first.nextId;
+    while (afterId !== null) {
+      const page = storageThreadSizePage(db, thread.threadId, afterId);
+      const size = sizes.get(thread.threadId) ?? { messageCount: 0, bytes: 0 };
+      sizes.set(thread.threadId, {
+        messageCount: size.messageCount + page.messageCount,
+        bytes: size.bytes + page.bytes,
+      });
+      afterId = page.nextId;
+    }
+  }
+  return sizes;
+}
+
+export function storageThreadSize(db: DatabaseSync, threadId: string): StorageThreadSize {
+  return storageThreadSizes(db, [{ threadId }]).get(threadId) ?? { messageCount: 0, bytes: 0 };
 }
 
 export function storagePlacementPage(
