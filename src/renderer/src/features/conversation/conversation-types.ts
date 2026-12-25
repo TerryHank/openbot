@@ -108,6 +108,7 @@ export interface ApprovalAnswerOptions extends PromptAnswerOptions {
 }
 
 export interface ConversationChannelSource {
+  OrganizationPane?: (focus: () => void) => JSX.Element;
   id: string;
   parentId?: string | undefined;
   loading?(): boolean;

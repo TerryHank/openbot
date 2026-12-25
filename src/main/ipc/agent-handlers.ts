@@ -9,6 +9,7 @@ import {
   assertHostAnalyticsScope,
   BROWSER_SECRET_RESPONSE_PATH,
   CHANNEL_ASSIGNMENT_LIMIT_CAPABILITY,
+  CHANNEL_BLUEPRINT_CAPABILITY,
   CHANNEL_DELETE_CAPABILITY,
   CHANNEL_PARALLEL_LIMIT_CAPABILITY,
   CHANNEL_TASK_RETRY_CAPABILITY,
@@ -1149,6 +1150,12 @@ export function agentIpcHandlers({
           if (
             input.type === "set-assignment-limit" &&
             !remoteServers.supportsCapability(serverId, CHANNEL_ASSIGNMENT_LIMIT_CAPABILITY)
+          )
+            throw new Error(sourceText("error.remote.channelsUnsupported"));
+          if (
+            (input.type === "set-blueprint" ||
+              ((input.type === "save" || input.type === "send") && input.blueprint !== undefined)) &&
+            !remoteServers.supportsCapability(serverId, CHANNEL_BLUEPRINT_CAPABILITY)
           )
             throw new Error(sourceText("error.remote.channelsUnsupported"));
           if (input.type === "read") closeChatNotifications(serverId, { channelId: input.channelId });

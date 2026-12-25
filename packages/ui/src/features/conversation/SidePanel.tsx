@@ -23,6 +23,7 @@ import {
   MessageSquareReply,
   MessagesSquare,
   Minimize2,
+  Network,
   PanelRight,
   Plus,
   Rows2,
@@ -88,6 +89,7 @@ function fileValue(key: string): string {
 }
 
 const SIDE_PANEL_PANES = {
+  organization: { label: "workflow.org.title", icon: () => <Network aria-hidden="true" /> },
   browser: { label: "conversation.sidePanel.pane.browser", icon: () => <ComputerIcon /> },
   files: { label: "conversation.sidePanel.pane.files", icon: () => <Folder aria-hidden="true" /> },
   threads: { label: "conversation.sidePanel.pane.threads", icon: () => <MessagesSquare aria-hidden="true" /> },

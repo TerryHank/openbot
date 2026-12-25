@@ -66,6 +66,7 @@ export interface ChannelsEnvironment {
   taskRetrySupported: () => boolean;
   parallelLimitSupported: () => boolean;
   assignmentLimitSupported: () => boolean;
+  blueprintSupported?: () => boolean;
   isolationSupported: () => boolean;
   browserSupported: () => boolean;
   pictureSupported: () => boolean;
@@ -589,6 +590,15 @@ export function createChannelsController(env: ChannelsEnvironment) {
   async function command(input: ChannelCommand, onAccepted?: (accepted: ChannelCommand) => void): Promise<boolean> {
     const account = env.scopeKey();
     const creating = input.type === "save" && state.editing === "create";
+    if (
+      creating &&
+      input.type === "save" &&
+      env.blueprintSupported?.() &&
+      input.draft.members.length &&
+      input.blueprint === undefined
+    ) {
+      input = { ...input, blueprint: input.draft.members.map(({ agentId }) => ({ agentId, inputs: [] })) };
+    }
     const selectedBefore = state.selectedId;
     const action = channelAction(input, creating, state.page);
     let accepted = false;
@@ -633,7 +643,11 @@ export function createChannelsController(env: ChannelsEnvironment) {
       const listed = applyChannel(channel);
       if (attempt.type === "read") clearUnread(attempt.channelId);
       const after = commandRead(attempt, creating, listed, attempt.channelId === state.selectedId);
-      if (after !== "none") await refreshAfter(after === "all");
+      if (attempt.type === "set-blueprint") {
+        announce(attempt.channelId);
+        await refreshAfter();
+        if (state.error !== null) return false;
+      } else if (after !== "none") await refreshAfter(after === "all");
       onAccepted?.(attempt);
       return true;
     } catch (error) {
@@ -1048,6 +1062,7 @@ export function createChannelsController(env: ChannelsEnvironment) {
     },
     onChange: controllerChanges,
     command,
+    organizationScope: env.scopeKey,
     send,
     laterSentMessage,
     perform,

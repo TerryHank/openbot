@@ -3,6 +3,7 @@ import { AGENT_TURN_RETRY_CODEC, isAgentTurnRetryRoute } from "./agent-turn-retr
 import { ATTACHMENT_PREVIEW_CODEC, isAttachmentPreviewRoute } from "./attachment-preview-v1";
 import { channelAssignmentLimitRequest, withChannelAssignmentLimit } from "./channel-assignment-limit-v1";
 import { isChannelAttentionRoute, withChannelAttention } from "./channel-attention-v1";
+import { channelBlueprintRequest, withChannelBlueprint, withChannelCommandBlueprint } from "./channel-blueprint-v1";
 import { withChannelBrowser, withChannelDraftBrowser } from "./channel-browser-v1";
 import { withChannelDraftIsolation, withChannelIsolation } from "./channel-isolation-v1";
 import { channelParallelLimitRequest, withChannelParallelLimit } from "./channel-parallel-limit-v1";
@@ -50,6 +51,7 @@ export interface TeamSideRouteOptions {
   channelTaskRetry?: boolean;
   channelParallelLimit?: boolean;
   channelAssignmentLimit?: boolean;
+  channelBlueprint?: boolean;
   channelSeenSubtasks?: boolean;
   channelTaskWaits?: boolean;
   channelTaskWaitsV2?: boolean;
@@ -71,6 +73,8 @@ export interface TeamSideRouteCodec {
 
 const CHANNEL_CODEC: TeamSideRouteCodec = {
   request: (path, value, options) => {
+    const blueprint = options?.channelBlueprint && channelBlueprintRequest(path, value);
+    if (blueprint) return blueprint;
     const retry = options?.channelTaskRetry && channelRetryRequest(path, value);
     if (retry) return retry;
     const parallel = options?.channelParallelLimit && channelParallelLimitRequest(path, value);
@@ -80,7 +84,8 @@ const CHANNEL_CODEC: TeamSideRouteCodec = {
     const projected = channelRequest(path, value);
     const isolated = options?.channelIsolation ? withChannelDraftIsolation(path, projected, value) : projected;
     const pictured = options?.channelPicture ? withChannelDraftPicture(path, isolated, value) : isolated;
-    return options?.channelBrowser ? withChannelDraftBrowser(path, pictured, value) : pictured;
+    const browser = options?.channelBrowser ? withChannelDraftBrowser(path, pictured, value) : pictured;
+    return options?.channelBlueprint ? withChannelCommandBlueprint(path, browser, value) : browser;
   },
   response: (path, status, value, options) => {
     const base = channelResponse(path, status, value);
@@ -110,9 +115,11 @@ const CHANNEL_CODEC: TeamSideRouteCodec = {
     const waits = options?.channelTaskStarts && status < 400 ? withChannelTaskStarts(path, waited, value) : waited;
     const multiSelect =
       options?.promptMultiSelect && status < 400 ? withChannelPromptMultiSelect(path, waits, value) : waits;
-    return options?.channelAttention && status < 400 && isChannelAttentionRoute(path)
-      ? withChannelAttention(path, multiSelect, value)
-      : multiSelect;
+    const attended =
+      options?.channelAttention && status < 400 && isChannelAttentionRoute(path)
+        ? withChannelAttention(path, multiSelect, value)
+        : multiSelect;
+    return options?.channelBlueprint && status < 400 ? withChannelBlueprint(path, attended, value) : attended;
   },
 };
 const CHANNEL_PICTURE_CODEC: TeamSideRouteCodec = {

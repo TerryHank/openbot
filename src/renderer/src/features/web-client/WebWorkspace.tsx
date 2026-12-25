@@ -2934,6 +2934,7 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
     taskRetrySupported: () => workspace.state.capabilities.includes(CHANNEL_TASK_RETRY_CAPABILITY),
     parallelLimitSupported: () => workspace.state.capabilities.includes(CHANNEL_PARALLEL_LIMIT_CAPABILITY),
     assignmentLimitSupported: () => workspace.state.capabilities.includes(CHANNEL_ASSIGNMENT_LIMIT_CAPABILITY),
+    blueprintSupported: () => workspace.state.capabilities.includes("channel-blueprint-v1"),
     isolationSupported: () => workspace.state.capabilities.includes(CHANNEL_ISOLATION_CAPABILITY),
     browserSupported: () => workspace.state.capabilities.includes(CHANNEL_BROWSER_CAPABILITY),
     messageDeletionSupported: () => workspace.state.capabilities.includes(MESSAGE_DELETE_CAPABILITY),
@@ -3703,6 +3704,8 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
     });
   });
   const channelEnvironment: Omit<ChannelConversationEnvironment, "channelId"> = {
+    blueprintSupported: () => workspace.state.capabilities.includes("channel-blueprint-v1"),
+    serverId: workspace.state.host?.hostId,
     isOwnSender: (senderId) =>
       isReaderAuthor(senderId, {
         memberId: workspace.state.memberId,

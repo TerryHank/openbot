@@ -51,7 +51,7 @@ function useDesktopChannelEnvironment(): Omit<ChannelConversationEnvironment, "c
   const scope = useServerScope();
   const auth = useAuth();
   const { readerMemberId } = usePresence();
-  const { activeServer, hostStatus } = useServers();
+  const { activeServer, activeServerSupportsCapability, hostStatus } = useServers();
   const { userPausedAgentIds } = useAgents();
   const { approvals, pendingPrompts, usageLimits } = useTurns();
   const takeovers = createMemo(() => {
@@ -64,6 +64,8 @@ function useDesktopChannelEnvironment(): Omit<ChannelConversationEnvironment, "c
     Object.values(pendingPrompts()).flatMap((event) => (event?.type === "prompt" ? [event] : [])),
   );
   return {
+    blueprintSupported: () => activeServerSupportsCapability("channel-blueprint-v1"),
+    serverId: activeServer()?.id,
     isOwnSender: (senderId) => {
       const state = auth.centralAuth();
       return isReaderAuthor(senderId, {
